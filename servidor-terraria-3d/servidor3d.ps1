@@ -182,6 +182,9 @@ function Checar-AtualizacoesWorkshop($pastaTmlAlvo, $listaModsAtivos) {
         $conferidos += $titulo
         if ($local -lt $remoto) {
             $desatualizados += ("  - {0} (instalado: {1} | Oficina: {2})" -f $titulo, (Formatar-Epoch $local), (Formatar-Epoch $remoto))
+            if ($id -eq '3856027527') {
+                $desatualizados += '    Changelog: https://steamcommunity.com/sharedfiles/filedetails/changelog/3856027527'
+            }
         }
     }
 

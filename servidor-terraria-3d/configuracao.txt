@@ -1,16 +1,16 @@
-# Configuração padrão do servidor tModLoader com 3D Terraria (versionada no Git).
-# Para ajustes só deste PC (sem sujar o Git), crie configuracao.local.txt com apenas as linhas desejadas.
-# A senha automática fica em senha.txt (ignorada pelo Git) — deixe password= vazio aqui.
-# O upnp é definido automaticamente pelo script (0 no modo Steam, 1 no modo IP), salvo override local.
+# Default server configuration for TerraCraft (3D Terraria via tModLoader, tracked in Git).
+# For PC-specific overrides (without dirtying Git), create configuracao.local.txt with only the lines to override.
+# The auto-generated password is stored in senha.txt (gitignored) — keep password= empty here.
+# upnp is set automatically by the launcher (0 in Steam mode, 1 in IP mode) unless overridden locally.
 maxplayers=8
 port=7777
 password=
 motd=Bem-vindos ao TerraCraft!
 secure=1
 language=pt-BR
-# Prioridade do processo no Windows: 1 alta, 2 acima do normal (ideal ao jogar no mesmo PC), 3 normal
+# Windows process priority: 1 High, 2 AboveNormal (ideal when playing on the same PC), 3 Normal
 priority=2
-# Sincronização de NPCs/chefes (0 = mais suave para poucos amigos; use 30 ou 60 se a banda for limitada)
+# NPC/boss sync interval (0 = smoothest for small friend groups; use 30 or 60 on limited bandwidth)
 npcstream=0
-# Cópias automáticas de rollback mantidas pelo servidor
+# Number of automatic server-side world rollback copies
 worldrollbackstokeep=2

@@ -44,6 +44,6 @@ jobs:
               print(f"YAML OK: {wf}")
 
           cfg = pathlib.Path("servidor-terraria-3d/configuracao.txt").read_text(encoding="utf-8")
-          assert re.search(r"(?m)^password=\s*$", cfg), "password= deve permanecer vazio em configuracao.txt!"
-          print("configuracao.txt password= vazio OK")
+          assert re.search(r"(?m)^password=\s*$", cfg), "password= must stay empty in configuracao.txt!"
+          print("configuracao.txt empty password= OK")
           PY

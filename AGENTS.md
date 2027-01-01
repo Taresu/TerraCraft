@@ -1,88 +1,96 @@
-# Diretrizes do Repositório (AGENTS.md)
+# Repository Guidelines (AGENTS.md)
 
-Guia compartilhado entre agentes de IA (Antigravity, Codex, Claude Code) para trabalhar no **TerraCraft**.
+Shared instructions for AI coding agents (Antigravity, Codex, Claude Code) working on **TerraCraft (Terraria 3D)**.
 
-## Estrutura do repositório
+## Language convention
 
-- `servidor-terraria-3d/` — launcher e configuração do servidor tModLoader + 3D Terraria para Windows (`iniciar-3d.bat`, `servidor3d.ps1`, `configuracao.txt`, `LEIA-ME.txt`, `COMO-ENTRAR.md` e `COMO-ENTRAR.html`).
-- `tmodloader.patch` — patch com o suporte a conquistas do tModLoader aplicado sobre o `Guide2Achieve`.
-- `.guide2achieve-base` — SHA completo do último commit da branch `main` de `Taresu/Guide2Achieve` sincronizado com `tmodloader.patch`.
-- `atualizar-guide2achieve.sh` e `atualizar-guide2achieve.ps1` — clonam (na primeira vez) e atualizam o clone local `Guide2Achieve/` (ignorado pelo Git) a partir de `Taresu/Guide2Achieve` `main`.
-- `.github/workflows/sync-guide2achieve.yml` — sincronização automática (cron a cada 6h, `workflow_dispatch` e `repository_dispatch`), testes Linux + Windows e build portátil `Guide2Achieve-tModLoader-Windows-portable`.
-- `.github/workflows/test-servidor.yml` e `tests/test-servidor3d.ps1` — testes automatizados do launcher Windows em PowerShell 5.1 e PowerShell 7+.
-- `assets/terracraft-logo.png` — logo do projeto exibida no `README.md`, `COMO-ENTRAR.md` e `COMO-ENTRAR.html`.
-- `AGENTS.md` e `CLAUDE.md` — diretrizes compartilhadas entre agentes de IA (`CLAUDE.md` importa `@AGENTS.md`).
+- Repository-level documentation (`README.md`, `AGENTS.md`), workflow text, code comments in new shared tooling, and commit messages are written in **English**.
+- Friend-facing guides (`servidor-terraria-3d/COMO-ENTRAR.md` and `servidor-terraria-3d/COMO-ENTRAR.html`) and player-facing server defaults/prompts in `servidor-terraria-3d/` stay in **Portuguese (Brazil)** (`language=pt-BR`, `motd=Bem-vindos ao TerraCraft!`).
 
-## Começando no Windows
+## Repository structure
 
-Depois de `git clone https://github.com/Taresu/TerraCraft.git`:
+- `servidor-terraria-3d/` — Windows dedicated server launcher and configuration (`iniciar-3d.bat`, `servidor3d.ps1`, `configuracao.txt`, `LEIA-ME.txt`, `COMO-ENTRAR.md`, `COMO-ENTRAR.html`).
+- `tmodloader.patch` — patch implementing tModLoader achievement tracking on top of `Guide2Achieve`.
+- `.guide2achieve-base` — full commit SHA of `Taresu/Guide2Achieve` `main` currently synced with `tmodloader.patch`.
+- `atualizar-guide2achieve.sh` and `atualizar-guide2achieve.ps1` — clone (first run) and update the gitignored local `Guide2Achieve/` checkout from `Taresu/Guide2Achieve` `main`.
+- `.github/workflows/sync-guide2achieve.yml` — automatic upstream sync (every 6h, `workflow_dispatch`, `repository_dispatch`), Linux + Windows tests, and portable Windows build (`Guide2Achieve-tModLoader-Windows-portable`).
+- `.github/workflows/test-servidor.yml` and `tests/test-servidor3d.ps1` — automated launcher test suite on Windows PowerShell 5.1, PowerShell 7+, and Linux checks.
+- `assets/terracraft-logo.png` — project logo used in `README.md`, `COMO-ENTRAR.md`, and `COMO-ENTRAR.html`.
+- `AGENTS.md` and `CLAUDE.md` — shared agent instructions (`CLAUDE.md` imports `@AGENTS.md`).
+
+## Getting started on Windows
+
+After `git clone https://github.com/Taresu/TerraCraft.git`:
 
 ```powershell
-.\atualizar-guide2achieve.ps1                                            # clona Guide2Achieve + aplica tmodloader.patch
-powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-servidor3d.ps1  # testa o launcher localmente
-.\servidor-terraria-3d\iniciar-3d.bat                                    # sobe o servidor
+.\atualizar-guide2achieve.ps1                                                 # clone Guide2Achieve + apply tmodloader.patch
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-servidor3d.ps1 # run launcher tests locally
+.\servidor-terraria-3d\iniciar-3d.bat                                         # launch the server
 ```
 
-## Contexto técnico essencial
+## Essential technical context
 
-- **3D Terraria (`TerraVoxel`, Workshop `3856027527`):**
-  - Multiplayer é experimental; o autor recomenda modo *standalone* (compatibilidade oficial listada apenas com Magic Storage, Quality of Terraria, Pixelated Backgrounds, Munchies Consumables Checklist, Begone, Evil! e Friendly NPCs Don't Die).
-  - Um mundo 3D exige sempre o trio junto: `.wld`, `.twld` e a pasta `.terravoxel`.
-  - Mundos do Terraria vanilla `1.4.6.2` não abrem no tModLoader.
-  - Todos precisam da mesma versão do mod (atualiza com frequência).
-  - Somente PC (celular/consoles não entram; no Switch, a alternativa é Moonlight).
-  - `servidor3d.ps1` verifica atualizações na Oficina Steam (`appworkshop_1281930.acf` vs API pública `GetPublishedFileDetails`) para `3856027527` e `3021379176` (se instalado/ativo), com fallback offline e flag `-SemChecarMods`.
-  - No modo Steam (`-steam -lobby friends`), amigos **não** precisam de Hamachi, Tailscale, VPN nem abrir porta no roteador — basta Windows ligado, Steam aberta e `iniciar-3d.bat` rodando.
+- **3D Terraria (`TerraVoxel`, Workshop ID `3856027527`):**
+  - **Always inspect the full changelog when evaluating updates:** https://steamcommunity.com/sharedfiles/filedetails/changelog/3856027527 — check server/client compatibility, multiplayer fixes, new host Gameplay settings, and achievement coverage.
+  - Multiplayer is marked *experimental*; the author recommends *standalone* mode (officially supported utility mods: Magic Storage, Quality of Terraria, Pixelated Backgrounds, Munchies Consumables Checklist, Begone, Evil!, and Friendly NPCs Don't Die).
+  - Host **Gameplay settings** (`Enemy Spawn Rate`, `No Respawning During Boss Fights`, `Early Hardmode Calamity Rework`, `Hoiks`, `2D Terraria Movement Speeds`) are stored in `Documents\My Games\Terraria\tModLoader\ModConfigs\` and govern multiplayer when hosted on the same Windows PC.
+  - A 3D world always requires all three entries together: `.wld`, `.twld`, and the `.terravoxel` folder.
+  - Vanilla Terraria `1.4.6.2` worlds do not open in tModLoader.
+  - Everyone in multiplayer must run the exact same mod version (it updates frequently).
+  - PC only (mobile/consoles cannot join; on Switch, the workaround is streaming via Moonlight).
+  - `servidor3d.ps1` checks Steam Workshop updates (`appworkshop_1281930.acf` `WorkshopItemsInstalled` vs public `GetPublishedFileDetails` API) for `3856027527` and `3021379176` (when installed/enabled), prints the changelog link for `3856027527` when outdated, falls back gracefully when offline, and supports `-SemChecarMods`.
+  - In Steam mode (`-steam -lobby friends`), friends do **not** need Hamachi, Tailscale, VPN, or router port forwarding — only Windows running, Steam open, and `iniciar-3d.bat` running.
 - **Guide2Achieve + tModLoader (`tmodloader.patch`):**
-  - Lê `achievements.dat` (BSON criptografado com AES-CBC) diretamente, sem precisar do Steam Achievement Fix.
-  - Limites conhecidos: Platina conta ~115 conquistas do tModLoader (contra 137 na Steam), fica fora da Sala de Troféus, conquistas de mods são ignoradas, só têm data as desbloqueadas com o app aberto, e ainda falta teste em partida real no Windows com o 3D Terraria.
-  - O arquivo de teste `tests/steam/test_tmodloader_file.py` não pode ter o mesmo basename de `tests/core/test_tmodloader.py` (evita colisão de import do `pytest`).
-- **Steam Achievement Fix (`3021379176`):** opcional, mod dos dois lados, comando atual `/saf push`, sincroniza ao fechar o jogo, relatos mistos.
-- **Armadilhas de PowerShell 5.1 já resolvidas (não reintroduza):**
-  - Variáveis são *case-insensitive*: nunca reutilize o nome de um parâmetro tipado (ex.: `[string]$Mundo`) para guardar um `FileInfo` — use `$arqMundo`.
-  - Ler arquivos UTF-8 com `[Text.Encoding]::UTF8` (tolera BOM do Bloco de Notas) e gravar configs/patches gerados sem BOM via `New-Object Text.UTF8Encoding $false`.
-  - Definir `[Console]::OutputEncoding = $Utf8NoBom` antes de capturar stdout de `git format-patch` em PowerShell 5.1.
-  - Sempre usar `Push-Location -LiteralPath $PastaTml` (com `try/finally Pop-Location`) ao iniciar `start-tModLoaderServer.bat`.
-  - `upnp` é automático (`0` no modo Steam, `1` no modo IP), salvo override em `configuracao.local.txt`.
-- **Guias para amigos:** mantenha `servidor-terraria-3d/COMO-ENTRAR.md` (web do GitHub) e `servidor-terraria-3d/COMO-ENTRAR.html` (visualização offline no navegador do Windows) sincronizados.
+  - Reads `achievements.dat` (AES-CBC encrypted BSON) directly without requiring Steam Achievement Fix.
+  - Known limits: Platinum counts ~115 tModLoader achievements (vs. 137 on Steam), excluded from Trophy Room, mod-added achievements ignored, unlock dates recorded only while running, and real-world Windows + 3D Terraria gameplay testing is still pending.
+  - `tests/steam/test_tmodloader_file.py` must not share the basename of `tests/core/test_tmodloader.py` (prevents `pytest` import collision).
+- **Steam Achievement Fix (`3021379176`):** optional, required on both server and client, current command `/saf push`, syncs when closing the game, mixed community reports.
+- **PowerShell 5.1 gotchas already fixed (do not reintroduce):**
+  - Variable names are case-insensitive: never reuse a typed parameter name (e.g., `[string]$Mundo`) for a `FileInfo` object — use `$arqMundo`.
+  - Read UTF-8 files with `[Text.Encoding]::UTF8` (tolerates Notepad BOM) and write generated configs/patches without BOM via `New-Object Text.UTF8Encoding $false`.
+  - Set `[Console]::OutputEncoding = $Utf8NoBom` before capturing stdout from `git format-patch` on Windows PowerShell 5.1.
+  - Always use `Push-Location -LiteralPath $PastaTml` (with `try/finally Pop-Location`) when starting `start-tModLoaderServer.bat`.
+  - Keep `upnp` automatic (`0` in Steam mode, `1` in IP mode) unless overridden in `configuracao.local.txt`.
+  - Enable TLS 1.2 before `Invoke-RestMethod` calls against HTTPS APIs.
+- **Friend guides:** keep `servidor-terraria-3d/COMO-ENTRAR.md` (GitHub web; `https://` links + copyable `steam://` URIs) and `servidor-terraria-3d/COMO-ENTRAR.html` (offline Windows browser; clickable `steam://` buttons + web fallbacks) in sync.
 
-## Regras para scripts Windows (PowerShell 5.1+)
+## Windows script rules (PowerShell 5.1+)
 
-- Mantenha `servidor-terraria-3d/servidor3d.ps1` e `atualizar-guide2achieve.ps1` compatíveis com **Windows PowerShell 5.1** e **PowerShell 7+**: não use operadores exclusivos do PS7 (`??`, `?:`, `&&`, `||`).
-- Preserve UTF-8: arquivos de configuração/patch gerados pelos scripts devem usar UTF-8 sem BOM (`New-Object Text.UTF8Encoding $false`); mantenha `chcp 65001 >nul` em `iniciar-3d.bat`.
+- Keep `servidor-terraria-3d/servidor3d.ps1`, `atualizar-guide2achieve.ps1`, and `tests/test-servidor3d.ps1` compatible with **Windows PowerShell 5.1** and **PowerShell 7+**: do not use PS7-only operators (`??`, `?:`, `&&`, `||`).
+- Preserve UTF-8 handling and keep `chcp 65001 >nul` in `iniciar-3d.bat`.
 
-## Sincronização com o `Guide2Achieve`
+## Guide2Achieve synchronization rules
 
-- **Nunca commite** a pasta `Guide2Achieve/` dentro de `TerraCraft` (ela está no `.gitignore`).
-- Dentro do clone `Guide2Achieve/`:
-  - Mantenha a branch `main` limpa acompanhando `origin/main`.
-  - Isole as alterações de suporte ao tModLoader na branch `tmodloader`.
-  - Ao alterar o patch, regenere `tmodloader.patch` e atualize `.guide2achieve-base` com `git -C Guide2Achieve rev-parse origin/main`.
-  - Siga também `Guide2Achieve/AGENTS.md` ao editar código dentro daquele repositório.
-- Não modifique `updater.py`, `install.ps1`, `LICENSE` (`GPL-3.0-only`) nem `TRADEMARK.md` no `tmodloader.patch`.
+- **Never commit** `Guide2Achieve/` inside `TerraCraft` (it is gitignored).
+- Inside the `Guide2Achieve/` clone:
+  - Keep `main` clean tracking `origin/main`.
+  - Isolate tModLoader changes on branch `tmodloader`.
+  - After changing the patch, regenerate `tmodloader.patch` and update `.guide2achieve-base` with `git -C Guide2Achieve rev-parse origin/main`.
+  - Follow `Guide2Achieve/AGENTS.md` when editing code inside that repository.
+- Do not modify `updater.py`, `install.ps1`, `LICENSE` (`GPL-3.0-only`), or `TRADEMARK.md` in `tmodloader.patch`.
 
-## Segurança, segredos e privacidade
+## Security, secrets, and privacy
 
-- Nunca commite senhas, backups de mundos, preferências locais ou caminhos de máquina local (`/home/...`, `C:\Users\...`).
-- Mantenha `password=` vazio em `servidor-terraria-3d/configuracao.txt`; a senha gerada fica em `senha.txt` e ajustes por PC ficam em `configuracao.local.txt` (ambos ignorados pelo Git).
-- Nunca commite arquivos de planejamento interno (`docs/plans/`, `docs/superpowers/` ou similares).
+- Never commit passwords, world backups, local preferences, real IPs, or machine-local paths (`/home/...`, `C:\Users\...`).
+- Keep `password=` empty in `servidor-terraria-3d/configuracao.txt`; the generated password lives in `senha.txt` and per-PC overrides in `configuracao.local.txt` (both gitignored).
+- Never commit internal planning files (`docs/plans/`, `docs/superpowers/`, or similar).
 
-## Verificação antes de commitar
+## Verification before committing
 
 - **Bash:** `bash -n atualizar-guide2achieve.sh`
-- **Workflow YAML:** validar com `python3 -c "import yaml, pathlib; yaml.safe_load(pathlib.Path('.github/workflows/sync-guide2achieve.yml').read_text(encoding='utf-8'))"`
-- **PowerShell:** conferir ausência de operadores exclusivos do PS7 (ou validar sintaxe com `pwsh`, quando disponível) e rodar `tests/test-servidor3d.ps1` no Windows.
-- **Testes do `Guide2Achieve`:**
-  - Linux (com `xvfb-run`): `xvfb-run -a env QT_QPA_PLATFORM=offscreen uv --directory Guide2Achieve run --locked pytest`
-  - Linux headless (sem `DISPLAY` nem `xvfb-run`): `QT_QPA_PLATFORM=offscreen uv --directory Guide2Achieve run --locked pytest --ignore=tests/ui/test_game_pause.py --ignore=tests/ui/test_hotkey.py`
+- **Workflow YAML:** validate with `python3 -c "import pathlib, yaml; [yaml.safe_load(p.read_text(encoding='utf-8')) for p in pathlib.Path('.github/workflows').glob('*.yml')]"`
+- **PowerShell:** verify absence of PS7-only operators (or parse-check with `pwsh` when available) and run `tests/test-servidor3d.ps1` on Windows.
+- **Guide2Achieve tests:**
+  - Linux (with `xvfb-run`): `xvfb-run -a env QT_QPA_PLATFORM=offscreen uv --directory Guide2Achieve run --locked pytest`
+  - Linux headless (no `DISPLAY` or `xvfb-run`): `QT_QPA_PLATFORM=offscreen uv --directory Guide2Achieve run --locked pytest --ignore=tests/ui/test_game_pause.py --ignore=tests/ui/test_hotkey.py`
   - Windows (PowerShell): `$env:QT_QPA_PLATFORM = 'offscreen'; uv --directory Guide2Achieve run --locked pytest`
 
-## Commits e coautoria de IA
+## Commits & AI co-authorship
 
-- Use **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:`) e commits atômicos (não misture refatoração com nova funcionalidade).
-- Valide os testes/checks aplicáveis antes de commitar e confira `git status`.
-- Evite `git commit --amend` e `git push --force` por padrão.
-- Todo commit criado por agente de IA deve terminar com uma linha em branco e o trailer correspondente:
+- Use **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:`, `perf:`, `test:`) in English and keep commits atomic (do not mix refactoring with new features).
+- Verify applicable checks/tests before committing and inspect `git status`.
+- Avoid `git commit --amend` and `git push --force` by default.
+- Every commit created by an AI agent ends with a blank line and the matching trailer:
   - Claude Code: `Co-Authored-By: Claude <model name> <noreply@anthropic.com>`
   - Codex: `Co-authored-by: Codex <noreply@openai.com>`
   - Google Antigravity: `Co-authored-by: Antigravity <antigravity@google.com>`

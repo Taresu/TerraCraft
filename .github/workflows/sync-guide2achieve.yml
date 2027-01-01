@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       force:
-        description: 'Forçar sync, testes e build portátil mesmo sem novo commit na main do Guide2Achieve'
+        description: 'Force sync, tests, and portable build even if Guide2Achieve main has not changed'
         required: false
         type: boolean
         default: false
@@ -40,7 +40,7 @@ jobs:
         run: |
           upstream_sha="$(git ls-remote https://github.com/Taresu/Guide2Achieve.git refs/heads/main | awk '{print $1}')"
           if [[ -z "$upstream_sha" ]]; then
-            echo "Não foi possível obter o SHA de refs/heads/main do Guide2Achieve." >&2
+            echo "Could not resolve refs/heads/main for Guide2Achieve." >&2
             exit 1
           fi
           upstream_short="${upstream_sha:0:7}"
@@ -60,7 +60,7 @@ jobs:
           echo "upstream_short=$upstream_short" >> "$GITHUB_OUTPUT"
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
           echo "should_sync=$should_sync" >> "$GITHUB_OUTPUT"
-          echo "Upstream main: $upstream_sha | Base atual: ${base_sha:-<vazio>} | changed=$changed | should_sync=$should_sync"
+          echo "Upstream main: $upstream_sha | Current base: ${base_sha:-<empty>} | changed=$changed | should_sync=$should_sync"
 
   sync:
     needs: check
@@ -128,12 +128,12 @@ jobs:
             git commit -m "chore: sync Guide2Achieve tModLoader patch with upstream ${version} (${UPSTREAM_SHORT})"
             git push origin HEAD:main
           else
-            echo "Upstream main não mudou ($UPSTREAM_SHORT); nenhum commit enviado para TerraCraft."
+            echo "Upstream main unchanged ($UPSTREAM_SHORT); skipping commit to TerraCraft."
           fi
       - name: Open issue on sync failure
         if: failure()
         run: |
-          title="Sync Guide2Achieve falhou (${UPSTREAM_SHORT})"
+          title="Guide2Achieve sync failed (${UPSTREAM_SHORT})"
           existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$title in:title" --json number --jq 'length')"
           if [[ "$existing" -eq 0 ]]; then
             run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
@@ -141,11 +141,11 @@ jobs:
             gh issue create \
               --repo "$GITHUB_REPOSITORY" \
               --title "$title" \
-              --body "A sincronização automática com o commit ${commit_url} falhou (possível conflito ou falha nos testes).
+              --body "Automatic sync with ${commit_url} failed (possible merge conflict or test failure).
 
-          Veja o log da execução: ${run_url}"
+          Workflow run: ${run_url}"
           else
-            echo "Já existe uma issue aberta para ${UPSTREAM_SHORT}."
+            echo "An open issue already exists for ${UPSTREAM_SHORT}."
           fi
 
   windows-portable:
