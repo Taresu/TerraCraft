@@ -7,6 +7,7 @@ $ErrorActionPreference = 'Stop'
 $ScriptDir = $PSScriptRoot
 $RepoDir = Join-Path $ScriptDir 'Guide2Achieve'
 $PatchFile = Join-Path $ScriptDir 'tmodloader.patch'
+$BaseFile = Join-Path $ScriptDir '.guide2achieve-base'
 $UpstreamUrl = 'https://github.com/Taresu/Guide2Achieve.git'
 $Utf8NoBom = New-Object Text.UTF8Encoding $false
 
@@ -73,6 +74,9 @@ function Regenerate-Patch {
     if ($LASTEXITCODE -ne 0) { Fail 'Falha ao gerar tmodloader.patch.' }
     $texto = ($patch -join "`n") + "`n"
     [IO.File]::WriteAllText($PatchFile, $texto, $Utf8NoBom)
+    $baseSha = (& git -C $RepoDir rev-parse origin/main).Trim()
+    if ($LASTEXITCODE -ne 0) { Fail 'Falha ao ler origin/main.' }
+    [IO.File]::WriteAllText($BaseFile, "$baseSha`n", $Utf8NoBom)
 }
 
 Require-Command 'git' 'Instale o Git para Windows: https://git-scm.com/download/win'

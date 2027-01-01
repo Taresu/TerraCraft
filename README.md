@@ -39,4 +39,15 @@ O script:
 1. Na primeira execução, clona `Taresu/Guide2Achieve` (`main`), cria a branch `tmodloader` e aplica `tmodloader.patch`.
 2. Nas próximas execuções, busca `origin/main` + tags, faz rebase da branch `tmodloader` sobre a `main` nova, valida `uv.lock`, sincroniza dependências, roda os testes e regera `tmodloader.patch`.
 
-> **Sobre distribuir o Guide2Achieve para amigos:** o instalador e o auto-updater oficiais apontam para `Taresu/Guide2Achieve` sem autenticação (não funcionam em repositório privado). Para testar com amigos no Windows, gere/compartilhe o build portátil ou use a branch `experimental` / `uv tool install` local a partir da pasta `Guide2Achieve/`.
+> **Sobre distribuir o Guide2Achieve para amigos:** o instalador e o auto-updater oficiais apontam para `Taresu/Guide2Achieve` sem autenticação (não funcionam em repositório privado). Para testar com amigos no Windows, baixe o artefato portátil gerado automaticamente pelo GitHub Actions (veja abaixo) ou use a branch `experimental` / `uv tool install` local a partir da pasta `Guide2Achieve/`.
+
+## Sincronização automática (GitHub Actions)
+
+O workflow [`.github/workflows/sync-guide2achieve.yml`](.github/workflows/sync-guide2achieve.yml) roda automaticamente a cada **6 horas** (ou manualmente na aba **Actions → Sync Guide2Achieve**):
+
+1. Compara a branch `main` de `Taresu/Guide2Achieve` com o commit registrado em `.guide2achieve-base`.
+2. Se houver atualização, reaplica `tmodloader.patch` (com 3-way merge e manutenção automática do bloco `## Unreleased` no `CHANGELOG.md`), atualiza `uv.lock`, roda a suíte completa de testes no Linux (`xvfb`) e envia o patch atualizado + novo `.guide2achieve-base` para a `main` deste repositório.
+3. Em seguida, roda os testes no Windows, gera o pacote portátil **`Guide2Achieve-tModLoader-Windows-portable`** (PyInstaller + smoke test) e publica como artefato por **30 dias** na aba **Actions**.
+4. Se ocorrer algum conflito real ou falha de teste, abre automaticamente uma **Issue** neste repositório com o link do commit e do log.
+
+Para compartilhar com amigos no Windows, basta abrir a execução mais recente com ✅ em **Actions → Sync Guide2Achieve**, baixar `Guide2Achieve-tModLoader-Windows-portable`, extrair o ZIP e executar `Guide2Achieve.exe`.

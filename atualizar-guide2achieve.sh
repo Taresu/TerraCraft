@@ -4,6 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$SCRIPT_DIR/Guide2Achieve"
 PATCH_FILE="$SCRIPT_DIR/tmodloader.patch"
+BASE_FILE="$SCRIPT_DIR/.guide2achieve-base"
 UPSTREAM_URL="https://github.com/Taresu/Guide2Achieve.git"
 FORCE=0
 
@@ -52,6 +53,7 @@ sync_deps() {
 regenerate_patch() {
     echo "Regenerando $PATCH_FILE..."
     git -C "$REPO_DIR" format-patch origin/main..HEAD --stdout > "$PATCH_FILE"
+    git -C "$REPO_DIR" rev-parse origin/main > "$BASE_FILE"
 }
 
 if [[ ! -e "$REPO_DIR" ]]; then
