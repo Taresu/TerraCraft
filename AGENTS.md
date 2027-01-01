@@ -4,13 +4,46 @@ Guia compartilhado entre agentes de IA (Antigravity, Codex, Claude Code) para tr
 
 ## Estrutura do repositório
 
-- `servidor-terraria-3d/` — launcher e configuração do servidor tModLoader + 3D Terraria para Windows (`iniciar-3d.bat`, `servidor3d.ps1`, `configuracao.txt`, `LEIA-ME.txt`, `COMO-ENTRAR.md`).
+- `servidor-terraria-3d/` — launcher e configuração do servidor tModLoader + 3D Terraria para Windows (`iniciar-3d.bat`, `servidor3d.ps1`, `configuracao.txt`, `LEIA-ME.txt`, `COMO-ENTRAR.md` e `COMO-ENTRAR.html`).
 - `tmodloader.patch` — patch com o suporte a conquistas do tModLoader aplicado sobre o `Guide2Achieve`.
 - `.guide2achieve-base` — SHA completo do último commit da branch `main` de `Taresu/Guide2Achieve` sincronizado com `tmodloader.patch`.
 - `atualizar-guide2achieve.sh` e `atualizar-guide2achieve.ps1` — clonam (na primeira vez) e atualizam o clone local `Guide2Achieve/` (ignorado pelo Git) a partir de `Taresu/Guide2Achieve` `main`.
 - `.github/workflows/sync-guide2achieve.yml` — sincronização automática (cron a cada 6h, `workflow_dispatch` e `repository_dispatch`), testes Linux + Windows e build portátil `Guide2Achieve-tModLoader-Windows-portable`.
 - `.github/workflows/test-servidor.yml` e `tests/test-servidor3d.ps1` — testes automatizados do launcher Windows em PowerShell 5.1 e PowerShell 7+.
-- `assets/terracraft-logo.png` — logo do projeto exibida no `README.md` e em `servidor-terraria-3d/COMO-ENTRAR.md`.
+- `assets/terracraft-logo.png` — logo do projeto exibida no `README.md`, `COMO-ENTRAR.md` e `COMO-ENTRAR.html`.
+- `AGENTS.md` e `CLAUDE.md` — diretrizes compartilhadas entre agentes de IA (`CLAUDE.md` importa `@AGENTS.md`).
+
+## Começando no Windows
+
+Depois de `git clone https://github.com/Taresu/TerraCraft.git`:
+
+```powershell
+.\atualizar-guide2achieve.ps1                                            # clona Guide2Achieve + aplica tmodloader.patch
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-servidor3d.ps1  # testa o launcher localmente
+.\servidor-terraria-3d\iniciar-3d.bat                                    # sobe o servidor
+```
+
+## Contexto técnico essencial
+
+- **3D Terraria (`TerraVoxel`, Workshop `3856027527`):**
+  - Multiplayer é experimental; o autor recomenda modo *standalone* (compatibilidade oficial listada apenas com Magic Storage, Quality of Terraria, Pixelated Backgrounds, Munchies Consumables Checklist, Begone, Evil! e Friendly NPCs Don't Die).
+  - Um mundo 3D exige sempre o trio junto: `.wld`, `.twld` e a pasta `.terravoxel`.
+  - Mundos do Terraria vanilla `1.4.6.2` não abrem no tModLoader.
+  - Todos precisam da mesma versão do mod (atualiza com frequência).
+  - Somente PC (celular/consoles não entram; no Switch, a alternativa é Moonlight).
+  - No modo Steam (`-steam -lobby friends`), amigos **não** precisam de Hamachi, Tailscale, VPN nem abrir porta no roteador — basta Windows ligado, Steam aberta e `iniciar-3d.bat` rodando.
+- **Guide2Achieve + tModLoader (`tmodloader.patch`):**
+  - Lê `achievements.dat` (BSON criptografado com AES-CBC) diretamente, sem precisar do Steam Achievement Fix.
+  - Limites conhecidos: Platina conta ~115 conquistas do tModLoader (contra 137 na Steam), fica fora da Sala de Troféus, conquistas de mods são ignoradas, só têm data as desbloqueadas com o app aberto, e ainda falta teste em partida real no Windows com o 3D Terraria.
+  - O arquivo de teste `tests/steam/test_tmodloader_file.py` não pode ter o mesmo basename de `tests/core/test_tmodloader.py` (evita colisão de import do `pytest`).
+- **Steam Achievement Fix (`3021379176`):** opcional, mod dos dois lados, comando atual `/saf push`, sincroniza ao fechar o jogo, relatos mistos.
+- **Armadilhas de PowerShell 5.1 já resolvidas (não reintroduza):**
+  - Variáveis são *case-insensitive*: nunca reutilize o nome de um parâmetro tipado (ex.: `[string]$Mundo`) para guardar um `FileInfo` — use `$arqMundo`.
+  - Ler arquivos UTF-8 com `[Text.Encoding]::UTF8` (tolera BOM do Bloco de Notas) e gravar configs/patches gerados sem BOM via `New-Object Text.UTF8Encoding $false`.
+  - Definir `[Console]::OutputEncoding = $Utf8NoBom` antes de capturar stdout de `git format-patch` em PowerShell 5.1.
+  - Sempre usar `Push-Location -LiteralPath $PastaTml` (com `try/finally Pop-Location`) ao iniciar `start-tModLoaderServer.bat`.
+  - `upnp` é automático (`0` no modo Steam, `1` no modo IP), salvo override em `configuracao.local.txt`.
+- **Guias para amigos:** mantenha `servidor-terraria-3d/COMO-ENTRAR.md` (web do GitHub) e `servidor-terraria-3d/COMO-ENTRAR.html` (visualização offline no navegador do Windows) sincronizados.
 
 ## Regras para scripts Windows (PowerShell 5.1+)
 

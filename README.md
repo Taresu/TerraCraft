@@ -6,11 +6,11 @@
 
 Pacote pessoal para hospedar um servidor de **tModLoader + 3D Terraria** no Windows (otimizável e versionado no Git) e manter o suporte ao **tModLoader** no [Guide2Achieve](https://github.com/Taresu/Guide2Achieve) sempre atualizado com a branch `main` oficial.
 
-> **É amigo e só quer jogar?** Veja o passo a passo rápido em [servidor-terraria-3d/COMO-ENTRAR.md](servidor-terraria-3d/COMO-ENTRAR.md).
+> **É amigo e só quer jogar?** Veja o passo a passo rápido em [servidor-terraria-3d/COMO-ENTRAR.md](servidor-terraria-3d/COMO-ENTRAR.md) (ou, ao baixar o repo no Windows, abra `servidor-terraria-3d/COMO-ENTRAR.html` no navegador).
 
 ## Estrutura
 
-- `servidor-terraria-3d/` — scripts e configurações do servidor no Windows (`iniciar-3d.bat`, `servidor3d.ps1`, `configuracao.txt`, `LEIA-ME.txt` e `COMO-ENTRAR.md` para enviar aos amigos).
+- `servidor-terraria-3d/` — scripts e configurações do servidor no Windows (`iniciar-3d.bat`, `servidor3d.ps1`, `configuracao.txt`, `LEIA-ME.txt`, `COMO-ENTRAR.md` para a web e `COMO-ENTRAR.html` para abrir bonito offline no navegador do Windows).
 - `tmodloader.patch` — patch com o suporte a conquistas do tModLoader no Guide2Achieve (atualizado sobre a `v0.5.0`).
 - `atualizar-guide2achieve.ps1` — clona (na 1ª vez) ou atualiza o `Guide2Achieve/` no Windows a partir de `origin/main`.
 - `atualizar-guide2achieve.sh` — equivalente para Linux.
@@ -23,7 +23,7 @@ Pacote pessoal para hospedar um servidor de **tModLoader + 3D Terraria** no Wind
    - Faz pré-checagem de mods ativos, porta TCP em uso e Steam aberta (no modo Steam).
    - Faz backup automático do mundo (`.wld`, `.twld` e `.terravoxel`) em `backups/`.
    - Copia o convite pronto com senha para a área de transferência (`Ctrl+V` no Discord/WhatsApp).
-2. Envie `servidor-terraria-3d/COMO-ENTRAR.md` para seus amigos.
+2. Envie o link de `servidor-terraria-3d/COMO-ENTRAR.md` (ou o arquivo `servidor-terraria-3d/COMO-ENTRAR.html` para abrir offline no navegador) aos seus amigos.
 3. Para ajustar o servidor:
    - Ajustes gerais versionados: edite `servidor-terraria-3d/configuracao.txt` (mantenha `password=` vazio).
    - Ajustes só de um PC (sem sujar o Git): crie `servidor-terraria-3d/configuracao.local.txt` com apenas as linhas `chave=valor` desejadas.

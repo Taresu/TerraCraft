@@ -65,7 +65,7 @@ if [[ ! -e "$REPO_DIR" ]]; then
     git clone --branch main "$UPSTREAM_URL" "$REPO_DIR"
     git -C "$REPO_DIR" checkout -b tmodloader
     echo "Aplicando $PATCH_FILE..."
-    if ! git -C "$REPO_DIR" am "$PATCH_FILE"; then
+    if ! git -C "$REPO_DIR" am -3 "$PATCH_FILE"; then
         echo "" >&2
         echo "Conflito ao aplicar tmodloader.patch sobre a main atual." >&2
         echo "Resolva os conflitos e execute:" >&2

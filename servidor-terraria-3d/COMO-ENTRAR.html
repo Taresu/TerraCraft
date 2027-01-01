@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Como entrar no servidor TerraCraft (3D Terraria)</title>
+  <style>
+    :root {
+      --bg: #0f1715;
+      --card: #162320;
+      --card-border: #26403a;
+      --text: #edf4f1;
+      --muted: #b2c7c0;
+      --accent: #4ade80;
+      --accent-soft: rgba(74, 222, 128, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --link: #7dd3fc;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #182a25 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 24px 16px 48px;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .hero img {
+      width: 100%;
+      max-width: 340px;
+      height: auto;
+      display: block;
+      margin: 0 auto 12px;
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.5rem, 4vw, 2.05rem);
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .badge {
+      margin: 20px 0 0;
+      padding: 14px 18px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      border-radius: 12px;
+      color: #dcfce7;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      margin-top: 18px;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.2rem;
+      color: var(--accent);
+    }
+
+    ol, ul {
+      margin: 0;
+      padding-left: 22px;
+    }
+
+    li + li {
+      margin-top: 8px;
+    }
+
+    a {
+      color: var(--link);
+      text-decoration: none;
+      word-break: break-word;
+    }
+
+    a:hover, a:focus-visible {
+      text-decoration: underline;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.92em;
+    }
+
+    .note {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .warn {
+      border-left-color: var(--warn);
+      background: var(--warn-soft);
+      color: #fef3c7;
+    }
+
+    footer {
+      margin-top: 26px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 520px) {
+      section { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <img src="../assets/terracraft-logo.png" alt="TerraCraft">
+      <h1>Como entrar no servidor TerraCraft (3D Terraria)</h1>
+      <p class="subtitle">Guia rápido para amigos — somente PC / Steam (no Switch, a alternativa é jogar via Moonlight).</p>
+      <p class="badge">Sem Hamachi, Tailscale, VPN nem abrir porta no roteador — basta estar na lista de amigos do host na Steam.</p>
+    </header>
+
+    <section>
+      <h2>1. Preparo (só uma vez)</h2>
+      <ol>
+        <li>Na Steam, instale o <strong>tModLoader</strong> (é gratuito para quem tem o Terraria).</li>
+        <li>
+          Inscreva-se no mod <strong>3D Terraria</strong>:<br>
+          <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527" target="_blank" rel="noopener noreferrer">https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527</a>
+        </li>
+        <li>
+          <em>(Opcional)</em> Se o host avisar que ativou conquistas na Steam, inscreva-se também no <strong>Steam Achievement Fix</strong> (comando atual no chat: <code>/saf push</code>):<br>
+          <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176" target="_blank" rel="noopener noreferrer">https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176</a>
+        </li>
+      </ol>
+      <div class="note">
+        Ao entrar no servidor pela Steam, o tModLoader sincroniza automaticamente os mods ativados pelo host.
+      </div>
+    </section>
+
+    <section>
+      <h2>2. Como entrar</h2>
+      <ul>
+        <li>
+          <strong>Pela Steam (recomendado):</strong> abra a lista de amigos, clique com o botão direito no nome do host → <strong>Entrar no jogo</strong> (ou no tModLoader em <strong>Multiplayer → Join via Steam</strong>) e digite a senha enviada.
+        </li>
+        <li>
+          <strong>Por IP (só se o host mandar IP/porta):</strong> abra o tModLoader → <strong>Multiplayer → Join via IP</strong> → informe o IP, a porta e a senha.
+        </li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>3. Se der erro de versão do mod</h2>
+      <ol>
+        <li>Feche o tModLoader.</li>
+        <li>Deixe a Steam atualizar o <strong>3D Terraria</strong> pela Oficina.</li>
+        <li>Abra o jogo e entre novamente (o host também precisa religar o servidor se atualizou do lado dele).</li>
+      </ol>
+      <div class="note warn">
+        O 3D Terraria recebe atualizações com frequência e exige a <strong>mesma versão</strong> para todos no multiplayer.
+      </div>
+    </section>
+
+    <footer>
+      TerraCraft · Abra este arquivo offline em qualquer navegador ou veja a versão online no GitHub (<code>COMO-ENTRAR.md</code>).
+    </footer>
+  </main>
+</body>
+</html>

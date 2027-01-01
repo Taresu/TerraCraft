@@ -70,10 +70,16 @@ function Run-Tests {
 
 function Regenerate-Patch {
     Write-Host "Regenerando $PatchFile..."
-    $patch = & git -C $RepoDir format-patch origin/main..HEAD --stdout
-    if ($LASTEXITCODE -ne 0) { Fail 'Falha ao gerar tmodloader.patch.' }
-    $texto = ($patch -join "`n") + "`n"
-    [IO.File]::WriteAllText($PatchFile, $texto, $Utf8NoBom)
+    $prevOut = [Console]::OutputEncoding
+    [Console]::OutputEncoding = $Utf8NoBom
+    try {
+        $patch = & git -C $RepoDir format-patch origin/main..HEAD --stdout
+        if ($LASTEXITCODE -ne 0) { Fail 'Falha ao gerar tmodloader.patch.' }
+        $texto = ($patch -join "`n") + "`n"
+        [IO.File]::WriteAllText($PatchFile, $texto, $Utf8NoBom)
+    } finally {
+        [Console]::OutputEncoding = $prevOut
+    }
     $baseSha = (& git -C $RepoDir rev-parse origin/main).Trim()
     if ($LASTEXITCODE -ne 0) { Fail 'Falha ao ler origin/main.' }
     [IO.File]::WriteAllText($BaseFile, "$baseSha`n", $Utf8NoBom)
@@ -94,7 +100,7 @@ if (-not (Test-Path -LiteralPath $RepoDir)) {
     if ($LASTEXITCODE -ne 0) { Fail 'Falha ao criar a branch tmodloader.' }
 
     Write-Host "Aplicando $PatchFile..."
-    & git -C $RepoDir am $PatchFile
+    & git -C $RepoDir am -3 $PatchFile
     if ($LASTEXITCODE -ne 0) {
         Write-Host "`nConflito ao aplicar tmodloader.patch sobre a main atual." -ForegroundColor Yellow
         Write-Host 'Resolva os conflitos e execute:'
