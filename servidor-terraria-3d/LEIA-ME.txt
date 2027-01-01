@@ -15,14 +15,17 @@ PREPARAR (UMA VEZ)
 
 LIGAR (1 ENTER)
 1. Abra iniciar-3d.bat.
-   - O script lembra o último mundo e o último modo em preferencias.json
-     (ignorado pelo Git): basta apertar Enter para confirmar.
-   - 1 = pela Steam (recomendado): não precisa abrir porta no roteador.
-   - 2 = por IP: mesma rede, Tailscale ou porta TCP 7777 aberta.
-   - Ao ligar, ele verifica mods ativos, se a porta TCP já está em uso e se a
-     Steam está aberta (no modo Steam).
-   - O convite pronto (com senha) é copiado automaticamente para a área de
-     transferência (Ctrl+V no Discord/WhatsApp).
+   - Mundos 3D aparecem primeiro na lista.
+   - Na próxima vez, ele lembra o último mundo e modo em preferencias.json
+     (ignorado pelo Git) e mostra um resumo em 1 linha:
+       Enter = iniciar | m = trocar mundo | c = trocar modo
+   - Para pular até esse resumo (ex.: atalho), use: iniciar-3d.bat -Direto
+   - Modo Steam (recomendado): desliga UPnP automaticamente e não exige abrir porta.
+   - Modo IP: ativa UPnP automaticamente (mesma rede, Tailscale ou porta TCP 7777).
+   - O padrão usa npcstream=0 (mais suave para inimigos/chefes com poucos amigos);
+     se a internet for limitada, defina npcstream=30 ou 60 em configuracao.local.txt.
+   - Ao ligar, ele verifica mods ativos, porta TCP em uso e Steam aberta (no modo Steam).
+   - O convite pronto (com senha) é copiado para a área de transferência (Ctrl+V).
 2. Para desligar salvando o mundo, digite: exit. Fechar no X pode perder progresso.
 
 CONFIGURAÇÃO E GIT

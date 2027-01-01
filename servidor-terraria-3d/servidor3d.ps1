@@ -5,7 +5,8 @@ param(
     [string]$PastaSaves,
     [string]$Mundo,
     [ValidateSet('', 'steam', 'ip')][string]$Modo = '',
-    [switch]$SemBackup
+    [switch]$SemBackup,
+    [switch]$Direto
 )
 
 $ErrorActionPreference = 'Stop'
@@ -91,6 +92,41 @@ function Obter-IpConvite {
     return '<seu-ip>'
 }
 
+function Eh-Mundo3D($pasta, $item) {
+    return (Test-Path -LiteralPath (Join-Path $pasta ($item.BaseName + '.terravoxel')))
+}
+
+function Selecionar-Mundo($listaMundos, $pasta, $nomePreferido) {
+    $padraoIdx = 1
+    Write-Host "`nMundos:"
+    for ($i = 0; $i -lt $listaMundos.Count; $i++) {
+        $tipo = if (Eh-Mundo3D $pasta $listaMundos[$i]) { '3D' } else { 'sem dados 3D' }
+        if ($nomePreferido -and $listaMundos[$i].BaseName -eq $nomePreferido) { $padraoIdx = $i + 1 }
+        $marca = if ($nomePreferido -and $listaMundos[$i].BaseName -eq $nomePreferido) { ' [último]' } else { '' }
+        Write-Host ("  {0}. {1} ({2}){3}" -f ($i + 1), $listaMundos[$i].BaseName, $tipo, $marca)
+    }
+    if ($listaMundos.Count -eq 1) { return $listaMundos[0] }
+    $n = $padraoIdx
+    $entrada = Read-Host ("Número do mundo [Enter = {0}: {1}]" -f $padraoIdx, $listaMundos[$padraoIdx - 1].BaseName)
+    if ($entrada -and $entrada.Trim() -ne '') {
+        if (-not [int]::TryParse($entrada.Trim(), [ref]$n) -or $n -lt 1 -or $n -gt $listaMundos.Count) { Parar 'Número inválido.' }
+    }
+    return $listaMundos[$n - 1]
+}
+
+function Selecionar-Modo($modoPadrao) {
+    $padraoOp = if ($modoPadrao -eq 'ip') { '2' } else { '1' }
+    $rotuloPadrao = if ($padraoOp -eq '1') { 'Steam' } else { 'IP' }
+    Write-Host "`nComo seus amigos vão entrar?"
+    Write-Host '  1. Pela Steam (recomendado; não precisa abrir porta no roteador)'
+    Write-Host '  2. Por IP (mesma rede, Tailscale ou porta aberta)'
+    $resp = Read-Host "Escolha 1 ou 2 [Enter = $padraoOp ($rotuloPadrao)]"
+    if (-not $resp -or $resp.Trim() -eq '') { $resp = $padraoOp }
+    if ($resp.Trim() -eq '1') { return 'steam' }
+    if ($resp.Trim() -eq '2') { return 'ip' }
+    Parar 'Opção inválida. Escolha 1 ou 2.'
+}
+
 if (-not $PastaTml) { $PastaTml = Achar-Tml }
 if (-not $PastaTml) { Parar 'Não encontrei o tModLoader. Instale-o pela Steam (é gratuito para quem tem o Terraria) e abra-o uma vez.' }
 
@@ -149,11 +185,11 @@ if ($cfg.Contains('password') -and $cfg['password']) {
 if (-not $senha) {
     $senha = Nova-Senha
     [IO.File]::WriteAllText($arqSenha, $senha, $Utf8NoBom)
-    Write-Host "Nova senha criada e salva em senha.txt." -ForegroundColor Gray
+    Write-Host 'Nova senha criada e salva em senha.txt.' -ForegroundColor Gray
 }
 $cfg['password'] = $senha
 
-# Verifica porta TCP antes de abrir
+# Porta e limite de jogadores para validação e resumo
 $porta = 7777
 if ($cfg.Contains('port')) {
     $portaTmp = 0
@@ -161,74 +197,73 @@ if ($cfg.Contains('port')) {
         $porta = $portaTmp
     }
 }
+$maxPlayers = if ($cfg.Contains('maxplayers') -and $cfg['maxplayers']) { $cfg['maxplayers'] } else { '8' }
+
 if (Testar-PortaOcupada $porta) {
     Write-Warning "A porta TCP $porta já está em uso (talvez outro servidor do Terraria ainda esteja aberto)."
     if ((Read-Host 'Continuar mesmo assim? (s/n)') -ne 's') { exit 1 }
 }
 
-# Preferências locais da última execução (1 Enter para ligar)
+# Carrega preferências locais da última execução
 $arqPrefs = Join-Path $PSScriptRoot 'preferencias.json'
+$temPrefs = $false
 $prefMundo = ''
 $prefModo = 'steam'
 if (Test-Path -LiteralPath $arqPrefs) {
     try {
         $prefs = Get-Content -LiteralPath $arqPrefs -Raw -Encoding UTF8 | ConvertFrom-Json
-        if ($prefs.mundo) { $prefMundo = [string]$prefs.mundo }
+        if ($prefs.mundo) { $prefMundo = [string]$prefs.mundo; $temPrefs = $true }
         if ($prefs.modo -in @('steam', 'ip')) { $prefModo = [string]$prefs.modo }
     } catch {
         # Preferências inválidas: segue com padrão.
     }
 }
 
-# Escolha do mundo
-$mundos = @(Get-ChildItem -LiteralPath $pastaMundos -Filter *.wld -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)
-if (-not $mundos) { Parar 'Nenhum mundo encontrado. No tModLoader, crie um mundo com o tamanho "3D World", entre nele uma vez, saia e tente de novo.' }
+# Lista mundos com mundos 3D primeiro, depois mais recentes
+$todosMundos = @(Get-ChildItem -LiteralPath $pastaMundos -Filter *.wld -ErrorAction SilentlyContinue)
+if (-not $todosMundos) { Parar 'Nenhum mundo encontrado. No tModLoader, crie um mundo com o tamanho "3D World", entre nele uma vez, saia e tente de novo.' }
+$mundos = @($todosMundos | Sort-Object @{ Expression = { if (Eh-Mundo3D $pastaMundos $_) { 0 } else { 1 } } }, @{ Expression = { $_.LastWriteTime }; Descending = $true })
 
+# Resolve mundo e modo padrão
 $mundo = $null
 if ($Mundo) {
     $mundo = $mundos | Where-Object { $_.BaseName -eq $Mundo } | Select-Object -First 1
     if (-not $mundo) { Parar "Mundo '$Mundo' não encontrado em $pastaMundos." }
-} else {
-    $padraoIdx = 1
-    Write-Host "`nMundos:"
-    for ($i = 0; $i -lt $mundos.Count; $i++) {
-        $tipo = if (Test-Path -LiteralPath (Join-Path $pastaMundos ($mundos[$i].BaseName + '.terravoxel'))) { '3D' } else { 'sem dados 3D' }
-        if ($prefMundo -and $mundos[$i].BaseName -eq $prefMundo) { $padraoIdx = $i + 1 }
-        $marca = if ($mundos[$i].BaseName -eq $prefMundo) { ' [último]' } else { '' }
-        Write-Host ("  {0}. {1} ({2}){3}" -f ($i + 1), $mundos[$i].BaseName, $tipo, $marca)
-    }
-    $n = $padraoIdx
-    if ($mundos.Count -gt 1) {
-        $entrada = Read-Host ("Número do mundo [Enter = {0}: {1}]" -f $padraoIdx, $mundos[$padraoIdx - 1].BaseName)
-        if ($entrada -and $entrada.Trim() -ne '') {
-            if (-not [int]::TryParse($entrada.Trim(), [ref]$n) -or $n -lt 1 -or $n -gt $mundos.Count) { Parar 'Número inválido.' }
-        }
-    }
-    $mundo = $mundos[$n - 1]
+} elseif ($prefMundo) {
+    $mundo = $mundos | Where-Object { $_.BaseName -eq $prefMundo } | Select-Object -First 1
 }
-$nome = $mundo.BaseName
-if (-not (Test-Path -LiteralPath (Join-Path $pastaMundos "$nome.terravoxel"))) {
-    Write-Warning "O mundo '$nome' não tem a pasta $nome.terravoxel e deve abrir em 2D. Mundos 3D são criados no jogo, com o tamanho 3D World."
-    if ((Read-Host 'Continuar mesmo assim? (s/n)') -ne 's') { exit 1 }
+if (-not $mundo) { $mundo = $mundos[0] }
+
+$modoEscolhido = if ($Modo) { $Modo } else { $prefModo }
+
+# Fluxo de 1 Enter (ou seleção inicial na primeira vez com vários mundos)
+if (-not $Direto -and -not $Mundo -and -not $Modo) {
+    if ($temPrefs -or $mundos.Count -eq 1) {
+        while ($true) {
+            $tipoAtual = if (Eh-Mundo3D $pastaMundos $mundo) { '3D' } else { 'sem dados 3D' }
+            $rotuloModo = if ($modoEscolhido -eq 'steam') { 'Steam' } else { 'IP' }
+            Write-Host ("`nMundo: {0} ({1}) | Modo: {2} | Porta: {3} | Jogadores: {4}" -f $mundo.BaseName, $tipoAtual, $rotuloModo, $porta, $maxPlayers) -ForegroundColor Cyan
+            $acao = Read-Host 'Pressione Enter para iniciar (m = trocar mundo, c = trocar modo)'
+            if (-not $acao -or $acao.Trim() -eq '') { break }
+            $cmd = $acao.Trim().ToLowerInvariant()
+            if ($cmd -eq 'm') {
+                $mundo = Selecionar-Mundo $mundos $pastaMundos $mundo.BaseName
+            } elseif ($cmd -eq 'c') {
+                $modoEscolhido = Selecionar-Modo $modoEscolhido
+            } else {
+                Write-Host 'Opção inválida. Use Enter, m ou c.' -ForegroundColor Yellow
+            }
+        }
+    } else {
+        $mundo = Selecionar-Mundo $mundos $pastaMundos $prefMundo
+        $modoEscolhido = Selecionar-Modo $prefModo
+    }
 }
 
-# Escolha do modo de conexão
-$modoEscolhido = $Modo
-if (-not $modoEscolhido) {
-    $padraoOp = if ($prefModo -eq 'ip') { '2' } else { '1' }
-    $rotuloPadrao = if ($padraoOp -eq '1') { 'Steam' } else { 'IP' }
-    Write-Host "`nComo seus amigos vão entrar?"
-    Write-Host '  1. Pela Steam (recomendado; não precisa abrir porta no roteador)'
-    Write-Host '  2. Por IP (mesma rede, Tailscale ou porta aberta)'
-    $resp = Read-Host "Escolha 1 ou 2 [Enter = $padraoOp ($rotuloPadrao)]"
-    if (-not $resp -or $resp.Trim() -eq '') { $resp = $padraoOp }
-    if ($resp.Trim() -eq '1') {
-        $modoEscolhido = 'steam'
-    } elseif ($resp.Trim() -eq '2') {
-        $modoEscolhido = 'ip'
-    } else {
-        Parar 'Opção inválida. Escolha 1 ou 2.'
-    }
+$nome = $mundo.BaseName
+if (-not (Eh-Mundo3D $pastaMundos $mundo)) {
+    Write-Warning "O mundo '$nome' não tem a pasta $nome.terravoxel e deve abrir em 2D. Mundos 3D são criados no jogo, com o tamanho 3D World."
+    if ((Read-Host 'Continuar mesmo assim? (s/n)') -ne 's') { exit 1 }
 }
 
 # Salva preferências locais
@@ -243,13 +278,18 @@ if ($modoEscolhido -eq 'steam' -and $env:OS -eq 'Windows_NT') {
     }
 }
 
-# Backup do mundo
+# UPnP automático: desliga no modo Steam (evita atraso/prompt de firewall) e liga no modo IP
+if (-not $cfg.Contains('upnp')) {
+    $cfg['upnp'] = if ($modoEscolhido -eq 'steam') { '0' } else { '1' }
+}
+
+# Backup rápido do mundo (Fastest acelera bastante com a pasta .terravoxel)
 if (-not $SemBackup) {
     $backups = Join-Path $PSScriptRoot 'backups'
     New-Item -ItemType Directory -Force -Path $backups | Out-Null
     $itens = @(Get-ChildItem -LiteralPath $pastaMundos | Where-Object { $_.Name -in "$nome.wld", "$nome.twld", "$nome.terravoxel" } | ForEach-Object { $_.FullName })
     $destino = Join-Path $backups ("$nome-{0:yyyyMMdd-HHmmss}.zip" -f (Get-Date))
-    Compress-Archive -LiteralPath $itens -DestinationPath $destino
+    Compress-Archive -LiteralPath $itens -DestinationPath $destino -CompressionLevel Fastest
     Get-ChildItem -LiteralPath $backups -Filter *.zip | Where-Object { $_.Name.StartsWith("$nome-") } |
         Sort-Object Name -Descending | Select-Object -Skip $Manter | Remove-Item
     Write-Host "`nBackup criado: $destino" -ForegroundColor Gray
@@ -284,4 +324,9 @@ try {
 
 Write-Host 'Para desligar salvando o mundo, digite: exit' -ForegroundColor Yellow
 $iniciar = if ($env:OS -eq 'Windows_NT') { 'start-tModLoaderServer.bat' } else { 'start-tModLoaderServer.sh' }
-& (Join-Path $PastaTml $iniciar) @opcoes -config serverconfig-3d.txt
+Push-Location -LiteralPath $PastaTml
+try {
+    & (Join-Path $PastaTml $iniciar) @opcoes -config serverconfig-3d.txt
+} finally {
+    Pop-Location
+}
