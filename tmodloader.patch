@@ -1,0 +1,1285 @@
+From f4a64caee7f19cdc6d3c37b980eda13f3a3f0269 Mon Sep 17 00:00:00 2001
+From: Taresu <83923976+Taresu@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 18:47:18 -0300
+Subject: [PATCH] feat: trophies, panel and Platinum for Terraria played
+ through tModLoader
+
+tModLoader doesn't report achievements to Steam, so Steam's files never change. Read its own achievements file and treat it as a separate game that borrows names, icons and percentages from Terraria.
+
+Co-authored-by: Antigravity <antigravity@google.com>
+---
+ CHANGELOG.md                          |   4 +
+ PRIVACY.md                            |   7 +-
+ README.md                             |  11 ++
+ pyproject.toml                        |   1 +
+ src/guide2achieve/app/main.py         |  27 ++++-
+ src/guide2achieve/app/panel_data.py   |  61 +++++++++-
+ src/guide2achieve/core/guides.py      |   3 +
+ src/guide2achieve/core/tmodloader.py  | 138 +++++++++++++++++++++++
+ src/guide2achieve/services/icons.py   |   2 +
+ src/guide2achieve/services/rarity.py  |   2 +
+ src/guide2achieve/steam/tmodloader.py | 140 +++++++++++++++++++++++
+ src/guide2achieve/ui/watcher.py       |  28 +++++
+ tests/app/test_panel_data.py          |  50 ++++++++-
+ tests/core/test_guides.py             |   5 +
+ tests/core/test_tmodloader.py         | 110 ++++++++++++++++++
+ tests/helpers.py                      |  32 ++++++
+ tests/services/test_icons.py          |   6 +
+ tests/services/test_rarity.py         |  11 ++
+ tests/steam/test_tmodloader_file.py   |  59 ++++++++++
+ tests/ui/test_watcher.py              |  19 ++++
+ uv.lock                               | 155 ++++++++++++++++++++++++++
+ 21 files changed, 855 insertions(+), 16 deletions(-)
+ create mode 100644 src/guide2achieve/core/tmodloader.py
+ create mode 100644 src/guide2achieve/steam/tmodloader.py
+ create mode 100644 tests/core/test_tmodloader.py
+ create mode 100644 tests/steam/test_tmodloader_file.py
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index ce0b07d..ad27178 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,10 @@
+ 
+ Changes are grouped by version. The project follows [SemVer](https://semver.org/).
+ 
++## Unreleased
++
++- tModLoader: achievements unlocked in Terraria through tModLoader (with mods such as 3D Terraria) now show trophies, the panel with their counters, and the Platinum. They are read from tModLoader's own file, since it doesn't report them to Steam.
++
+ ## 0.5.0 — pre-release
+ 
+ - **New license:** GPL-3.0-only instead of MIT, from this version on. The name and the logo have their own rules in TRADEMARK.md.
+diff --git a/PRIVACY.md b/PRIVACY.md
+index 5e69388..208190b 100644
+--- a/PRIVACY.md
++++ b/PRIVACY.md
+@@ -5,6 +5,7 @@ This notice describes Guide2Achieve, including its experimental Windows support.
+ ## Data used and why
+ 
+ - **Local Steam data:** the application reads the current account identifier, profile name and game achievement files to detect unlocks and display progress. For the Platinum scene it also reads the game's playtime (`localconfig.vdf`) and Steam's log of game processes (`gameprocess_log.txt`), to tell the hours played and how many times the game was opened; neither is stored or sent. It does not modify Steam files.
++- **tModLoader:** if you play it, the application reads its achievements file (`achievements.dat`, in Terraria's save folder). It does not modify or send it.
+ - **Optional Steam Web API key:** if you provide a key, it is saved on your computer and sent to Steam in API requests. The app requests your Steam ID, profile name and avatar, owned games, playtime and achievement progress to populate the Trophy Room. Steam's privacy settings affect what is returned. The key is not needed for unlock notifications.
+ - **Friends page (needs the key):** only while that page is open, the app requests your Steam friends list and, for each friend, name, avatar, online status, current game, games of the last 2 weeks and achievements in them, as far as their Steam privacy settings allow. The status is read again every minute. This stays in memory and is discarded when the app closes; avatars go to a temporary folder removed on exit. Covers and icons of the games shown stay in the image cache. Real names and locations that Steam may include in the answer are ignored. Nothing is sent to anyone but Steam.
+ - **Compare page (needs the key):** when you choose a friend or type a profile, the app requests that person's name, avatar, games and achievements from Steam, as far as their privacy settings allow, and only while the page is open. This stays in memory and is discarded when the app closes, with avatars in a temporary folder. Covers, achievement icons and global percentages of the games read stay in the cache; they do not say whose games they are.
+@@ -16,7 +17,7 @@ The application code has no analytics or reporting endpoint that sends your libr
+ 
+ ## Local storage and deletion
+ 
+-Settings, the API key and the achievement counts you keep by hand (`manual_progress.json`, game and achievement IDs with a number) are stored in the application's configuration directory. Cached images, percentages and a per-account SQLite library database may contain your Steam ID, profile and achievement history. Data remains until replaced or manually removed; there is no automatic deletion schedule for the library cache. The rarity cache's freshness interval is not a deletion schedule. A size-limited log in the cache directory (`guide2achieve.log`) records achievement names, game IDs and errors, which may include local file paths; it is never sent anywhere. `seen_unlocks.json`, also in the cache directory, keeps the time of the last unlock you saw in each game, to mark new ones, and `seen_platinums.json` keeps the IDs of the games whose Platinum was already shown.
++Settings, the API key and the achievement counts you keep by hand (`manual_progress.json`, game and achievement IDs with a number) are stored in the application's configuration directory. Cached images, percentages and a per-account SQLite library database may contain your Steam ID, profile and achievement history. Data remains until replaced or manually removed; there is no automatic deletion schedule for the library cache. The rarity cache's freshness interval is not a deletion schedule. A size-limited log in the cache directory (`guide2achieve.log`) records achievement names, game IDs and errors, which may include local file paths; it is never sent anywhere. `seen_unlocks.json`, also in the cache directory, keeps the time of the last unlock you saw in each game, to mark new ones, and `seen_platinums.json` keeps the IDs of the games whose Platinum was already shown. `tmodloader_unlocks.json`, in the same place, keeps when the app saw each tModLoader achievement unlock.
+ 
+ To remove the stored key, use **Steam key… → Remove key**. This does not revoke the key at Steam and does not delete cached library data. To revoke it, use Steam's API key page.
+ 
+@@ -41,13 +42,13 @@ For privacy questions or requests concerning this project, contact [thales.salat
+ 
+ ## Português
+ 
+-O aplicativo lê arquivos locais da Steam para detectar conquistas. Se você fornecer uma chave opcional da Steam Web API, ela fica salva no computador e é enviada à Steam nas consultas de perfil, jogos e conquistas. Percentuais e imagens podem ser buscados da Steam e de seus provedores mesmo sem chave. A verificação de atualizações consulta o GitHub; ao abrir guias, o navegador envia os termos ao serviço escolhido. Esses serviços podem receber seu endereço IP e dados da requisição.
++O aplicativo lê arquivos locais da Steam para detectar conquistas e, se você joga tModLoader, o arquivo de conquistas dele (`achievements.dat`), sem alterá-lo nem enviá-lo. Se você fornecer uma chave opcional da Steam Web API, ela fica salva no computador e é enviada à Steam nas consultas de perfil, jogos e conquistas. Percentuais e imagens podem ser buscados da Steam e de seus provedores mesmo sem chave. A verificação de atualizações consulta o GitHub; ao abrir guias, o navegador envia os termos ao serviço escolhido. Esses serviços podem receber seu endereço IP e dados da requisição.
+ 
+ A página **Amigos** precisa da chave e, só enquanto está aberta, pede à Steam a sua lista de amigos e, de cada um, nome, foto, se está online, o jogo atual, os jogos das últimas 2 semanas e as conquistas neles, conforme a privacidade de cada perfil. O status é consultado de novo a cada minuto. Esses dados ficam só na memória e são descartados quando o app fecha; as fotos vão para uma pasta temporária, apagada ao sair. As capas e os ícones dos jogos mostrados ficam no cache de imagens. Nome real e localização que a Steam possa incluir na resposta são ignorados.
+ 
+ A página **Comparar** também precisa da chave: quando você escolhe um amigo ou digita um perfil, o app pede à Steam o nome, a foto, os jogos e as conquistas dessa pessoa, conforme a privacidade dela e só com a página aberta. Isso fica só na memória e é descartado ao fechar o app, com as fotos numa pasta temporária. Capas, ícones e percentuais globais dos jogos lidos ficam no cache, sem dizer de quem são.
+ 
+-As configurações, a chave, imagens e um banco local com dados de perfil e progresso podem permanecer no computador. Um log de tamanho limitado na pasta de cache (`guide2achieve.log`) registra nomes de conquistas, IDs de jogos e erros, que podem incluir caminhos de arquivos locais; ele nunca é enviado. O arquivo `seen_unlocks.json`, também no cache, guarda a hora da última conquista vista em cada jogo, para marcar as novas, e `seen_platinums.json` guarda os IDs dos jogos cuja Platina já foi mostrada. **Remover chave** apaga a chave local, mas não a revoga na Steam nem apaga o cache. Em **Remover dados locais…**, você pode fechar o aplicativo e agendar a remoção da chave e de todo o cache de todas as contas para antes da próxima abertura; as configurações são mantidas. A Steam, seus arquivos e dados de terceiros não são apagados. Se a remoção falhar, o aplicativo avisa e tenta novamente na próxima abertura. Os dados locais podem ser recriados ao iniciar.
++As configurações, a chave, imagens e um banco local com dados de perfil e progresso podem permanecer no computador. Um log de tamanho limitado na pasta de cache (`guide2achieve.log`) registra nomes de conquistas, IDs de jogos e erros, que podem incluir caminhos de arquivos locais; ele nunca é enviado. O arquivo `seen_unlocks.json`, também no cache, guarda a hora da última conquista vista em cada jogo, para marcar as novas, e `seen_platinums.json` guarda os IDs dos jogos cuja Platina já foi mostrada. `tmodloader_unlocks.json` guarda quando o app viu cada conquista do tModLoader. **Remover chave** apaga a chave local, mas não a revoga na Steam nem apaga o cache. Em **Remover dados locais…**, você pode fechar o aplicativo e agendar a remoção da chave e de todo o cache de todas as contas para antes da próxima abertura; as configurações são mantidas. A Steam, seus arquivos e dados de terceiros não são apagados. Se a remoção falhar, o aplicativo avisa e tenta novamente na próxima abertura. Os dados locais podem ser recriados ao iniciar.
+ 
+ Também é possível fechar o aplicativo e remover somente as pastas `Guide2Achieve` de configuração e cache mostradas na tabela acima; isso redefine as configurações. Não apague a pasta da Steam. Backups e dados de terceiros não são apagados por essas ações.
+ 
+diff --git a/README.md b/README.md
+index db8560a..d7cd787 100644
+--- a/README.md
++++ b/README.md
+@@ -126,6 +126,8 @@ Finished a game before you had the app? Its Platinum shows once, about 30 second
+ 
+ Notifications use the Steam files already on your computer and don't need a Steam Web API key. The app also downloads public achievement percentages and icons from Steam. A key is optional: it lets the Trophy Room retrieve your profile, games and achievement progress through the Steam Web API, subject to your Steam privacy settings.
+ 
++**tModLoader:** Terraria played through tModLoader, with mods such as 3D Terraria, doesn't report achievements to Steam. Guide2Achieve reads tModLoader's own achievements file, so trophies, the panel and the Platinum work there too, as a game of its own. See [what to expect](#-known-boss-fights-limitations).
++
+ **Updates:** installed with the command above (or from a zip through `uv`), the app checks GitHub and offers **Update to … and restart** in the tray menu. Under **Updates** you pick **Releases** or **Test builds** (the latest commit of the `experimental` branch, where changes are tested before a release, checked every 15 minutes). An install from a branch zip follows that branch's test builds. A source checkout (`uv run`, `uv tool install --editable`) and the Windows portable build never update themselves.
+ 
+ ---
+@@ -255,6 +257,15 @@ The bar at the bottom shows the commands of each page, for keyboard or controlle
+ - **Missing a notification?** Check `guide2achieve.log` in the app's cache folder (`~/.cache/Guide2Achieve` on Linux, `%LOCALAPPDATA%\cache\Guide2Achieve` on Windows): it records each achievement detected, built and shown, plus any errors. It stays on your computer.
+ - **Double notifications?** Turn off Steam's own achievement notification in its notification settings.
+ 
++**tModLoader**
++
++- Shows Terraria's own achievements. Those added by mods (`ModName/…`) aren't shown.
++- The Platinum counts the achievements your tModLoader has: it follows an older Terraria, with fewer of them than Steam lists.
++- tModLoader doesn't save when an achievement was unlocked, so only those unlocked while Guide2Achieve was running have a date.
++- It isn't in the Trophy Room, which shows what Steam counts. A mod that copies the achievements to Terraria on Steam, such as Steam Achievement Fix, makes them appear there as Terraria's; Guide2Achieve doesn't show those trophies a second time in the same session.
++- Saves moved with `-tmlsavedirectory` or `savehere.txt` aren't found.
++- Steam must have Terraria's achievement list on this computer (`UserGameStatsSchema_105600.bin`).
++
+ **Linux**
+ 
+ - **Wayland** isn't supported yet; use an X11 session.
+diff --git a/pyproject.toml b/pyproject.toml
+index 272991a..cc8e3e5 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -7,6 +7,7 @@ license = "GPL-3.0-only"
+ license-files = ["LICENSE", "TRADEMARK.md"]
+ requires-python = ">=3.13"
+ dependencies = [
++    "cryptography>=43",
+     "pynput>=1.7",
+     "PySide6>=6.8",
+     "vdf>=3.4",
+diff --git a/src/guide2achieve/app/main.py b/src/guide2achieve/app/main.py
+index 736b0b7..55c89bb 100644
+--- a/src/guide2achieve/app/main.py
++++ b/src/guide2achieve/app/main.py
+@@ -15,9 +15,10 @@ from guide2achieve.app.instance import acquire_single_instance
+ from guide2achieve.app.log import LOG_NAME, setup_logging
+ from guide2achieve.app.version import version_text
+ from guide2achieve.app.panel_controller import PanelController, combo_pauses_game
+-from guide2achieve.app.panel_data import load_panel_data, pick_appid
++from guide2achieve.app.panel_data import load_panel_data, load_tml_panel_data, pick_appid
+ from guide2achieve.core.journey import build_journey
+ from guide2achieve.core.progress import ManualProgress, default_map_path, load_progress_map
++from guide2achieve.core.tmodloader import TIMES_FILE, RepeatFilter, TmlDiffer, UnlockTimes
+ from guide2achieve.app.privacy import clear_pending_data, schedule_data_removal
+ from guide2achieve.app.autostart import autostart_command, is_autostart, set_autostart
+ from guide2achieve.app.restart import is_restart, restart_app
+@@ -34,6 +35,7 @@ from guide2achieve.steam.account import current_user, steam_language
+ from guide2achieve.steam.paths import find_steam_root, game_name, stats_dir
+ from guide2achieve.steam.playtime import game_sessions, playtime_minutes
+ from guide2achieve.steam.running import running_games
++from guide2achieve.steam.tmodloader import TMODLOADER, achievement_files
+ from guide2achieve.ui.combo_dialog import ComboDialog
+ from guide2achieve.ui.game_pause import GamePauser
+ from guide2achieve.ui.gamepad import GamepadWatcher
+@@ -46,7 +48,7 @@ from guide2achieve.ui.overlay import NotificationQueue
+ from guide2achieve.ui.about import AboutDialog
+ from guide2achieve.ui.rumble import Rumble
+ from guide2achieve.ui.sound import SoundPlayer, assets_dir
+-from guide2achieve.ui.watcher import StatsWatcher
++from guide2achieve.ui.watcher import StatsWatcher, TmlWatcher
+ 
+ log = logging.getLogger(__name__)
+ 
+@@ -124,11 +126,15 @@ def main() -> int:
+         save()
+ 
+     sdir = stats_dir(root)
+-    differ = StatsDiffer(sdir, user.account_id, make_schema_loader(sdir))
++    schema_for = make_schema_loader(sdir)
++    differ = StatsDiffer(sdir, user.account_id, schema_for)
+     record_startup_stage("reading_steam_stats")
+     differ.prime()
+ 
+     cdir = cache_dir()
++    tml_files, tml_times = achievement_files(), UnlockTimes(cdir / TIMES_FILE)
++    tml_differ = TmlDiffer(tml_files, schema_for, tml_times)
++    tml_differ.prime()
+     sound = SoundPlayer(assets_dir() / "sounds", volume=settings.volume, muted=not settings.sound_enabled)
+     gamepad = GamepadWatcher(settings.pad_combo)
+     rumble = Rumble(gamepad.active_devices, enabled=settings.vibration_enabled)
+@@ -138,8 +144,13 @@ def main() -> int:
+                             enabled=settings.notifications_enabled,
+                             name_for=lambda appid: game_name(root, appid), journey_for=lambda appid: story_of(appid))
+     watcher = StatsWatcher(differ, sdir)
+-    watcher.events.connect(controller.handle)
++    not_repeated = RepeatFilter()
++    watcher.events.connect(lambda evs: controller.handle(not_repeated(evs)))
+     watcher.start()
++    tml_watcher = TmlWatcher(tml_differ)
++    tml_watcher.events.connect(not_repeated.shown)
++    tml_watcher.events.connect(controller.handle)
++    tml_watcher.start()
+     log.info("app started: version=%s, notifications=%s, sound=%s", version_text(), settings.notifications_enabled, settings.sound_enabled)
+ 
+     # ---- current game panel ----
+@@ -150,12 +161,15 @@ def main() -> int:
+ 
+     def load_current():
+         newest_first = [appid for appid, _start in reversed(running_games())]
+-        picked = pick_appid(sdir, user.account_id, newest_first)
++        picked = pick_appid(sdir, user.account_id, newest_first, tml_files)
+         if picked is None:
+             return None
+         return load_game(*picked)
+ 
+     def load_game(appid: int, is_running: bool):
++        if appid == TMODLOADER:
++            return load_tml_panel_data(root, sdir, tml_files, tml_times, is_running, rarity, lang,
++                                       progress_map=progress_map, manual=manual)
+         return load_panel_data(root, sdir, user.account_id, appid, is_running, rarity, lang,
+                                progress_map=progress_map, manual=manual)
+ 
+@@ -169,7 +183,7 @@ def main() -> int:
+         return game.game, build_journey(game.rows, minutes, sessions, lambda icon: icons.path_for(appid, icon))
+ 
+     def last_game() -> int | None:
+-        picked = pick_appid(sdir, user.account_id, [appid for appid, _start in reversed(running_games())])
++        picked = pick_appid(sdir, user.account_id, [appid for appid, _start in reversed(running_games())], tml_files)
+         return picked[0] if picked is not None else None
+ 
+     def replay(game) -> None:
+@@ -209,6 +223,7 @@ def main() -> int:
+     gamepad.combo_pressed.connect(lambda: panel_ctl.toggle(skip_pause=combo_pauses_game(settings.pad_combo),
+                                                             recent=True))
+     watcher.stats_changed.connect(panel_ctl.stats_changed)
++    tml_watcher.stats_changed.connect(panel_ctl.stats_changed)
+ 
+     hotkey = GlobalHotkey(settings.panel_hotkey)
+     hotkey.pressed.connect(panel_ctl.key_pressed)
+diff --git a/src/guide2achieve/app/panel_data.py b/src/guide2achieve/app/panel_data.py
+index c7bf534..5f6776e 100644
+--- a/src/guide2achieve/app/panel_data.py
++++ b/src/guide2achieve/app/panel_data.py
+@@ -7,10 +7,14 @@ from pathlib import Path
+ 
+ from guide2achieve.core.panel_model import AchievementRow, build_rows
+ from guide2achieve.core.progress import ManualProgress, MapEntry, resolve_progress
++from guide2achieve.core.tmodloader import UnlockTimes, tml_unlocks
+ from guide2achieve.steam.paths import game_name
+-from guide2achieve.steam.schema import load_schema, load_stat_defs, schema_path
++from guide2achieve.steam.schema import AchievementDef, load_schema, load_stat_defs, schema_path
++from guide2achieve.steam.tmodloader import (
++    TERRARIA, TMODLOADER, TmlError, available_defs, load_achievements, stat_values,
++)
+ from guide2achieve.steam.userstats import (
+-    UserStatsError, load_stat_values, load_unlocks, parse_userstats_name, userstats_path,
++    Unlocks, UserStatsError, load_stat_values, load_unlocks, parse_userstats_name, userstats_path,
+ )
+ 
+ 
+@@ -23,14 +27,28 @@ class PanelData:
+     stats_ok: bool = True  # False when the stats file couldn't be read (e.g. mid-write): don't trust it to refresh
+ 
+ 
+-def pick_appid(sdir: Path, account_id: int, running) -> tuple[int, bool] | None:
++def _modified(path: Path) -> int:
++    try:
++        return path.stat().st_mtime_ns
++    except OSError:
++        return 0
++
++
++def newest_tml_file(files: list[Path]) -> Path | None:
++    """The achievements of the tModLoader branch played last."""
++    path = max(files, key=_modified, default=None)
++    return path if path is not None and _modified(path) else None
++
++
++def pick_appid(sdir: Path, account_id: int, running, tml_files: list[Path] | None = None) -> tuple[int, bool] | None:
+     """`running`: running appids, newest first (or an int/None)."""
+     if running is None:
+         running = []
+     elif isinstance(running, int):
+         running = [running]
++    terraria = schema_path(sdir, TERRARIA).is_file()
+     for appid in running:
+-        if schema_path(sdir, appid).is_file():
++        if schema_path(sdir, appid).is_file() or (appid == TMODLOADER and terraria):
+             return appid, True
+     best: tuple[int, int] | None = None
+     for path in sdir.glob(f"UserGameStats_{account_id}_*.bin"):
+@@ -43,6 +61,9 @@ def pick_appid(sdir: Path, account_id: int, running) -> tuple[int, bool] | None:
+             continue
+         if best is None or mtime > best[1]:
+             best = (parsed[1], mtime)
++    tml_file = newest_tml_file(tml_files or [])
++    if terraria and tml_file is not None and (best is None or _modified(tml_file) > best[1]):
++        return TMODLOADER, False
+     return (best[0], False) if best else None
+ 
+ 
+@@ -57,12 +78,40 @@ def load_panel_data(root: Path, sdir: Path, account_id: int, appid: int, is_runn
+         stats_ok = True
+     except UserStatsError:
+         unlocks, values, stats_ok = {}, {}, False
++    return _build(root, schema_path(sdir, appid), appid, appid, is_running, defs, unlocks, values, stats_ok, rarity,
++                  lang, progress_map, manual)
++
++
++def load_tml_panel_data(root: Path, sdir: Path, files: list[Path], times: UnlockTimes, is_running: bool, rarity,
++                        lang: str, progress_map: dict[int, dict[str, MapEntry]] | None = None,
++                        manual: ManualProgress | None = None) -> PanelData:
++    """tModLoader: Terraria's achievements, as Steam describes them, with the state tModLoader keeps."""
++    schema = schema_path(sdir, TERRARIA)
++    defs = load_schema(schema, TERRARIA)
++    unlocks, values, stats_ok = {}, {}, True
++    path = newest_tml_file(files)
++    if path is not None:  # no file: nothing unlocked yet
++        try:
++            saved = load_achievements(path)
++        except TmlError:
++            stats_ok = False
++        else:
++            defs = available_defs(defs, saved)
++            unlocks = tml_unlocks(defs, saved, times)
++            values = stat_values(load_stat_defs(schema, TERRARIA), saved)
++    return _build(root, schema, TMODLOADER, TERRARIA, is_running, defs, unlocks, values, stats_ok, rarity, lang,
++                  progress_map, manual)
++
++
++def _build(root: Path, schema: Path, appid: int, schema_app: int, is_running: bool, defs: list[AchievementDef],
++           unlocks: Unlocks, values: dict[int, float], stats_ok: bool, rarity, lang: str,
++           progress_map: dict[int, dict[str, MapEntry]] | None, manual: ManualProgress | None) -> PanelData:
+     if manual is not None:  # an unlocked achievement no longer needs the player's own count
+         for d in defs:
+             if (d.stat_id, d.bit) in unlocks:
+                 manual.clear(appid, d.api_name)
+-    progress = resolve_progress(defs, load_stat_defs(schema_path(sdir, appid), appid), values, unlocks,
+-                                (progress_map or {}).get(appid, {}), manual.for_app(appid) if manual else {},
++    progress = resolve_progress(defs, load_stat_defs(schema, schema_app), values, unlocks,
++                                (progress_map or {}).get(schema_app, {}), manual.for_app(appid) if manual else {},
+                                 descs={d.api_name: d.desc(lang) for d in defs})
+     try:
+         percentages = rarity.percentages(appid)
+diff --git a/src/guide2achieve/core/guides.py b/src/guide2achieve/core/guides.py
+index a2cbeb2..3619602 100644
+--- a/src/guide2achieve/core/guides.py
++++ b/src/guide2achieve/core/guides.py
+@@ -6,6 +6,7 @@ from dataclasses import dataclass
+ from urllib.parse import quote_plus
+ 
+ from guide2achieve import strings
++from guide2achieve.steam.tmodloader import TMODLOADER, steam_app
+ 
+ 
+ @dataclass(frozen=True)
+@@ -15,6 +16,8 @@ class GuideLink:
+ 
+ 
+ def guide_links(appid: int, game: str, achievement: str) -> list[GuideLink]:
++    if appid == TMODLOADER:  # the guides are for Terraria
++        appid, game = steam_app(appid), "Terraria"
+     return [
+         GuideLink(strings.GUIDE_STEAM,
+                   f"https://steamcommunity.com/app/{appid}/guides/?searchText={quote_plus(achievement)}&browsefilter=trend"),
+diff --git a/src/guide2achieve/core/tmodloader.py b/src/guide2achieve/core/tmodloader.py
+new file mode 100644
+index 0000000..b2cea8b
+--- /dev/null
++++ b/src/guide2achieve/core/tmodloader.py
+@@ -0,0 +1,138 @@
++"""Finds the achievements unlocked in tModLoader and emits the same events as Steam's detector."""
++
++from __future__ import annotations
++
++import json
++import logging
++import time
++from collections.abc import Callable
++from pathlib import Path
++
++from guide2achieve.core.detector import Event, PlatinumEvent, UnlockEvent
++from guide2achieve.services.http import atomic_write
++from guide2achieve.steam.schema import AchievementDef
++from guide2achieve.steam.tmodloader import (
++    TERRARIA, TMODLOADER, TmlAchievement, TmlError, available_defs, load_achievements,
++)
++from guide2achieve.steam.userstats import Unlocks
++
++log = logging.getLogger(__name__)
++TIMES_FILE = "tmodloader_unlocks.json"
++
++
++class UnlockTimes:
++    """When the app saw each achievement unlock: tModLoader doesn't save it."""
++
++    def __init__(self, path: Path | None = None) -> None:
++        self._path = path  # None = memory only
++        try:
++            raw = json.loads(path.read_text(encoding="utf-8")) if path is not None else {}
++        except (OSError, ValueError):
++            raw = {}
++        self._data = {str(k): v for k, v in raw.items() if type(v) is int} if isinstance(raw, dict) else {}
++
++    def get(self, api_name: str) -> int:
++        """0: unlocked while the app wasn't looking."""
++        return self._data.get(api_name, 0)
++
++    def add(self, api_names: list[str], at: int) -> None:
++        self._data = {**self._data, **dict.fromkeys(api_names, at)}  # the panel's thread may be reading the old one
++        if self._path is None:
++            return
++        try:
++            atomic_write(self._path, json.dumps(self._data, sort_keys=True).encode("utf-8"))
++        except OSError:
++            pass  # only the dates are lost on the next start
++
++
++def tml_unlocks(defs: list[AchievementDef], saved: dict[str, TmlAchievement], times: UnlockTimes) -> Unlocks:
++    return {(d.stat_id, d.bit): times.get(d.api_name) for d in defs
++            if d.api_name in saved and saved[d.api_name].completed}
++
++
++class TmlDiffer:
++    def __init__(self, paths: list[Path], schema_for: Callable[[int], list[AchievementDef]], times: UnlockTimes,
++                 now: Callable[[], float] = time.time) -> None:
++        self._paths = paths
++        self._schema_for = schema_for
++        self._times = times
++        self._now = now
++        self._done: dict[Path, set[str]] = {}
++        self._mtimes: dict[Path, int] = {}
++        self._warned: dict[Path, str] = {}
++
++    def prime(self) -> None:
++        """What is already unlocked when the app starts is not announced."""
++        for path in self._paths:
++            try:
++                mtime = path.stat().st_mtime_ns
++                saved = load_achievements(path)
++            except FileNotFoundError:
++                self._done[path] = set()
++                continue
++            except (OSError, TmlError):
++                continue  # the first good read becomes the starting point
++            self._done[path] = {name for name, ach in saved.items() if ach.completed}
++            self._mtimes[path] = mtime
++
++    def scan(self) -> tuple[bool, list[Event]]:
++        """Whether tModLoader saved its achievements since the last scan, and what was unlocked."""
++        changed, events = False, []
++        for path in self._paths:
++            try:
++                mtime = path.stat().st_mtime_ns
++            except OSError:
++                continue
++            if self._mtimes.get(path) == mtime:
++                continue
++            try:
++                saved, schema = load_achievements(path), self._schema_for(TERRARIA)
++            except Exception as exc:  # read mid-write, or Steam hasn't saved Terraria's schema yet: retry
++                if self._warned.get(path) != str(exc):
++                    self._warned[path] = str(exc)
++                    log.warning("tModLoader achievements postponed (%s)", exc)
++                continue
++            self._warned.pop(path, None)
++            self._mtimes[path] = mtime
++            changed = True
++            events.extend(self._compare(path, saved, schema))
++        return changed, events
++
++    def _compare(self, path: Path, saved: dict[str, TmlAchievement], schema: list[AchievementDef]) -> list[Event]:
++        done = {name for name, ach in saved.items() if ach.completed}
++        previous = self._done.get(path)
++        self._done[path] = done
++        defs = available_defs(schema, saved)
++        new = [d for d in defs if d.api_name in done and d.api_name not in previous] if previous is not None else []
++        if not new:
++            return []
++        at = int(self._now())
++        self._times.add([d.api_name for d in new], at)
++        events: list[Event] = [UnlockEvent(TMODLOADER, d, d.api_name, at) for d in new]
++        if all(d.api_name in done for d in defs):
++            events.append(PlatinumEvent(TMODLOADER, len(defs)))
++        return events
++
++
++class RepeatFilter:
++    """Drops what Steam repeats from tModLoader.
++
++    The Steam Achievement Fix mod copies tModLoader's achievements to Terraria on Steam, which saves them when the
++    game closes: a trophy already shown must not come back then.
++    """
++
++    def __init__(self) -> None:
++        self._shown: set[str] = set()
++
++    def shown(self, events: list[Event]) -> None:
++        self._shown |= {ev.api_name for ev in events if isinstance(ev, UnlockEvent)}
++
++    def __call__(self, events: list[Event]) -> list[Event]:
++        out = []
++        for ev in events:
++            if isinstance(ev, UnlockEvent) and ev.appid == TERRARIA and ev.api_name in self._shown:
++                self._shown.discard(ev.api_name)  # only once
++                log.info("already shown from tModLoader: %s", ev.api_name)
++            else:
++                out.append(ev)
++        return out
+diff --git a/src/guide2achieve/services/icons.py b/src/guide2achieve/services/icons.py
+index 6ae9633..f90da7d 100644
+--- a/src/guide2achieve/services/icons.py
++++ b/src/guide2achieve/services/icons.py
+@@ -7,6 +7,7 @@ from collections.abc import Callable
+ from pathlib import Path
+ 
+ from guide2achieve.services.http import HttpGet, atomic_write, http_get
++from guide2achieve.steam.tmodloader import steam_app
+ 
+ URL = "https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/{appid}/{icon}"
+ _SAFE = re.compile(r"^[A-Za-z0-9._-]+$")
+@@ -20,6 +21,7 @@ class IconCache:
+     def path_for(self, appid: int, icon: str) -> Path | None:
+         if not icon or not _SAFE.match(icon) or icon.startswith("."):
+             return None
++        appid = steam_app(appid)
+         path = self._dir / str(appid) / icon
+         if path.is_file():
+             return path
+diff --git a/src/guide2achieve/services/rarity.py b/src/guide2achieve/services/rarity.py
+index 4d92da4..b88e1d9 100644
+--- a/src/guide2achieve/services/rarity.py
++++ b/src/guide2achieve/services/rarity.py
+@@ -8,6 +8,7 @@ from collections.abc import Callable
+ from pathlib import Path
+ 
+ from guide2achieve.services.http import HttpGet, atomic_write, http_get
++from guide2achieve.steam.tmodloader import steam_app
+ 
+ URL = "https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/?gameid={appid}"
+ 
+@@ -28,6 +29,7 @@ class RarityCache:
+             return None
+ 
+     def percentages(self, appid: int) -> dict[str, float]:
++        appid = steam_app(appid)
+         cached = self._read(appid)
+         if cached and self._now() - cached[0] < self._ttl:
+             return cached[1]
+diff --git a/src/guide2achieve/steam/tmodloader.py b/src/guide2achieve/steam/tmodloader.py
+new file mode 100644
+index 0000000..991b070
+--- /dev/null
++++ b/src/guide2achieve/steam/tmodloader.py
+@@ -0,0 +1,140 @@
++"""Reads tModLoader's own achievements file (read-only).
++
++tModLoader keeps Terraria's achievements in `achievements.dat` and never reports them to Steam, so Steam's files
++say nothing about them. The file is BSON encrypted with a key that is the same for everyone
++(`Terraria.Achievements.AchievementManager` in tModLoader.dll) and is saved as soon as an achievement completes.
++"""
++
++from __future__ import annotations
++
++import os
++import struct
++import sys
++from collections.abc import Mapping
++from dataclasses import dataclass
++from pathlib import Path
++
++from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
++from cryptography.hazmat.primitives.padding import PKCS7
++
++from guide2achieve.steam.schema import AchievementDef, StatDef
++
++TMODLOADER = 1281930
++TERRARIA = 105600
++FILE_NAME = "achievements.dat"
++_FOLDERS = ("tModLoader", "tModLoader-preview")  # the stable and the preview branches
++_KEY = b"RELOGIC-TERRARIA"  # key and initialization vector
++
++
++class TmlError(Exception):
++    """Missing, incomplete or unreadable file."""
++
++
++@dataclass(frozen=True)
++class TmlAchievement:
++    done: int              # conditions completed
++    conditions: int
++    value: float | None    # the count kept by an achievement with a single counting condition
++
++    @property
++    def completed(self) -> bool:
++        return self.conditions > 0 and self.done == self.conditions
++
++    @property
++    def progress(self) -> float:
++        return self.value if self.value is not None else self.done
++
++
++def steam_app(appid: int) -> int:
++    """The Steam app that publishes the names, icons and percentages of a game's achievements."""
++    return TERRARIA if appid == TMODLOADER else appid
++
++
++def _documents() -> Path:
++    from PySide6.QtCore import QStandardPaths
++
++    return Path(QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation))  # follows a move to OneDrive
++
++
++def achievement_files(platform: str = sys.platform, env: Mapping[str, str] = os.environ,
++                      home: Path | None = None, documents: Path | None = None) -> list[Path]:
++    """Where each tModLoader branch saves its achievements; the files may not exist."""
++    if platform == "win32":
++        base = (documents or _documents()) / "My Games" / "Terraria"
++    else:
++        data = env.get("XDG_DATA_HOME")
++        base = (Path(data) if data else (home or Path.home()) / ".local" / "share") / "Terraria"
++    return [base / folder / FILE_NAME for folder in _FOLDERS]
++
++
++def _cstring(data: bytes, pos: int) -> tuple[str, int]:
++    end = data.index(b"\0", pos)
++    return data[pos:end].decode("utf-8"), end + 1
++
++
++def _document(data: bytes, pos: int) -> tuple[dict, int]:
++    """The BSON types Newtonsoft.Json writes for these values; anything else is an error."""
++    end = pos + struct.unpack_from("<i", data, pos)[0]
++    if not pos + 5 <= end <= len(data):
++        raise ValueError("invalid document size")
++    pos += 4
++    out: dict = {}
++    while data[pos]:
++        kind = data[pos]
++        name, pos = _cstring(data, pos + 1)
++        if kind in (0x03, 0x04):  # document, array
++            out[name], pos = _document(data, pos)
++        elif kind == 0x01:
++            out[name], pos = struct.unpack_from("<d", data, pos)[0], pos + 8
++        elif kind == 0x02:
++            size = struct.unpack_from("<i", data, pos)[0]
++            if size < 1:
++                raise ValueError("invalid string size")
++            out[name], pos = data[pos + 4:pos + 3 + size].decode("utf-8"), pos + 4 + size
++        elif kind == 0x08:
++            out[name], pos = bool(data[pos]), pos + 1
++        elif kind == 0x0A:
++            out[name] = None
++        elif kind == 0x10:
++            out[name], pos = struct.unpack_from("<i", data, pos)[0], pos + 4
++        elif kind in (0x09, 0x12):  # date, 64-bit integer
++            out[name], pos = struct.unpack_from("<q", data, pos)[0], pos + 8
++        else:
++            raise ValueError(f"unexpected BSON type {kind:#x}")
++    if pos + 1 != end:
++        raise ValueError("invalid document size")
++    return out, end
++
++
++def _achievement(entry) -> TmlAchievement | None:
++    conditions = entry.get("Conditions") if isinstance(entry, dict) else None
++    if not isinstance(conditions, dict):
++        return None
++    states = [c for c in conditions.values() if isinstance(c, dict)]
++    value = states[0].get("Value") if len(states) == 1 else None
++    return TmlAchievement(sum(c.get("Completed") is True for c in states), len(conditions),
++                          float(value) if isinstance(value, (int, float)) else None)
++
++
++def load_achievements(path: Path) -> dict[str, TmlAchievement]:
++    """Every achievement in the file by name. Those added by mods are named `Mod/Name`."""
++    try:
++        decryptor = Cipher(algorithms.AES(_KEY), modes.CBC(_KEY)).decryptor()
++        unpadder = PKCS7(128).unpadder()
++        plain = unpadder.update(decryptor.update(path.read_bytes()) + decryptor.finalize()) + unpadder.finalize()
++        entries, _end = _document(plain, 0)
++    except (OSError, ValueError, IndexError, struct.error, RecursionError) as exc:  # missing, read mid-write, etc.
++        raise TmlError(f"{path.name}: {exc}") from exc
++    found = {name: _achievement(entry) for name, entry in entries.items()}
++    return {name: ach for name, ach in found.items() if ach is not None}
++
++
++def available_defs(defs: list[AchievementDef], saved: dict[str, TmlAchievement]) -> list[AchievementDef]:
++    """Terraria's achievements that this tModLoader has: it follows an older Terraria, with fewer of them."""
++    return [d for d in defs if d.api_name in saved]
++
++
++def stat_values(stats: dict[str, StatDef], saved: dict[str, TmlAchievement]) -> dict[int, float]:
++    """Counts by stat id. Terraria reports the count of achievement X to Steam as the stat `STAT_X`."""
++    return {s.stat_id: saved[name].progress for s in stats.values()
++            if (name := s.name.removeprefix("STAT_")) != s.name and name in saved}
+diff --git a/src/guide2achieve/ui/watcher.py b/src/guide2achieve/ui/watcher.py
+index b798be0..8d336e8 100644
+--- a/src/guide2achieve/ui/watcher.py
++++ b/src/guide2achieve/ui/watcher.py
+@@ -7,6 +7,8 @@ from pathlib import Path
+ from PySide6.QtCore import QFileSystemWatcher, QObject, QTimer, Signal
+ 
+ from guide2achieve.core.detector import StatsDiffer
++from guide2achieve.core.tmodloader import TmlDiffer
++from guide2achieve.steam.tmodloader import TMODLOADER
+ from guide2achieve.steam.userstats import parse_userstats_name
+ 
+ 
+@@ -51,3 +53,29 @@ class StatsWatcher(QObject):
+             parsed = parse_userstats_name(path.name)
+             if parsed is not None and previous.get(path) != mtime:
+                 self.stats_changed.emit(parsed[1])
++
++
++class TmlWatcher(QObject):
++    """The same signals as StatsWatcher, for tModLoader's achievements."""
++    events = Signal(list)
++    stats_changed = Signal(int)
++
++    def __init__(self, differ: TmlDiffer, poll_ms: int = 2000) -> None:
++        super().__init__()
++        self._differ = differ
++        self._timer = QTimer(self)
++        self._timer.setInterval(poll_ms)
++        self._timer.timeout.connect(self._scan)
++
++    def start(self) -> None:
++        self._timer.start()
++
++    def stop(self) -> None:
++        self._timer.stop()
++
++    def _scan(self) -> None:
++        changed, events = self._differ.scan()
++        if events:
++            self.events.emit(events)
++        if changed:
++            self.stats_changed.emit(TMODLOADER)
+diff --git a/tests/app/test_panel_data.py b/tests/app/test_panel_data.py
+index 0766bf2..cae1914 100644
+--- a/tests/app/test_panel_data.py
++++ b/tests/app/test_panel_data.py
+@@ -1,4 +1,7 @@
+-from guide2achieve.app.panel_data import PanelData, load_panel_data, pick_appid
++import os
++
++from guide2achieve.app.panel_data import PanelData, load_panel_data, load_tml_panel_data, pick_appid
++from guide2achieve.core.tmodloader import UnlockTimes
+ from guide2achieve.core.tiers import Tier
+ 
+ 
+@@ -100,3 +103,48 @@ def test_rows_carry_unknown_progress(tmp_path, make_schema, make_userstats):
+     by = {r.api_name: r for r in data.rows}
+     assert by["COINS"].progress.source == "unknown" and by["COINS"].progress.target == 1_000_000
+     assert by["ROOM"].progress is None
++
++
++def _terraria(make_schema):
++    make_schema(105600, [
++        {"stat": 1, "bit": 0, "name": "TIMBER"}, {"stat": 1, "bit": 1, "name": "NEWER"},
++        {"stat": 1, "bit": 2, "name": "BULLDOZER", "progress": {"stat": "STAT_BULLDOZER", "max": 10000}},
++    ], stats_defs=[{"id": 9, "name": "STAT_BULLDOZER"}])
++
++
++def test_pick_tmodloader(tmp_path, make_schema, make_userstats):
++    from tests.helpers import write_tml
++
++    make_schema(20, [{"stat": 1, "bit": 0, "name": "A"}])
++    make_userstats(5, 20, {1: {"data": 0}})
++    assert pick_appid(tmp_path, 5, [1281930]) == (20, False)  # Steam hasn't described Terraria yet
++    _terraria(make_schema)
++    assert pick_appid(tmp_path, 5, [1281930]) == (1281930, True)
++    tml = write_tml(tmp_path / "tml" / "achievements.dat", {"TIMBER": {"C": {"Completed": False}}})
++    os.utime(tml, (4_000_000_000, 4_000_000_000))
++    assert pick_appid(tmp_path, 5, [], [tml]) == (1281930, False)  # the last game played
++    os.utime(tml, (1, 1))
++    assert pick_appid(tmp_path, 5, [], [tml]) == (20, False)
++
++
++def test_tmodloader_panel(tmp_path, make_schema):
++    from tests.helpers import write_tml
++
++    _terraria(make_schema)
++    times = UnlockTimes()
++    times.add(["TIMBER"], 7)
++
++    class Rarity:
++        def percentages(self, appid):
++            return {"TIMBER": 90.0}
++
++    tml = tmp_path / "achievements.dat"
++    load = lambda: load_tml_panel_data(tmp_path, tmp_path, [tmp_path / "none.dat", tml], times, True, Rarity(), "english")  # noqa: E731
++    assert [r.unlocked_at for r in load().rows] == [None] * 3  # never played: everything locked
++    write_tml(tml, {"TIMBER": {"C": {"Completed": True}}, "BULLDOZER": {"Pick": {"Value": 1234, "Completed": False}}})
++    data = load()
++    assert data.appid == 1281930 and data.stats_ok
++    assert [(r.api_name, r.unlocked_at) for r in data.rows] == [("TIMBER", 7), ("BULLDOZER", None)]
++    assert (data.rows[1].progress.current, data.rows[1].progress.target) == (1234, 10000)
++    tml.write_bytes(b"half")
++    assert not load().stats_ok
+diff --git a/tests/core/test_guides.py b/tests/core/test_guides.py
+index 18109fd..7d84aa1 100644
+--- a/tests/core/test_guides.py
++++ b/tests/core/test_guides.py
+@@ -11,3 +11,8 @@ def test_guide_links_are_filtered_by_achievement_and_encoded():
+     assert yt.startswith("https://www.youtube.com/results?search_query=")
+     assert "Evoland+Legendary+Edition+Master+Collector+%26+Co+achievement" in yt
+     assert web.startswith("https://duckduckgo.com/?q=") and "%22Master+Collector+%26+Co%22" in web
++
++
++def test_tmodloader_searches_terraria_guides():
++    steam, yt, _web = (l.url for l in guide_links(1281930, "tModLoader", "Timber!!"))
++    assert "/app/105600/guides/" in steam and "Terraria+Timber" in yt
+diff --git a/tests/core/test_tmodloader.py b/tests/core/test_tmodloader.py
+new file mode 100644
+index 0000000..5c1e423
+--- /dev/null
++++ b/tests/core/test_tmodloader.py
+@@ -0,0 +1,110 @@
++from guide2achieve.core.detector import PlatinumEvent, UnlockEvent
++from guide2achieve.core.tmodloader import RepeatFilter, TmlDiffer, UnlockTimes
++from guide2achieve.steam.tmodloader import TERRARIA, TMODLOADER
++from tests.helpers import d, write_tml
++
++DEFS = [d("A", 0, "Ay"), d("B", 1, "Bee"), d("NEWER", 2, "Not in tModLoader")]
++
++
++def save(path, **done):
++    return write_tml(path, {name: {"C": {"Completed": v}} for name, v in done.items()})
++
++
++def differ(path, times=None, schema_for=lambda appid: DEFS):
++    return TmlDiffer([path], schema_for, times or UnlockTimes(), now=lambda: 500)
++
++
++def names(events):
++    return [e.api_name for e in events if isinstance(e, UnlockEvent)]
++
++
++def test_unlock_while_playing(tmp_path):
++    path = save(tmp_path / "a.dat", A=False, B=False)
++    times = UnlockTimes(tmp_path / "times.json")
++    tml = differ(path, times); tml.prime()
++    assert tml.scan() == (False, [])
++    save(path, A=True, B=False)
++    changed, events = tml.scan()
++    assert changed and events == [UnlockEvent(TMODLOADER, DEFS[0], "A", 500)]
++    assert tml.scan() == (False, [])
++    assert UnlockTimes(tmp_path / "times.json").get("A") == 500 and times.get("B") == 0
++
++
++def test_already_unlocked_at_start_is_silent(tmp_path):
++    path = save(tmp_path / "a.dat", A=True, B=False)
++    tml = differ(path); tml.prime()
++    save(path, A=True, B=False)
++    assert tml.scan() == (True, [])
++
++
++def test_platinum_counts_only_what_tmodloader_has(tmp_path):
++    path = save(tmp_path / "a.dat", A=True, B=False)
++    tml = differ(path); tml.prime()
++    save(path, A=True, B=True)
++    assert tml.scan()[1][-1] == PlatinumEvent(TMODLOADER, 2)
++
++
++def test_first_file_ever(tmp_path):
++    tml = differ(tmp_path / "a.dat"); tml.prime()
++    assert tml.scan() == (False, [])
++    save(tmp_path / "a.dat", A=True, B=False)
++    assert names(tml.scan()[1]) == ["A"]
++
++
++def test_mod_achievements_are_ignored(tmp_path):
++    path = save(tmp_path / "a.dat", A=False)
++    tml = differ(path); tml.prime()
++    save(path, **{"A": False, "SomeMod/X": True})
++    assert tml.scan() == (True, [])
++
++
++def test_half_written_file_is_read_again(tmp_path):
++    path = save(tmp_path / "a.dat", A=False, B=False)
++    tml = differ(path); tml.prime()
++    good = save(path, A=True, B=False).read_bytes()
++    path.write_bytes(good[:-5])
++    assert tml.scan() == (False, [])
++    path.write_bytes(good)
++    assert names(tml.scan()[1]) == ["A"]
++
++
++def test_waits_for_the_schema(tmp_path):
++    schema = []
++
++    def schema_for(appid):
++        assert appid == TERRARIA
++        if not schema:
++            raise FileNotFoundError("schema")
++        return schema
++
++    path = save(tmp_path / "a.dat", A=False, B=False)
++    tml = differ(path, schema_for=schema_for); tml.prime()
++    save(path, A=True, B=False)
++    assert tml.scan() == (False, [])
++    schema.extend(DEFS)
++    assert names(tml.scan()[1]) == ["A"]
++
++
++def test_unreadable_at_start_announces_nothing_old(tmp_path):
++    path = tmp_path / "a.dat"
++    path.write_bytes(b"x")
++    tml = differ(path); tml.prime()
++    save(path, A=True, B=False)
++    assert tml.scan() == (True, [])
++
++
++def test_trophy_copied_to_steam_is_not_shown_again():
++    shown = UnlockEvent(TMODLOADER, DEFS[0], "A", 1)
++    copied, other, elsewhere = (UnlockEvent(TERRARIA, DEFS[0], "A", 2), UnlockEvent(TERRARIA, DEFS[1], "B", 2),
++                                UnlockEvent(10, DEFS[0], "A", 2))
++    platinum = PlatinumEvent(TERRARIA, 2)
++    repeats = RepeatFilter()
++    repeats.shown([shown])
++    assert repeats([copied, other, elsewhere, platinum]) == [other, elsewhere, platinum]
++    assert repeats([copied]) == [copied]
++
++
++def test_broken_times_file(tmp_path):
++    (tmp_path / "t.json").write_text('{"A": "x", "B": 3}')
++    times = UnlockTimes(tmp_path / "t.json")
++    assert (times.get("A"), times.get("B")) == (0, 3)
+diff --git a/tests/helpers.py b/tests/helpers.py
+index 5582a2c..bd901d4 100644
+--- a/tests/helpers.py
++++ b/tests/helpers.py
+@@ -22,3 +22,35 @@ def data(is_running=True):
+     from guide2achieve.app.panel_data import PanelData
+ 
+     return PanelData(10, "Test Game", rows3(), is_running)
++
++
++def write_tml(path, achievements):
++    """A synthetic tModLoader achievements.dat: {name: {condition: {"Completed": bool, "Value": number}}}."""
++    import struct
++
++    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
++
++    def value(name, v):
++        key = name.encode() + b"\0"
++        if isinstance(v, bool):
++            return b"\x08" + key + bytes([v])
++        if isinstance(v, int):
++            return b"\x10" + key + struct.pack("<i", v)
++        if isinstance(v, float):
++            return b"\x01" + key + struct.pack("<d", v)
++        return b"\x03" + key + doc(v)
++
++    def doc(d):
++        body = b"".join(value(k, v) for k, v in d.items())
++        return struct.pack("<i", len(body) + 5) + body + b"\0"
++
++    plain = doc({name: {"Conditions": conditions} for name, conditions in achievements.items()})
++    pad = 16 - len(plain) % 16
++    enc = Cipher(algorithms.AES(b"RELOGIC-TERRARIA"), modes.CBC(b"RELOGIC-TERRARIA")).encryptor()
++    path.parent.mkdir(parents=True, exist_ok=True)
++    path.write_bytes(enc.update(plain + bytes([pad]) * pad) + enc.finalize())
++    import os
++    write_tml.n = getattr(write_tml, "n", 0) + 1  # a different mtime for each write
++    st = path.stat()
++    os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns + write_tml.n * 1_000_000))
++    return path
+diff --git a/tests/services/test_icons.py b/tests/services/test_icons.py
+index f1e6164..5ed28e4 100644
+--- a/tests/services/test_icons.py
++++ b/tests/services/test_icons.py
+@@ -51,3 +51,9 @@ def test_downloaded_lists_only_what_is_on_disk(tmp_path):
+     path = cache.path_for(10, "a.jpg")
+     assert cache.downloaded() == [path]
+     assert cache.downloaded(lambda appid: appid == 11) == []
++
++
++def test_tmodloader_uses_terraria_icons(tmp_path):
++    urls = []
++    path = IconCache(tmp_path, get=lambda url: urls.append(url) or b"x").path_for(1281930, "a.jpg")
++    assert "/105600/" in urls[0] and path.parent.name == "105600"
+diff --git a/tests/services/test_rarity.py b/tests/services/test_rarity.py
+index 1c4480c..11e784f 100644
+--- a/tests/services/test_rarity.py
++++ b/tests/services/test_rarity.py
+@@ -40,3 +40,14 @@ def test_failure_after_ttl_returns_stale(tmp_path):
+ 
+ def test_malformed_body_is_empty(tmp_path):
+     assert RarityCache(tmp_path, get=lambda u: b"<html>", now=lambda: 0).percentages(10) == {}
++
++
++def test_tmodloader_uses_terraria_percentages(tmp_path):
++    urls = []
++
++    def get(url):
++        urls.append(url)
++        return b'{"achievementpercentages":{"achievements":[{"name":"A","percent":"5"}]}}'
++
++    assert RarityCache(tmp_path, get=get).percentages(1281930) == {"A": 5.0}
++    assert urls[0].endswith("gameid=105600")
+diff --git a/tests/steam/test_tmodloader_file.py b/tests/steam/test_tmodloader_file.py
+new file mode 100644
+index 0000000..78e6b04
+--- /dev/null
++++ b/tests/steam/test_tmodloader_file.py
+@@ -0,0 +1,59 @@
++import pytest
++
++from guide2achieve.steam.schema import StatDef
++from guide2achieve.steam.tmodloader import (
++    TmlAchievement, TmlError, achievement_files, available_defs, load_achievements, stat_values, steam_app,
++)
++from tests.helpers import d, write_tml
++
++
++def test_reads_completed_and_counts(tmp_path):
++    path = write_tml(tmp_path / "achievements.dat", {
++        "TIMBER": {"Pickup": {"Completed": True}},
++        "BULLDOZER": {"Pick": {"Value": 1234, "Completed": False}},
++        "MARATHON_MEDALIST": {"Move": {"Value": 5000.5, "Completed": False}},
++        "SLAYER_OF_WORLDS": {"A": {"Completed": True}, "B": {"Completed": False}},
++        "SomeMod/Thing": {"X": {"Completed": True}},
++    })
++    saved = load_achievements(path)
++    assert {name for name, a in saved.items() if a.completed} == {"TIMBER", "SomeMod/Thing"}
++    assert [saved[n].progress for n in ("BULLDOZER", "MARATHON_MEDALIST", "SLAYER_OF_WORLDS")] == [1234, 5000.5, 1]
++
++
++@pytest.mark.parametrize("damage", [lambda b: b"", lambda b: b[:-16], lambda b: b[:-3], lambda b: bytes(len(b))])
++def test_damaged_file_is_an_error(tmp_path, damage):
++    path = write_tml(tmp_path / "achievements.dat", {"TIMBER": {"Pickup": {"Completed": True}}})
++    path.write_bytes(damage(path.read_bytes()))
++    with pytest.raises(TmlError):
++        load_achievements(path)
++
++
++def test_missing_file_is_an_error(tmp_path):
++    with pytest.raises(TmlError):
++        load_achievements(tmp_path / "achievements.dat")
++
++
++def test_files_follow_the_documents_folder_on_windows(tmp_path):
++    files = achievement_files("win32", {}, documents=tmp_path / "OneDrive" / "Documentos")
++    assert files[0] == tmp_path / "OneDrive" / "Documentos" / "My Games" / "Terraria" / "tModLoader" / "achievements.dat"
++
++
++def test_files_on_linux(tmp_path):
++    assert achievement_files("linux", {}, home=tmp_path)[0] == (
++        tmp_path / ".local" / "share" / "Terraria" / "tModLoader" / "achievements.dat")
++    assert achievement_files("linux", {"XDG_DATA_HOME": "/data"})[0].as_posix() == (
++        "/data/Terraria/tModLoader/achievements.dat")
++
++
++def test_only_achievements_this_tmodloader_has():
++    defs = [d("TIMBER", 0, "Timber"), d("FEAR_THE_SUN", 1, "Newer")]
++    assert available_defs(defs, {"TIMBER": TmlAchievement(0, 1, None)}) == defs[:1]
++
++
++def test_counts_match_the_stats_terraria_reports():
++    stats = {"STAT_BULLDOZER": StatDef(7, "STAT_BULLDOZER", 0), "OTHER": StatDef(8, "OTHER", 0)}
++    assert stat_values(stats, {"BULLDOZER": TmlAchievement(0, 1, 12.0), "OTHER": TmlAchievement(0, 1, 3.0)}) == {7: 12.0}
++
++
++def test_tmodloader_borrows_from_terraria():
++    assert (steam_app(1281930), steam_app(10)) == (105600, 10)
+diff --git a/tests/ui/test_watcher.py b/tests/ui/test_watcher.py
+index 2bf86a3..6a10645 100644
+--- a/tests/ui/test_watcher.py
++++ b/tests/ui/test_watcher.py
+@@ -27,3 +27,22 @@ def test_stats_changed_emits_appid_on_rewrite(qtbot, tmp_path, make_userstats, d
+     w._scan()
+     w._scan()                                        # unchanged since: no repeat
+     assert seen == [10]
++
++
++def test_tmodloader_watcher(qtbot, tmp_path):
++    from guide2achieve.core.tmodloader import TmlDiffer, UnlockTimes
++    from guide2achieve.ui.watcher import TmlWatcher
++    from tests.helpers import d as definition, write_tml
++
++    path = write_tml(tmp_path / "achievements.dat", {"A": {"C": {"Completed": False}}})
++    differ = TmlDiffer([path], lambda appid: [definition("A", 0, "Ay")], UnlockTimes())
++    differ.prime()
++    w = TmlWatcher(differ, poll_ms=50)
++    events, changed = [], []
++    w.events.connect(events.extend)
++    w.stats_changed.connect(changed.append)
++    w.start()
++    write_tml(path, {"A": {"C": {"Completed": True}}})
++    qtbot.waitUntil(lambda: bool(changed), timeout=3000)
++    w.stop()
++    assert changed == [1281930] and [type(e).__name__ for e in events] == ["UnlockEvent", "PlatinumEvent"]
+diff --git a/uv.lock b/uv.lock
+index 51250bc..d54b3c7 100644
+--- a/uv.lock
++++ b/uv.lock
+@@ -1,10 +1,88 @@
+ version = 1
+ revision = 3
+ requires-python = ">=3.13"
++resolution-markers = [
++    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
++    "python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
++    "platform_python_implementation == 'PyPy'",
++]
+ 
+ [manifest]
+ overrides = [{ name = "evdev", marker = "sys_platform == 'never'" }]
+ 
++[[package]]
++name = "cffi"
++version = "2.1.1"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "pycparser", marker = "implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz", hash = "sha256:dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be", size = 530807, upload-time = "2026-08-03T21:21:18.939Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/9d/f4/035513d4117049066b4779dc3b7c0c0fdad175fa13731c9f4003f1cd1478/cffi-2.1.1-cp313-cp313-ios_13_0_arm64_iphoneos.whl", hash = "sha256:b5bdfd1c873d4e093aabc0ca84c4ca6dbc4f752afb5c86f146d9742580c9da2e", size = 194248, upload-time = "2026-08-03T21:19:59.399Z" },
++    { url = "https://files.pythonhosted.org/packages/76/af/2aeb4dbb5fc41a04161ae9ff1518de7cec08e164f44a8ce6a4cf7fd2cd1d/cffi-2.1.1-cp313-cp313-ios_13_0_arm64_iphonesimulator.whl", hash = "sha256:31348097ff5bbe827ccc41795d4dd099d9f0625e7def00ee653c137a490c2a6c", size = 196908, upload-time = "2026-08-03T21:20:00.746Z" },
++    { url = "https://files.pythonhosted.org/packages/a7/46/2e5fdde8555706dd98139a910ca11be02809f3f605ce956f655d0214e100/cffi-2.1.1-cp313-cp313-macosx_10_15_x86_64.whl", hash = "sha256:9d2055050ea716bd38b7f7f1579c275386646b4894c155a3e2f3cd62ed41b7c6", size = 184805, upload-time = "2026-08-03T21:20:02.02Z" },
++    { url = "https://files.pythonhosted.org/packages/55/41/4c7042f317b9217502988f0873af87e16ad606dc20f84e546e3e6ce9764c/cffi-2.1.1-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:19ee6127ee34de7d83ce3d371ebc5ed91addbdcc39f9ab15ce4eb35a4e534971", size = 184764, upload-time = "2026-08-03T21:20:03.141Z" },
++    { url = "https://files.pythonhosted.org/packages/43/1f/1c3d90d91811c8f86ced9ed637956c54bfe5b79ca98fe976d7f8c8979f6b/cffi-2.1.1-cp313-cp313-manylinux1_i686.manylinux2014_i686.manylinux_2_17_i686.manylinux_2_5_i686.whl", hash = "sha256:6a8dddef476fab96d066d578fc88526767b836ab5ab21754e1d5bf3879c31c7c", size = 214722, upload-time = "2026-08-03T21:20:04.377Z" },
++    { url = "https://files.pythonhosted.org/packages/37/6f/3b5ce4c3b2192d250f04908f2bfd91ef34552ec8f7716a5d4abdb8d67bb2/cffi-2.1.1-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:f16c709686a78c727bbbf059f92b0bf41c6fc60deec706d2dc19f529175a6125", size = 222369, upload-time = "2026-08-03T21:20:05.544Z" },
++    { url = "https://files.pythonhosted.org/packages/02/10/4b3c75dde3d9663c9e02ba05c2668b954f671d4bbe346413ca8c696b295a/cffi-2.1.1-cp313-cp313-manylinux2014_ppc64le.manylinux_2_17_ppc64le.whl", hash = "sha256:fcd22650c908d7b7da162bbfaab594a1227a15d1643a98c68b122ac642fa2264", size = 210175, upload-time = "2026-08-03T21:20:06.75Z" },
++    { url = "https://files.pythonhosted.org/packages/df/62/14f74b9543e605d17701dc797b815958b8bb70b7624ce1b832ddad48ed6c/cffi-2.1.1-cp313-cp313-manylinux2014_s390x.manylinux_2_17_s390x.whl", hash = "sha256:aa9511c62d14da7aacc9b4bf51f3f697a621e83b2d6919008243c3aad168eea3", size = 208670, upload-time = "2026-08-03T21:20:08.04Z" },
++    { url = "https://files.pythonhosted.org/packages/95/95/86342356ff5953b3fb06f7ef7c5bee212d45e770abc7218d451b9148313c/cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:a931079504ecc49efed7744c476a5c343a92fabf66dec2db95edb1b2fdc770e2", size = 221824, upload-time = "2026-08-03T21:20:09.274Z" },
++    { url = "https://files.pythonhosted.org/packages/eb/ff/7b3429ff53aafe931ed8a5fc69f481bbef7ba6de87ddcbb63d08f483f613/cffi-2.1.1-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:a2d7755bef5a12ed488f4ef1f1b69ee9191d7396083b755a5d2295f6edb4768b", size = 225148, upload-time = "2026-08-03T21:20:10.7Z" },
++    { url = "https://files.pythonhosted.org/packages/34/34/a95870b9221e09cf4f2ce3178b1a210abdfe63a1bd357da940418d7b8d15/cffi-2.1.1-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:e0bcb7e0f677f543555d2adff3bf19c05f66cdb4796e5ff602442ab2fe3c4ef7", size = 223564, upload-time = "2026-08-03T21:20:12.165Z" },
++    { url = "https://files.pythonhosted.org/packages/70/ea/839b50531021a647fb5e929f72cf97bc1ff702b5472166164b5b6e76b851/cffi-2.1.1-cp313-cp313-win32.whl", hash = "sha256:334644fbac4eff73d985a17a91226df55d0f394160c4cfb880e084c8f7161cac", size = 175263, upload-time = "2026-08-03T21:20:13.559Z" },
++    { url = "https://files.pythonhosted.org/packages/60/a6/8b149b2c3f2e11aaa1618ef64500b45f50f22c57a977a4dff1aff1f91042/cffi-2.1.1-cp313-cp313-win_amd64.whl", hash = "sha256:1aa5645c30469b09530c4ebca77ebf8f17618293c58f8549cb1a543a50236e7d", size = 185688, upload-time = "2026-08-03T21:20:14.69Z" },
++    { url = "https://files.pythonhosted.org/packages/01/9a/11f687cb39d6a3504060d5242f04f48c735afb4d3d533958a20594890cb2/cffi-2.1.1-cp313-cp313-win_arm64.whl", hash = "sha256:63bbfd5ded17c4840ac07cd8f1c21ba9d9708141f840b324f422f41b207e3973", size = 180078, upload-time = "2026-08-03T21:20:15.917Z" },
++    { url = "https://files.pythonhosted.org/packages/d3/7b/d6bbf82b8b96e7391438898c42f5bd96dd02030fd5b64937d248220003e2/cffi-2.1.1-cp314-cp314-ios_13_0_arm64_iphoneos.whl", hash = "sha256:7dbb61fe3a7699468030f71bbe5f8a0e326a151daa91beb11a6fc1f980c55e1c", size = 194064, upload-time = "2026-08-03T21:20:17.148Z" },
++    { url = "https://files.pythonhosted.org/packages/94/e6/bcc91b283be94735e268487a054004f0aa19947b6348fa367db53230abc8/cffi-2.1.1-cp314-cp314-ios_13_0_arm64_iphonesimulator.whl", hash = "sha256:f24fb43132a4c6b4cb4eb029492919b2db645be6808d738f244fd146c03c32cb", size = 196720, upload-time = "2026-08-03T21:20:18.268Z" },
++    { url = "https://files.pythonhosted.org/packages/d9/99/c4b0c17cacdc9c3b8f280026286a9826d6a208c0f047591a3c3ce99b91fd/cffi-2.1.1-cp314-cp314-macosx_10_15_x86_64.whl", hash = "sha256:d28630f5854ab07ab1fd4aba756de52326c82e6be15d414b12793f1975048b54", size = 184964, upload-time = "2026-08-03T21:20:19.708Z" },
++    { url = "https://files.pythonhosted.org/packages/b3/a9/9db617d05d7367c1ad0ab00b3aa6e6f9281edd689b4ee9ea0e5a84e89c97/cffi-2.1.1-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:661c298b4821edebead0c91edd2b00374d67ad7c5a1f7a91d4442633b79d6a72", size = 184962, upload-time = "2026-08-03T21:20:20.833Z" },
++    { url = "https://files.pythonhosted.org/packages/67/b8/b42132ca113dc567d37684437b46ca1dafc885902b02a110a02d5b511857/cffi-2.1.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:58acb8ab8e295e6c5ea12f888cbb13cf21511ef2a3303a23f4325c29d17fe5c1", size = 222328, upload-time = "2026-08-03T21:20:22.118Z" },
++    { url = "https://files.pythonhosted.org/packages/80/10/c5c0cbf0a657aecf59ef511409734230bf556f05a0d6c9eed7aa5c0a0166/cffi-2.1.1-cp314-cp314-manylinux2014_ppc64le.manylinux_2_17_ppc64le.whl", hash = "sha256:456a61fa52d579ebf9df2e9552ead5129855dbaff6c1e5a9b1bc408809bdc062", size = 209985, upload-time = "2026-08-03T21:20:23.401Z" },
++    { url = "https://files.pythonhosted.org/packages/d5/6c/bfa0b87b03b9238148beca990292843c9396ba069b54496596594173de7b/cffi-2.1.1-cp314-cp314-manylinux2014_s390x.manylinux_2_17_s390x.whl", hash = "sha256:a4f00aa42f75d6e4595e8866e748cc1705adc0cddfeb2ca86d0d03993d63ba03", size = 208530, upload-time = "2026-08-03T21:20:24.628Z" },
++    { url = "https://files.pythonhosted.org/packages/e9/02/4e7d553a7ac4b4238b38b3c1b80d486e9d4436f8d2acbf87a0997fe3f402/cffi-2.1.1-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:b0431303acaea1089ad4b3e9ce4e6518193def1118d4073ca848635ee4ea2e96", size = 221525, upload-time = "2026-08-03T21:20:25.758Z" },
++    { url = "https://files.pythonhosted.org/packages/82/1d/a4aaf9babd75acb4d5f223bff71533bee748dd770a382619a798960ee9ba/cffi-2.1.1-cp314-cp314-musllinux_1_2_aarch64.whl", hash = "sha256:64faea20f4e2613363a1a9b9c7dd73058f3ecd00133a511e72ad7c511658f527", size = 225053, upload-time = "2026-08-03T21:20:26.985Z" },
++    { url = "https://files.pythonhosted.org/packages/81/10/5dc0e7bdd18e22107054288283380fc97a06ae3f1656a106908d666a3c88/cffi-2.1.1-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:5c58fe613dc5e5336357eff555824a314d8e43282600435c8d1cb6a7a2fedd13", size = 223213, upload-time = "2026-08-03T21:20:28.277Z" },
++    { url = "https://files.pythonhosted.org/packages/0b/e9/d0061c364cde06ee43168a0d076ac1da512cbc380d44767b844ba34fe2b6/cffi-2.1.1-cp314-cp314-win32.whl", hash = "sha256:1a18a57b58cfb21fc28d72e876acf10eaed67a1ed96226f92af4df681d571c4c", size = 177682, upload-time = "2026-08-03T21:20:44.288Z" },
++    { url = "https://files.pythonhosted.org/packages/a7/06/1c3e01e3ba14c39f6d10bfbac52753b7e22259e38088e5cfe1d704918690/cffi-2.1.1-cp314-cp314-win_amd64.whl", hash = "sha256:3222ba5d678f80a030e6afbcc33dc1ae5cb45facabb61cee2c7016b8432fde48", size = 187949, upload-time = "2026-08-03T21:20:45.623Z" },
++    { url = "https://files.pythonhosted.org/packages/87/5b/da4e39efe18eeb89cf580ea9cfc66b6a7c3eadb808fc0cc1d3a295cb5a5d/cffi-2.1.1-cp314-cp314-win_arm64.whl", hash = "sha256:ab36d55f9ed2d067327667c2fea18dda018eb628dd6347aa01dda6cf1f5d3836", size = 182947, upload-time = "2026-08-03T21:20:46.955Z" },
++    { url = "https://files.pythonhosted.org/packages/23/59/40338bf421c5accea1d45158170c87006ef1cd371b05c077e76476949728/cffi-2.1.1-cp314-cp314t-macosx_10_15_x86_64.whl", hash = "sha256:7750c6449dff7864bb9bb27ddfb0267756189201a3afc911d82b3caacd70dfc3", size = 188504, upload-time = "2026-08-03T21:20:29.495Z" },
++    { url = "https://files.pythonhosted.org/packages/7d/47/5ecf1023850036e674c77ec4de86182d309ae344e39e7cba984b7df5d647/cffi-2.1.1-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:0beceaabe56af686895136a2de78db54ecd8e4046b236b8fd6d6cb61389e9bf2", size = 188259, upload-time = "2026-08-03T21:20:31.291Z" },
++    { url = "https://files.pythonhosted.org/packages/2a/9c/92934c3bea9f785b23eba304538c0b4d37a2a96d2431eb3a1bc87a11aa19/cffi-2.1.1-cp314-cp314t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:49cbc70e6542d4ccccb936558d1064a8012541e78f821f955cff24e357776c94", size = 223864, upload-time = "2026-08-03T21:20:32.571Z" },
++    { url = "https://files.pythonhosted.org/packages/4d/45/ba4c93527bc38616a8bd36488acb69a2212d60486794f0c1f318949bbb76/cffi-2.1.1-cp314-cp314t-manylinux2014_ppc64le.manylinux_2_17_ppc64le.whl", hash = "sha256:e2d65b31f36619cda3999b78b2aa9632e76b78448e7a56fc4240824200e7c4fc", size = 211538, upload-time = "2026-08-03T21:20:33.808Z" },
++    { url = "https://files.pythonhosted.org/packages/80/e9/b6ef565e452acb932fb0cb5443f44a78efbd1233e566f02b5a83855e9115/cffi-2.1.1-cp314-cp314t-manylinux2014_s390x.manylinux_2_17_s390x.whl", hash = "sha256:28907ab9bfb6aa13184cfc17c6b8e1023c5ab6fd7076d8c20a35e59fe04f8f29", size = 210688, upload-time = "2026-08-03T21:20:34.974Z" },
++    { url = "https://files.pythonhosted.org/packages/9a/95/eff5f0cee78d2eabc7eebffec40d3fc1876b5f3c95582e018bb4b99601f2/cffi-2.1.1-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:51b31d1c98274844cfd7838ce00bfc27c7423a4dc00fc0772fc3331c2cc90676", size = 223803, upload-time = "2026-08-03T21:20:36.564Z" },
++    { url = "https://files.pythonhosted.org/packages/fa/01/579d39fb8bef00a335a23d83757b44feb24cd6345a2c451b64cb67b9c362/cffi-2.1.1-cp314-cp314t-musllinux_1_2_aarch64.whl", hash = "sha256:5e7cecbaadb83884793e05828cee59b210b24583b9c7425d0ba6a754fe22eb4e", size = 226763, upload-time = "2026-08-03T21:20:37.816Z" },
++    { url = "https://files.pythonhosted.org/packages/8d/b0/0b44f47c60b01b57b6e2bbd92343f13a85a1d93bc46ccf6e47e244acd99c/cffi-2.1.1-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:25792eac27877609e7bb06d42ff88278a6624fff2ba9bbb523c09616b117e80f", size = 225688, upload-time = "2026-08-03T21:20:38.959Z" },
++    { url = "https://files.pythonhosted.org/packages/eb/d2/3b7176cb570a1d3e27faf67b72f591af508036e0d8b2be2ef9af9e8c84bb/cffi-2.1.1-cp314-cp314t-win32.whl", hash = "sha256:8ef53b2de9bcb9197d31854256575d59dbac0cba72ac627bb291ef5eceb74be4", size = 182868, upload-time = "2026-08-03T21:20:40.388Z" },
++    { url = "https://files.pythonhosted.org/packages/56/78/31f00c1bcd97c9bbf55f1bfdf5bc809a5de8887473e90bb9960dca825e80/cffi-2.1.1-cp314-cp314t-win_amd64.whl", hash = "sha256:616f097f2fe415bc92a247f02e11f634e1f9e9a83d327e3c915c15089c87869e", size = 194104, upload-time = "2026-08-03T21:20:41.725Z" },
++    { url = "https://files.pythonhosted.org/packages/7b/1b/58496f2ed0a35de575250c02a43ab3cc2c04d494a88fed31c1cabc0fd176/cffi-2.1.1-cp314-cp314t-win_arm64.whl", hash = "sha256:ad2c86c495b899d862ea0f4b42891b8713a3bd45dd4105c7fd51c2a72f39f3a5", size = 186402, upload-time = "2026-08-03T21:20:43.042Z" },
++    { url = "https://files.pythonhosted.org/packages/c1/8f/9ebe220eab48a093d1a5a5e339ab0dc7316eef3bb04d63c42f0251b61f50/cffi-2.1.1-cp315-cp315-ios_13_0_arm64_iphoneos.whl", hash = "sha256:dddad92b554513a31f272570678ba307fb9f618f05e3d4a5eacafff9eae03e1d", size = 194043, upload-time = "2026-08-03T21:20:48.179Z" },
++    { url = "https://files.pythonhosted.org/packages/ff/69/844bad3ece306c4782c2ecb93597035b6690d48704b803914c199da1e8b3/cffi-2.1.1-cp315-cp315-ios_13_0_arm64_iphonesimulator.whl", hash = "sha256:da0e573f9f97159390c89d9f1a9e41908b66d408cc5b58d08cf3847d844c531b", size = 196737, upload-time = "2026-08-03T21:20:49.457Z" },
++    { url = "https://files.pythonhosted.org/packages/1b/8a/af668013284634733f02d683458a0728739c7d6ddb5e14cb0c20832266fe/cffi-2.1.1-cp315-cp315-macosx_10_15_x86_64.whl", hash = "sha256:fb92203a88b3d3053034db775110081c49d28be6551923805e039924093761e4", size = 184933, upload-time = "2026-08-03T21:20:50.639Z" },
++    { url = "https://files.pythonhosted.org/packages/0c/75/2f5207ff6d1a613133b23a5203cc0c2a628313b5eb3974d7956ae3c57950/cffi-2.1.1-cp315-cp315-macosx_11_0_arm64.whl", hash = "sha256:2ae64be792b8966f2c69538199728b290e34726562896df1e5dc8ffd8d8188e8", size = 185002, upload-time = "2026-08-03T21:20:52.173Z" },
++    { url = "https://files.pythonhosted.org/packages/e2/31/9e1313b0a6e30e91b3b3d3fff51ae99c857c07738e3afcce1f7334e1b7ab/cffi-2.1.1-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:507a24c282e0f42f8ed737cf048572cbf580468da5555764a8331735e9c736b6", size = 222271, upload-time = "2026-08-03T21:20:53.462Z" },
++    { url = "https://files.pythonhosted.org/packages/50/e3/f6234a833e6e08c7007003074723c406559eecf9b48dfc97471e5a8eb7a0/cffi-2.1.1-cp315-cp315-manylinux2014_ppc64le.manylinux_2_17_ppc64le.whl", hash = "sha256:246fa40ce8645a614ff682e0b70f37134e460eaf93a775e0cbe3cca585a67a80", size = 209919, upload-time = "2026-08-03T21:20:54.783Z" },
++    { url = "https://files.pythonhosted.org/packages/0d/fc/5f74e293fced6edb51af3a46c4ccf6c23c9943774ecb375ddbd522c76add/cffi-2.1.1-cp315-cp315-manylinux2014_s390x.manylinux_2_17_s390x.whl", hash = "sha256:471cee653ae88de62096552e6d24ccb4a5adb8c8c9f10b5054d0122c15bf2779", size = 208529, upload-time = "2026-08-03T21:20:56.066Z" },
++    { url = "https://files.pythonhosted.org/packages/44/16/29e6d01b388bef055ecd6ca8244b3f4d336bd09e92d5d892187b9601084e/cffi-2.1.1-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:aeae0e330c9f6acd681f647d46cefd30c29f93e3392882e792e82080c9691399", size = 221630, upload-time = "2026-08-03T21:20:57.336Z" },
++    { url = "https://files.pythonhosted.org/packages/a4/18/fa7f1f6857d5eb88a4ca99ffcbfb7c387a287ccc154c64a73e86314745d7/cffi-2.1.1-cp315-cp315-musllinux_1_2_aarch64.whl", hash = "sha256:42a494cee34437f05546455144f2b5d9ac09b1face62bcfce597d2e521066688", size = 225134, upload-time = "2026-08-03T21:20:58.675Z" },
++    { url = "https://files.pythonhosted.org/packages/e0/9f/e8e3dfa04a1b4c241f8c91faacad872b4d4efd051d49764ad4e2fd4b9fea/cffi-2.1.1-cp315-cp315-musllinux_1_2_x86_64.whl", hash = "sha256:cc572dace3f60ef98d7b12ff411d20f5362feb31a0439eab0085bbfd349982d7", size = 223197, upload-time = "2026-08-03T21:20:59.968Z" },
++    { url = "https://files.pythonhosted.org/packages/f8/7e/8debeb04f1ab9fe2a6963964cd6f1aaf7192627b83926586a6a4e089c9fa/cffi-2.1.1-cp315-cp315-win32.whl", hash = "sha256:4f42141fc14250de6dde5ee7ea4432be017252d91f19c5ad043c084cea629cac", size = 177683, upload-time = "2026-08-03T21:21:14.901Z" },
++    { url = "https://files.pythonhosted.org/packages/e0/31/5158704cc474ab65c1647932e88be78dc0873f47130e253be38bcaf13d01/cffi-2.1.1-cp315-cp315-win_amd64.whl", hash = "sha256:e6e8cff14d6fb0be70a09c0bdc58096f501952d04624ebf867e0e56da2df8960", size = 187897, upload-time = "2026-08-03T21:21:16.108Z" },
++    { url = "https://files.pythonhosted.org/packages/cc/4b/b3a2da8570c704ffc0f9762cdc3ec0f02c8573798e0b5cf7f11c82bbb70f/cffi-2.1.1-cp315-cp315-win_arm64.whl", hash = "sha256:27350daa11d4f10c540e6e89dada4c54feb7256ad03e9a4dc075ebad7ba360d1", size = 182935, upload-time = "2026-08-03T21:21:17.271Z" },
++    { url = "https://files.pythonhosted.org/packages/d0/ef/5443574510a1207e6f6bc38ba6e1f1de36cb48fef07b2728bb896a21f430/cffi-2.1.1-cp315-cp315t-macosx_10_15_x86_64.whl", hash = "sha256:c26608d2222fb1e94487e4a387d85f13eb55d5ed725cb25a0c589ac4ee60e7bc", size = 188464, upload-time = "2026-08-03T21:21:01.163Z" },
++    { url = "https://files.pythonhosted.org/packages/7e/ae/a56fa8c4686ad50e148fcbc8d3ae0d03915ff5c30d795058988c24118cef/cffi-2.1.1-cp315-cp315t-macosx_11_0_arm64.whl", hash = "sha256:4be96343e422f2dfcd12ab5c9f5aebe03f82f737c6bffeca6830b3875cb44aab", size = 188262, upload-time = "2026-08-03T21:21:02.382Z" },
++    { url = "https://files.pythonhosted.org/packages/53/b2/6187f46f2912276a3ae284076109cc5c8680482f11f766ccf26db4a86427/cffi-2.1.1-cp315-cp315t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:937c0052c05a31ca1daf18de3158eed4dbfcb9cc107adbea227728d647be701e", size = 223779, upload-time = "2026-08-03T21:21:03.553Z" },
++    { url = "https://files.pythonhosted.org/packages/8a/f6/c3ad28bd19f77047a03084424fbd4cbe997303267c14423737324be0385d/cffi-2.1.1-cp315-cp315t-manylinux2014_ppc64le.manylinux_2_17_ppc64le.whl", hash = "sha256:df423d40ee8654634421812bc3b196da3f9bd7d32929da813f8394c4348a5358", size = 211520, upload-time = "2026-08-03T21:21:04.863Z" },
++    { url = "https://files.pythonhosted.org/packages/a0/cd/ccac9013a5bd9fd764de118674ab9c805b5ca10c19270d90ee273f8b2240/cffi-2.1.1-cp315-cp315t-manylinux2014_s390x.manylinux_2_17_s390x.whl", hash = "sha256:a730a083190634c65cca36ba5f489531576ebd79bcd5c8e172130f6453127231", size = 210673, upload-time = "2026-08-03T21:21:06.223Z" },
++    { url = "https://files.pythonhosted.org/packages/52/86/2976131c639aead931c5bee5aba67e4b09fbeb8018b6f282f70803f923a7/cffi-2.1.1-cp315-cp315t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:363e05fa78e15116c3c32c210ee36884fd6b9afa6d440e47112c3bd511d64cb6", size = 223835, upload-time = "2026-08-03T21:21:07.539Z" },
++    { url = "https://files.pythonhosted.org/packages/ac/0c/33a7aeab2f9c76918c52e084beb39c570db3588133412929e8ec06fab90b/cffi-2.1.1-cp315-cp315t-musllinux_1_2_aarch64.whl", hash = "sha256:770de9db11e84213beec501cfcaa013b019820ca881e03344dea5844f7876d94", size = 226705, upload-time = "2026-08-03T21:21:08.774Z" },
++    { url = "https://files.pythonhosted.org/packages/e3/26/2cde30fdde421130bfc18f70395731a6e6b2053c6a1978a5258ff04e72fa/cffi-2.1.1-cp315-cp315t-musllinux_1_2_x86_64.whl", hash = "sha256:7da0c5eff80f0197f3b3d1232ec5a682a9325f4ae9016a78f5f5ca35f9ced1f5", size = 225539, upload-time = "2026-08-03T21:21:09.911Z" },
++    { url = "https://files.pythonhosted.org/packages/6d/cd/a361394c94b2129d604bb846f624a8e88255a3ee33129c434a00d715e64f/cffi-2.1.1-cp315-cp315t-win32.whl", hash = "sha256:06c72bb76605a4b0cd0aad6930b69d4baf7dd5d806cfc409b824191099700e66", size = 182707, upload-time = "2026-08-03T21:21:11.226Z" },
++    { url = "https://files.pythonhosted.org/packages/9b/b5/ba2b299993c26577d529b6ae29841f9e15b9fcf004d65f423f4fcf94ade9/cffi-2.1.1-cp315-cp315t-win_amd64.whl", hash = "sha256:d9c275eaacd24aa73f94ffd6de08fc3f932424d8b6c376f4bed7cde376fe7bc3", size = 193772, upload-time = "2026-08-03T21:21:12.39Z" },
++    { url = "https://files.pythonhosted.org/packages/aa/29/35e016098c814cd93de9cd320c66b5bfba14dc6ecedd3cb518fa7c408c69/cffi-2.1.1-cp315-cp315t-win_arm64.whl", hash = "sha256:d18e5ac0f2f03f4f518d3e23db0f0cad7faa1da8620e9c09461d443bbf6e6692", size = 186360, upload-time = "2026-08-03T21:21:13.636Z" },
++]
++
+ [[package]]
+ name = "colorama"
+ version = "0.4.6"
+@@ -14,6 +92,72 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/d1/d6/3965ed04c63042e047cb6a3e6ed1a63a35087b6a609aa3a15ed8ac56c221/colorama-0.4.6-py2.py3-none-any.whl", hash = "sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6", size = 25335, upload-time = "2022-10-25T02:36:20.889Z" },
+ ]
+ 
++[[package]]
++name = "cryptography"
++version = "51.0.1"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "cffi", marker = "platform_python_implementation != 'PyPy'" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/e5/a7/3c9b78fd33e9c264b88fb9233dba784eb3516c892386b404f93e4cb5c68b/cryptography-51.0.1.tar.gz", hash = "sha256:1f763c5bcb70bd3edcf94ba085ea576de3e1f8ca77703b7c06838a67762d7483", size = 909613, upload-time = "2026-12-04T04:10:42.507Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/49/7f/8e4e67c45d820ac683a7c99e0542f2f2a30cc7431f1233bda41669edbd29/cryptography-51.0.1-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:bd30acaa76c9f3a0037cb2a9250558bf207b98b9fc97dc1322654986f8a789c2", size = 4032048, upload-time = "2026-12-04T04:08:48.094Z" },
++    { url = "https://files.pythonhosted.org/packages/a7/73/6be5b6f06254e4fbd438a809033da3b59d32211dad3a59b2f7745e7b9fe3/cryptography-51.0.1-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:51cc4746ce08b4c6eb6d923e2951e020f4caf4f42a9859a9e24a6fa9ca448536", size = 4867207, upload-time = "2026-12-04T04:08:50.792Z" },
++    { url = "https://files.pythonhosted.org/packages/58/f5/f32332f6ed7c4938c234a69c8a67bb6392fc9923374a7ebc05a405f96d4b/cryptography-51.0.1-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:aed7bd2c5880af4e8dca50e56433c2f796a024fd6320f6eec904e228fccecae9", size = 4884956, upload-time = "2026-12-04T04:08:52.998Z" },
++    { url = "https://files.pythonhosted.org/packages/31/5f/e52f9ec2a834bf8ce6e33e186bed4fcfce784a62d2cdca8d6e7c297d71c9/cryptography-51.0.1-cp311-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:ebbced27e4707c8871ba65533b3375a2686592f14a5e928d8006ecce8d548c95", size = 4871606, upload-time = "2026-12-04T04:08:54.912Z" },
++    { url = "https://files.pythonhosted.org/packages/aa/44/0d3ce51d322b00e439924ecd1a92e0f4ef096a26b06d65e593460a71bbbe/cryptography-51.0.1-cp311-abi3-manylinux_2_28_ppc64le.whl", hash = "sha256:3014ecec309c8d55716d36d0541d18f0bfaf6194e3651b3d4b0a9fe56163e2f7", size = 5530242, upload-time = "2026-12-04T04:08:56.743Z" },
++    { url = "https://files.pythonhosted.org/packages/80/8f/a699c0a3342b6768ea37952b741634fc60bf541ded9da81ab92daba1f41a/cryptography-51.0.1-cp311-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:da039a0be9bf0d9f45d9993dc73335791f254049fb0acedf83b8af86d6dd99d4", size = 4923092, upload-time = "2026-12-04T04:08:59.755Z" },
++    { url = "https://files.pythonhosted.org/packages/d0/47/68aadede6482ea90b3959beaf06a0bc2a1b4ec6a4bff64e17705d9c49439/cryptography-51.0.1-cp311-abi3-manylinux_2_31_armv7l.whl", hash = "sha256:fe98363c62de07fa9ac1644432df4981eeefede15d14284b75dd365493b0a4dd", size = 4534266, upload-time = "2026-12-04T04:09:01.886Z" },
++    { url = "https://files.pythonhosted.org/packages/d8/a3/f19ac90e40ed072adba27feaf0175302576da40773314ad5cb120781868c/cryptography-51.0.1-cp311-abi3-manylinux_2_34_aarch64.whl", hash = "sha256:5aab91224c3816f77309554a2ffa0d00df12c335fee028e17d448678a2bd71c3", size = 4871541, upload-time = "2026-12-04T04:09:03.609Z" },
++    { url = "https://files.pythonhosted.org/packages/ba/a9/e4de58b669db94dbb6a2acf048d2ecc6d7feb4b5cb3052ed5d5d4f245ecc/cryptography-51.0.1-cp311-abi3-manylinux_2_34_ppc64le.whl", hash = "sha256:b1748ebfe8a32c2540eccc4e6924f7029f8f689d5edf4a76121b00ce66c40198", size = 5487044, upload-time = "2026-12-04T04:09:05.274Z" },
++    { url = "https://files.pythonhosted.org/packages/fa/c2/26ca25185c0c1c42b6fbb1ec514c6fdf139be1d791c9071fd36d88987503/cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl", hash = "sha256:17805e0fa1d90997b0841d4091e7f96b333af9ad5807f6dfee3ea2e630f5ed54", size = 4922676, upload-time = "2026-12-04T04:09:07.299Z" },
++    { url = "https://files.pythonhosted.org/packages/9e/2d/fc2581202f5305be75713418bde7cc7eb571688536d75e6d28113fa80c9c/cryptography-51.0.1-cp311-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:4378e87a8501905bbc787de83e54bc6e443e414733a761d121f565d6627d75ac", size = 5010767, upload-time = "2026-12-04T04:09:09.1Z" },
++    { url = "https://files.pythonhosted.org/packages/6b/c5/63bf655223cb217d1d2c7f19b522a40a08d4b0a9a1f5654d1e6b731b47d3/cryptography-51.0.1-cp311-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:cd58d026106a02004e3ddb0e4c117ae6dcd84efb2db406d5732e6410580d5dc9", size = 5197156, upload-time = "2026-12-04T04:09:10.846Z" },
++    { url = "https://files.pythonhosted.org/packages/18/83/bf4889a36372945397435ab22b9129de03c8c3c6ae5f511fdb160e97797f/cryptography-51.0.1-cp311-abi3-win_amd64.whl", hash = "sha256:4cff43c6fde29acf0466adca952a9be5832e08fc4486d2e2bc500578b15c4854", size = 3968981, upload-time = "2026-12-04T04:09:12.617Z" },
++    { url = "https://files.pythonhosted.org/packages/ce/fd/4eb773148aec8a4e7e862561cc48782bdc9885f28b70315c6ed49e532f9c/cryptography-51.0.1-cp311-abi3-win_arm64.whl", hash = "sha256:4f5bfcf5736c4ab02a0fe25ae0fd1f9fc4153632e52bbe4a6f61a2cdd89d8ebe", size = 3468815, upload-time = "2026-12-04T04:09:14.061Z" },
++    { url = "https://files.pythonhosted.org/packages/35/03/ad9147111fc679fd06e72a6a27fb07eb03f4390bda1367f946629ab89f9a/cryptography-51.0.1-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:890b7fa3558f189b2e23386f4465f43ba1271b94e15b5740b742b29317d4643b", size = 4015525, upload-time = "2026-12-04T04:09:15.754Z" },
++    { url = "https://files.pythonhosted.org/packages/de/64/b6140f42f64adc0688954b4f36cea3f3fb871af48077db9c382eac667c5a/cryptography-51.0.1-cp314-cp314t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:7c0ecac00bd3c9701f1c2c81e9c7e7a277522435fac7ae9bbefb89e9fa033679", size = 4859292, upload-time = "2026-12-04T04:09:17.351Z" },
++    { url = "https://files.pythonhosted.org/packages/4e/ad/f54930b9fe051fbce5c25d210709e6e4be002f14141f1abb8159b420c1e1/cryptography-51.0.1-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:752469503cefd78c5bf8a3fce5891c33e7a8599ea24975baf3a1625c965b72cc", size = 4881877, upload-time = "2026-12-04T04:09:19.016Z" },
++    { url = "https://files.pythonhosted.org/packages/78/eb/52cd17850db15f26e86c60fac23f67a1300254267681545212525da95bbc/cryptography-51.0.1-cp314-cp314t-manylinux_2_28_aarch64.whl", hash = "sha256:cb527240fde4208f58f70060afe969f8918d44c040b806fea33f61656364fc3e", size = 4865892, upload-time = "2026-12-04T04:09:20.819Z" },
++    { url = "https://files.pythonhosted.org/packages/b2/47/8e4bbf1a09831a30f7154ec4f6bfa19ab7947c37df44b4daf58dfb9c956b/cryptography-51.0.1-cp314-cp314t-manylinux_2_28_ppc64le.whl", hash = "sha256:572def0ba14f110ea594f35291e812b934c411f7f02b62142256bfe74787fb73", size = 5516516, upload-time = "2026-12-04T04:09:22.35Z" },
++    { url = "https://files.pythonhosted.org/packages/cf/a5/4524bcb5896667c18430aea45bb56075bdf722bbc72dee3688d5cf685dc7/cryptography-51.0.1-cp314-cp314t-manylinux_2_28_x86_64.whl", hash = "sha256:d5de04ef28dd58d97305f2f654da669357e47c60c8f2e4fdb2c5f7dd810e8f91", size = 4919544, upload-time = "2026-12-04T04:09:23.946Z" },
++    { url = "https://files.pythonhosted.org/packages/f4/37/698b99f3bed5f42a30737eb3a414a80b62eeb637a12b2818e6f448a0a874/cryptography-51.0.1-cp314-cp314t-manylinux_2_31_armv7l.whl", hash = "sha256:98df6c6e677430eb70bdde8311be813fb08cafecd0bd6e702c6c4ab780b9ec3c", size = 4517939, upload-time = "2026-12-04T04:09:25.746Z" },
++    { url = "https://files.pythonhosted.org/packages/d3/e7/c51886ebd6be6bbd572f5670e137ddccbc4661ff2364ca52d04b97208f32/cryptography-51.0.1-cp314-cp314t-manylinux_2_34_aarch64.whl", hash = "sha256:f5e4a92b9082051e025a19452879fb8007059a6b284830e02761ef01afd6981e", size = 4865662, upload-time = "2026-12-04T04:09:27.597Z" },
++    { url = "https://files.pythonhosted.org/packages/8e/20/e07f1452ef6f36716560d4b91335db483d1985ea894afb41f82c6c635313/cryptography-51.0.1-cp314-cp314t-manylinux_2_34_ppc64le.whl", hash = "sha256:e0b1179e7035bd77020762cf396a32c05f2a6f1baaa81763bd1817b8f9577d2e", size = 5467578, upload-time = "2026-12-04T04:09:29.308Z" },
++    { url = "https://files.pythonhosted.org/packages/5b/77/960c926d1b9717538ddc379fd790bcfa686bcb43dfe6d52d7fe9a0c4014f/cryptography-51.0.1-cp314-cp314t-manylinux_2_34_x86_64.whl", hash = "sha256:cbb33b9310d5e7e6a7d3858f5f28d623086f30cecfa96f6907fa140c777384d7", size = 4919173, upload-time = "2026-12-04T04:09:31.211Z" },
++    { url = "https://files.pythonhosted.org/packages/c0/08/056e61128b0334ea3b3b3703a3d5815c2fdbc372b53a4c96f866bd2c82f9/cryptography-51.0.1-cp314-cp314t-musllinux_1_2_aarch64.whl", hash = "sha256:ddebf1cabba0b0b02a1d27f2ecbfe3f50f4fc2adcf05f013af2cbea7107d0692", size = 5000930, upload-time = "2026-12-04T04:09:34.04Z" },
++    { url = "https://files.pythonhosted.org/packages/45/b5/1bcc6b87cae0f02a625c108df1cd10ee029dd4eca7b00283f7de2bd70f67/cryptography-51.0.1-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:52cbae405ab72281a338266a7a265885389d6fec26c9b74b217a317265b9616f", size = 5192778, upload-time = "2026-12-04T04:09:35.577Z" },
++    { url = "https://files.pythonhosted.org/packages/bc/a3/c0c14e433c0b838c43c76b7a6b2e8b878dc3c936ddee6f573f8f0073da49/cryptography-51.0.1-cp314-cp314t-win_amd64.whl", hash = "sha256:0cef2293d42372bff229bf460f4f54901f57bc5cfdd3ad22db5eae905e28fd1b", size = 3947807, upload-time = "2026-12-04T04:09:37.322Z" },
++    { url = "https://files.pythonhosted.org/packages/18/72/013ac77482f79c96d03dee3e849f05ededa72c817454a1fefad3c3137d3c/cryptography-51.0.1-cp314-cp314t-win_arm64.whl", hash = "sha256:f9c18c710877eb0207015c39cc5bb13d923072e3410fa21c0f8dbccd78ca4ef7", size = 3451817, upload-time = "2026-12-04T04:09:38.823Z" },
++    { url = "https://files.pythonhosted.org/packages/7f/1e/d23a0bff86065f42620d4f22972b9d6d13d85820f8322ada1bce8347902f/cryptography-51.0.1-cp315-abi3.abi3t-macosx_11_0_arm64.whl", hash = "sha256:6751dd8c1aedc60b4fe0bb2cac64cd09aace74025b0d3214c6a958e7ecf724d2", size = 4265593, upload-time = "2026-12-04T04:09:40.41Z" },
++    { url = "https://files.pythonhosted.org/packages/94/8b/651c6a2c3f957483028f92b7471e54432f7488e5090324c3a7a829e40831/cryptography-51.0.1-cp315-abi3.abi3t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:5d2e7fddfe039993a8603acb4f57638a0126705f1f04273325ae8f49cc8941a0", size = 5104573, upload-time = "2026-12-04T04:09:42.018Z" },
++    { url = "https://files.pythonhosted.org/packages/f0/92/0de81f03991458b5ddd02c4b8d5903aacaeecb04433e02e4db86514cece4/cryptography-51.0.1-cp315-abi3.abi3t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:5ed059e81573cec7d19f9e98d64579e80350a4ba02d492d4c3de5a9cfd2a961d", size = 5147534, upload-time = "2026-12-04T04:09:43.78Z" },
++    { url = "https://files.pythonhosted.org/packages/19/8e/0b27dc3a4962c24e5e3ca7d5002db1c2a612137532ab53ed9db2dec99b64/cryptography-51.0.1-cp315-abi3.abi3t-manylinux_2_28_aarch64.whl", hash = "sha256:9eb8ff98ecf6e3e9e6e8b71bf0c5947d9d78fce1ef1ee4f170448d3b3576d733", size = 5110873, upload-time = "2026-12-04T04:09:45.932Z" },
++    { url = "https://files.pythonhosted.org/packages/48/c3/930472698cbc78a456c2d7541ac667b0039b1f0b8bf6c2b46332fda1573a/cryptography-51.0.1-cp315-abi3.abi3t-manylinux_2_28_ppc64le.whl", hash = "sha256:3743b3b910d843ff9fd6727b90e19db8c8109d692b017e3389a1632f06eabfb5", size = 5730228, upload-time = "2026-12-04T04:09:47.487Z" },
++    { url = "https://files.pythonhosted.org/packages/ad/c6/d6b378e2f838f1d33720aad15f06026600cd95ac34c05c2fc2911891af72/cryptography-51.0.1-cp315-abi3.abi3t-manylinux_2_28_x86_64.whl", hash = "sha256:3129a043c0e81426c840e6f0c2d7d90a7e316fe7eef4491338f3d78850d94fdc", size = 5184203, upload-time = "2026-12-04T04:09:49.111Z" },
++    { url = "https://files.pythonhosted.org/packages/c5/42/31b7ca9304e5515716c57179251fd8892ed5542c332b6fddcbafca9b312b/cryptography-51.0.1-cp315-abi3.abi3t-manylinux_2_31_armv7l.whl", hash = "sha256:c3b5831a0f464c3f1606b7e1bc788cddf4860d24f07c0564ba346bfca9724f92", size = 4818546, upload-time = "2026-12-04T04:09:50.791Z" },
++    { url = "https://files.pythonhosted.org/packages/d9/c0/6aa6acdde9df21be9fbf4f3febb9da769c1cb65507a75d2c6264bf7296f2/cryptography-51.0.1-cp315-abi3.abi3t-manylinux_2_34_aarch64.whl", hash = "sha256:69553d93ce383972bd24714f54eed406a793c6d9e8fe2c0054f9d7d57aa0f43e", size = 5110452, upload-time = "2026-12-04T04:09:52.708Z" },
++    { url = "https://files.pythonhosted.org/packages/a7/86/2717691d255a1517d6be0aa92b00e6175db0d580e3dc2e4dd14678a15054/cryptography-51.0.1-cp315-abi3.abi3t-manylinux_2_34_ppc64le.whl", hash = "sha256:f2c7f771c1259e2641bc58beb94fbabb062dffe303f8b2b3c6723c1ba2bee454", size = 5683046, upload-time = "2026-12-04T04:09:54.458Z" },
++    { url = "https://files.pythonhosted.org/packages/18/94/c212103d25149e9bc9766d42884483973f2fca74543c3eb669d9a4198902/cryptography-51.0.1-cp315-abi3.abi3t-manylinux_2_34_x86_64.whl", hash = "sha256:8a16167d118419d8d0e1a1b9121259f29eed950cb850f09842f917f8e1922e04", size = 5183696, upload-time = "2026-12-04T04:09:56.158Z" },
++    { url = "https://files.pythonhosted.org/packages/a3/ae/dc062befc83dae7d7825d24e5136853d5bf967d90ab1d82759c288cf2ab0/cryptography-51.0.1-cp315-abi3.abi3t-musllinux_1_2_aarch64.whl", hash = "sha256:4e802f7997fb7f77fe425df9d5e2da5e32ee2f01225a63ca785b8022cc811d41", size = 5251473, upload-time = "2026-12-04T04:09:57.733Z" },
++    { url = "https://files.pythonhosted.org/packages/be/c9/61ebe69493ced17f6228c061bb5d9f01083a2a07fa306bdd707d821ac169/cryptography-51.0.1-cp315-abi3.abi3t-musllinux_1_2_x86_64.whl", hash = "sha256:3123f6118e8a944984a6ad1aace9ef2431641702af27538830f2487a3b19bf0d", size = 5466237, upload-time = "2026-12-04T04:09:59.496Z" },
++    { url = "https://files.pythonhosted.org/packages/91/76/b4babd9382361ec837c7e6f8fb660472dcff0c6304fe3069604a23c9a6b3/cryptography-51.0.1-cp315-abi3.abi3t-win_amd64.whl", hash = "sha256:68713d40dab5766a3549bd8b1d07e9aa0ba268c149cf72e2e6f074f095dc6104", size = 4295205, upload-time = "2026-12-04T04:10:01.088Z" },
++    { url = "https://files.pythonhosted.org/packages/c4/e9/c5dbe3d660cc418be8f4c97c72778808eb3dfd1fcd0c502ae9e057b2d8a4/cryptography-51.0.1-cp315-abi3.abi3t-win_arm64.whl", hash = "sha256:9f4e27da5422095442ac7d68acaa0f132e07ba9504ea9fe6f0950ecc311aab10", size = 3752615, upload-time = "2026-12-04T04:10:02.754Z" },
++    { url = "https://files.pythonhosted.org/packages/4b/6c/1f3569f24c197a442a5e3618ff9e2c9bef198fe394072fb4e82fff829087/cryptography-51.0.1-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:2dee44de9454b6530a36f2eb8cc4945c4240b9c5684f6196b19500c5ab647fff", size = 4064259, upload-time = "2026-12-04T04:10:04.952Z" },
++    { url = "https://files.pythonhosted.org/packages/4c/9b/5ac655631c6df557636755bae5b162516e177bd3248aca2e24d304e729e1/cryptography-51.0.1-cp39-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:1910e35b139d9521455c7883e17b07d11a47ecbf45c75abf31324e27b0987eae", size = 4897330, upload-time = "2026-12-04T04:10:06.706Z" },
++    { url = "https://files.pythonhosted.org/packages/c3/a6/019a2bc65b9d8cf6aea36a6556a4230ccebca8d0e7203e290779ae63ab0d/cryptography-51.0.1-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:b5490f60ed5d4f30ac82248c09ed32fbf9c6db71d1bf71037063e4bbd7fce94f", size = 4918988, upload-time = "2026-12-04T04:10:08.566Z" },
++    { url = "https://files.pythonhosted.org/packages/ab/7f/8adee4e07fa5e606305e5634daeb127771090c2f921e6c23e705baf25008/cryptography-51.0.1-cp39-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:ac0637b46738379d47752aba8beeb081fb5872e185616037a9879d5c3bf9d1cd", size = 4902490, upload-time = "2026-12-04T04:10:10.183Z" },
++    { url = "https://files.pythonhosted.org/packages/9c/0e/3a0c1e98d87e3afa265db05b8dc9e9f75eed35196514129baeac78f8288f/cryptography-51.0.1-cp39-abi3-manylinux_2_28_ppc64le.whl", hash = "sha256:3616218ba56489bb9c78efea46a3b0e89c0ab9df261a2a8311bd08014eeb2d60", size = 5557327, upload-time = "2026-12-04T04:10:12.499Z" },
++    { url = "https://files.pythonhosted.org/packages/f8/2e/418665987656f48f2cb2085095a7381f53b278f2f1b93061cfdcc92125bf/cryptography-51.0.1-cp39-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:a9ce87e3b7c2c61e1372b350b2456e8944704f816fb1d9c16e884e783bf013e3", size = 4955939, upload-time = "2026-12-04T04:10:14.145Z" },
++    { url = "https://files.pythonhosted.org/packages/ec/dd/275d1f12f73ddb6e84ff4db148f0903763606105f2c82aaf454c54f7ffd4/cryptography-51.0.1-cp39-abi3-manylinux_2_31_armv7l.whl", hash = "sha256:8388960eb7b44bab321f8141dceeca9e10e329d48caf94352ff210ef66e09610", size = 4569947, upload-time = "2026-12-04T04:10:15.775Z" },
++    { url = "https://files.pythonhosted.org/packages/4f/ef/0158a5b6e4ccaaaf1f901a5321af97973c5768be693695b41ece1488fb07/cryptography-51.0.1-cp39-abi3-manylinux_2_34_aarch64.whl", hash = "sha256:e144bf3a24ddf7aeec2310e9ffb56d55fc690e8a2e6f6c1b4bb6a565acc152ce", size = 4902107, upload-time = "2026-12-04T04:10:17.413Z" },
++    { url = "https://files.pythonhosted.org/packages/9a/c5/c491440185438211dc8a7f01f03877352f7ee97717e6749d4351b5fc1f77/cryptography-51.0.1-cp39-abi3-manylinux_2_34_ppc64le.whl", hash = "sha256:e64d87b262b6c63d85fadb2a90d464d0f966c2d57162b4ef5a96de8f3cce6fdb", size = 5511581, upload-time = "2026-12-04T04:10:19.308Z" },
++    { url = "https://files.pythonhosted.org/packages/4e/41/76689a4d611d6f4cc22b562e020fc2f864d5a7c84d9261a2f0b6396bc2cb/cryptography-51.0.1-cp39-abi3-manylinux_2_34_x86_64.whl", hash = "sha256:0555f595f0c11827b2560d7f426cb8e7f149647fea4c51c459145864aca46d4c", size = 4955582, upload-time = "2026-12-04T04:10:21.57Z" },
++    { url = "https://files.pythonhosted.org/packages/0a/7c/82c780143c5d443ec171827587540638206668fe73b2529000ff0a0901f8/cryptography-51.0.1-cp39-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:ea75cbfc150a4341ba46e24242031aba4600321941a17b356ee740d9078e1f67", size = 5041309, upload-time = "2026-12-04T04:10:23.097Z" },
++    { url = "https://files.pythonhosted.org/packages/01/d2/2a2ba218ba37c393067e62e463357a43f3b15a16bfa13861f8b949a9cbcf/cryptography-51.0.1-cp39-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:6fe917cfba469a4a74cb2fd809d8ea31948f6435c3ce188cec79442667ab3490", size = 5231604, upload-time = "2026-12-04T04:10:24.812Z" },
++    { url = "https://files.pythonhosted.org/packages/ce/c6/45e5c33ea2d06740f297fb44a351cf9b8d1bc8d633bff45c66716ee7b149/cryptography-51.0.1-cp39-abi3-win_amd64.whl", hash = "sha256:f2fba05f966c2b3e7f04b7978ffaf79c6c857d1535b8345968bd81958ff3f89b", size = 4002915, upload-time = "2026-12-04T04:10:26.556Z" },
++]
++
+ [[package]]
+ name = "evdev"
+ version = "2.0.0"
+@@ -25,6 +169,7 @@ name = "guide2achieve"
+ version = "0.5.0"
+ source = { editable = "." }
+ dependencies = [
++    { name = "cryptography" },
+     { name = "pynput" },
+     { name = "pyside6" },
+     { name = "vdf" },
+@@ -38,6 +183,7 @@ dev = [
+ 
+ [package.metadata]
+ requires-dist = [
++    { name = "cryptography", specifier = ">=43" },
+     { name = "pynput", specifier = ">=1.7" },
+     { name = "pyside6", specifier = ">=6.8" },
+     { name = "vdf", specifier = ">=3.4" },
+@@ -76,6 +222,15 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/40/9e/2b38731e0fc536806f16490e1a12d7f0dc2a1235aa8cc07bcc75416a7daa/pluggy-1.7.0-py3-none-any.whl", hash = "sha256:7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec", size = 27082, upload-time = "2026-10-15T09:50:56.808Z" },
+ ]
+ 
++[[package]]
++name = "pycparser"
++version = "3.13"
++source = { registry = "https://pypi.org/simple" }
++sdist = { url = "https://files.pythonhosted.org/packages/e5/45/6c67c3414e4eab7d2ddb4f426084b57526e9f9795130afedd06ee6f3a316/pycparser-3.13.tar.gz", hash = "sha256:6a1b2214c736bc4a3b63775f12e9294dff7ce84665c25aa1110841aeba0515c3", size = 165199, upload-time = "2027-01-01T12:20:33.306Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/cc/88/e9432f1d81b57f103f0e83fe3885d095a3aea1ca4fc361f2411bbf0e3b58/pycparser-3.13-py3-none-any.whl", hash = "sha256:45f3f62c019d9db141bffdf06f487b8c9407ba655e03e2718ef4e7f9b53b71d0", size = 64215, upload-time = "2027-01-01T12:20:32.235Z" },
++]
++
+ [[package]]
+ name = "pygments"
+ version = "2.21.0"
+-- 
+2.43.0
+

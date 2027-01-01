@@ -1,0 +1,18 @@
+# Configuração padrão do servidor tModLoader com 3D Terraria.
+# Este arquivo fica no Git. Para ajustes só deste PC (sem sujar o Git),
+# crie configuracao.local.txt na mesma pasta com apenas as linhas que quiser sobrescrever.
+# A senha automática fica em senha.txt (ignorada pelo Git) — deixe password= vazio aqui.
+maxplayers=8
+port=7777
+password=
+motd=Bem-vindos ao XablauCraft!
+secure=1
+language=pt-BR
+# Tenta abrir a porta no roteador (só importa para entrar por IP). 0 desliga.
+upnp=1
+# Prioridade do processo no Windows: 1 alta, 2 acima do normal, 3 normal
+priority=2
+# Frequência de sincronização de NPCs (0 = mais suave, consome mais banda; 60 = padrão equilibrado)
+npcstream=60
+# Quantidade de cópias de rollback automáticas mantidas pelo servidor
+worldrollbackstokeep=2

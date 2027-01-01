@@ -1,0 +1,42 @@
+# TerraCraft
+
+Pacote pessoal para hospedar um servidor de **tModLoader + 3D Terraria** no Windows (otimizável e versionado no Git) e manter o suporte ao **tModLoader** no [Guide2Achieve](https://github.com/Taresu/Guide2Achieve) sempre atualizado com a branch `main` oficial.
+
+## Estrutura
+
+- `servidor-terraria-3d/` — scripts e configurações do servidor no Windows (`iniciar-3d.bat`, `servidor3d.ps1`, `configuracao.txt`, `LEIA-ME.txt` e `COMO-ENTRAR.md` para enviar aos amigos).
+- `tmodloader.patch` — patch com o suporte a conquistas do tModLoader no Guide2Achieve (atualizado sobre a `v0.5.0`).
+- `atualizar-guide2achieve.ps1` — clona (na 1ª vez) ou atualiza o `Guide2Achieve/` no Windows a partir de `origin/main`.
+- `atualizar-guide2achieve.sh` — equivalente para Linux.
+
+## Servidor no Windows
+
+1. Abra `servidor-terraria-3d/iniciar-3d.bat`.
+   - Ele lembra o último mundo e modo (`preferencias.json`, ignorado pelo Git): basta apertar **Enter** para iniciar.
+   - Faz pré-checagem de mods ativos, porta TCP em uso e Steam aberta (no modo Steam).
+   - Faz backup automático do mundo (`.wld`, `.twld` e `.terravoxel`) em `backups/`.
+   - Copia o convite pronto com senha para a área de transferência (`Ctrl+V` no Discord/WhatsApp).
+2. Envie `servidor-terraria-3d/COMO-ENTRAR.md` para seus amigos.
+3. Para ajustar o servidor:
+   - Ajustes gerais versionados: edite `servidor-terraria-3d/configuracao.txt` (mantenha `password=` vazio).
+   - Ajustes só de um PC (sem sujar o Git): crie `servidor-terraria-3d/configuracao.local.txt` com apenas as linhas `chave=valor` desejadas.
+   - A senha automática é salva em `servidor-terraria-3d/senha.txt` (ignorada pelo Git).
+
+## Manter o Guide2Achieve atualizado com a `main`
+
+A pasta `Guide2Achieve/` é ignorada pelo Git deste repositório e gerenciada como um clone próprio de `https://github.com/Taresu/Guide2Achieve.git` com a branch local `tmodloader`.
+
+- **Windows (PowerShell):**
+  ```powershell
+  .\atualizar-guide2achieve.ps1
+  ```
+- **Linux:**
+  ```bash
+  ./atualizar-guide2achieve.sh
+  ```
+
+O script:
+1. Na primeira execução, clona `Taresu/Guide2Achieve` (`main`), cria a branch `tmodloader` e aplica `tmodloader.patch`.
+2. Nas próximas execuções, busca `origin/main` + tags, faz rebase da branch `tmodloader` sobre a `main` nova, valida `uv.lock`, sincroniza dependências, roda os testes e regera `tmodloader.patch`.
+
+> **Sobre distribuir o Guide2Achieve para amigos:** o instalador e o auto-updater oficiais apontam para `Taresu/Guide2Achieve` sem autenticação (não funcionam em repositório privado). Para testar com amigos no Windows, gere/compartilhe o build portátil ou use a branch `experimental` / `uv tool install` local a partir da pasta `Guide2Achieve/`.

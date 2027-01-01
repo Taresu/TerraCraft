@@ -1,0 +1,64 @@
+﻿SERVIDOR TMODLOADER COM 3D TERRARIA (WINDOWS)
+
+Este pacote liga o servidor do tModLoader que a Steam já instalou no seu PC,
+com os mesmos mods e mundos do seu jogo. Não precisa copiar nada.
+Para enviar instruções rápidas aos seus amigos, use o arquivo COMO-ENTRAR.md.
+
+PREPARAR (UMA VEZ)
+1. Feche o servidor antigo (1.4.6.2), porque ele usa a mesma porta 7777.
+2. Copie, por segurança, a pasta Documentos\My Games\Terraria.
+3. Na Steam, instale o tModLoader e inscreva-se no 3D Terraria:
+   https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527
+4. No tModLoader: Workshop > Manage Mods > ative o 3D Terraria > Reload Mods.
+5. Crie um mundo com o tamanho "3D World". Pode se chamar XablauCraft.
+   Entre nele uma vez, saia e volte ao menu. O servidor não cria mundo 3D sozinho.
+
+LIGAR (1 ENTER)
+1. Abra iniciar-3d.bat.
+   - O script lembra o último mundo e o último modo em preferencias.json
+     (ignorado pelo Git): basta apertar Enter para confirmar.
+   - 1 = pela Steam (recomendado): não precisa abrir porta no roteador.
+   - 2 = por IP: mesma rede, Tailscale ou porta TCP 7777 aberta.
+   - Ao ligar, ele verifica mods ativos, se a porta TCP já está em uso e se a
+     Steam está aberta (no modo Steam).
+   - O convite pronto (com senha) é copiado automaticamente para a área de
+     transferência (Ctrl+V no Discord/WhatsApp).
+2. Para desligar salvando o mundo, digite: exit. Fechar no X pode perder progresso.
+
+CONFIGURAÇÃO E GIT
+- configuracao.txt: ajustes padrão versionados no Git (não altere a senha ali).
+- configuracao.local.txt: opcional, só para ajustes locais deste PC (ignorado
+  pelo Git). Coloque apenas as linhas chave=valor que quiser sobrescrever.
+- senha.txt: senha gerada automaticamente na primeira vez (ignorada pelo Git).
+  Para trocar a senha, apague senha.txt ou defina password= em configuracao.local.txt.
+- preferencias.json: guarda o último mundo e modo escolhidos (ignorado pelo Git).
+
+ENTRAR
+- Você, no mesmo PC: Multiplayer > Join via IP > 127.0.0.1, porta 7777.
+- Amigos pela Steam: clique direito no seu nome na lista de amigos > Entrar no jogo.
+- Todos precisam de PC, tModLoader e da MESMA versão do 3D Terraria. O mod muda
+  com frequência: se der erro de versão, todos fecham o jogo, atualizam pela Steam
+  e você religa o servidor.
+
+BACKUP
+Cada vez que liga, o mundo vai para a pasta backups (20 cópias por mundo): os
+arquivos .wld e .twld e a pasta .terravoxel. Os três andam sempre juntos; sem a
+.terravoxel, as construções se perdem. Para restaurar, desligue o servidor e
+extraia o zip em Documentos\My Games\Terraria\tModLoader\Worlds.
+Para pular o backup numa execução, rode: iniciar-3d.bat -SemBackup
+
+LIMITES
+- O multiplayer do 3D Terraria é experimental, segundo o autor.
+- Celular, Switch e consoles não entram: o tModLoader só existe para computador.
+- O XablauCraft da versão 1.4.6.2 não abre no tModLoader (testado).
+
+CONQUISTAS NA STEAM (OPCIONAL)
+Steam Achievement Fix: https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176
+Ele envia à Steam ao entrar em um mundo e a cada conquista. Se algo não registrar,
+digite /saf push no chat e feche o jogo. Como é um mod dos dois lados, todos os
+jogadores devem ativá-lo também.
+
+FONTES
+- Mod: https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527
+- Servidor do tModLoader: https://github.com/tModLoader/tModLoader/wiki/Starting-a-modded-server
+- Mundo 3D em servidor (site de fãs): https://3dterraria.wiki/multiplayer/
