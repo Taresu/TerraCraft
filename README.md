@@ -15,6 +15,8 @@ Personal toolkit for hosting a **TerraCraft (3D Terraria)** dedicated server on 
 - `.guide2achieve-base` — full commit SHA of `Taresu/Guide2Achieve` `main` currently synced with `tmodloader.patch`.
 - `atualizar-guide2achieve.ps1` / `atualizar-guide2achieve.sh` — clone (first run) and rebase the local `Guide2Achieve/` checkout (gitignored) onto upstream `main`.
 - `tests/test-servidor3d.ps1` — automated Windows PowerShell 5.1 & PowerShell 7+ test suite for the launcher.
+- `scripts/check_workshop_updates.py` and `.3d-terraria-state.json` — stdlib-only checker that monitors Steam Workshop updates and fetches changelog notes for **3D Terraria** (`3856027527`) and **Steam Achievement Fix** (`3021379176`).
+- `.github/workflows/watch-3d-terraria.yml` — runs 3 times a day (`0 */8 * * *`), updates `.3d-terraria-state.json`, and opens a GitHub Issue with the latest changelog, host checklist, and ready-to-paste PT-BR notice for friends.
 - `.github/workflows/sync-guide2achieve.yml` — automatic upstream sync (every 6h), Linux + Windows tests, and portable Windows build (`Guide2Achieve-tModLoader-Windows-portable`).
 - `.github/workflows/test-servidor.yml` — automated CI testing the server launcher on Windows PowerShell 5.1, PowerShell 7, and Linux checks.
 
@@ -63,7 +65,7 @@ On first run, the script clones `Taresu/Guide2Achieve` (`main`), creates the `tm
 - **Guide2Achieve + tModLoader:** reads tModLoader's `achievements.dat` directly and shows trophies, the in-game panel, and Platinum **without needing Steam Achievement Fix**. Known limits: Platinum counts **~115 tModLoader achievements** (vs. 137 on Steam), stays outside the Trophy Room, ignores mod-added achievements, records unlock dates only while the app is open, and still needs real-world testing on Windows with 3D Terraria.
 - **Steam Achievement Fix (optional, Workshop ID `3021379176`):** attempts to sync tModLoader achievements to vanilla Terraria on Steam when the game closes (current chat command is `/saf push`, not `/pushallachievements`). Must be enabled by both server and clients; community reports are mixed.
 - **3D Terraria (`TerraVoxel`, Workshop ID `3856027527`):** multiplayer is marked *experimental*. The author recommends playing *standalone* — officially supported utility mods are **Magic Storage**, **Quality of Terraria**, **Pixelated Backgrounds**, **Munchies Consumables Checklist**, **Begone, Evil!**, and **Friendly NPCs Don't Die**.
-  - **Always review updates:** [3D Terraria Steam Workshop changelog](https://steamcommunity.com/sharedfiles/filedetails/changelog/3856027527) (everyone in multiplayer must run the exact same version).
+  - **Always review updates:** [3D Terraria Steam Workshop changelog](https://steamcommunity.com/sharedfiles/filedetails/changelog/3856027527) (everyone in multiplayer must run the exact same version). [`.github/workflows/watch-3d-terraria.yml`](.github/workflows/watch-3d-terraria.yml) checks 3 times a day and opens an Issue with the release notes, host checklist, and a ready-to-paste PT-BR friend notice whenever a new update drops.
   - **Platforms:** PC only (mobile and consoles cannot join; on Switch, the workaround is streaming via Moonlight).
 
 ## Security

@@ -1,0 +1,98 @@
+name: Watch 3D Terraria
+
+on:
+  schedule:
+    # 3 times per day: 00:00, 08:00, and 16:00 UTC
+    - cron: '0 */8 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Check Workshop updates without updating state or opening issues'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: watch-3d-terraria
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  check-workshop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Steam Workshop updates and fetch changelog
+        id: check
+        run: |
+          if [[ "$DRY_RUN" == "true" ]]; then
+            python3 scripts/check_workshop_updates.py --report-out /tmp/workshop_report.json
+          else
+            python3 scripts/check_workshop_updates.py --write-state --report-out /tmp/workshop_report.json
+          fi
+          changed="$(python3 -c 'import json; print(str(json.load(open("/tmp/workshop_report.json"))["changed"]).lower())')"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+      - name: Commit updated state and open changelog issue
+        if: steps.check.outputs.changed == 'true' && env.DRY_RUN != 'true'
+        run: |
+          summary="$(python3 -c 'import json; mods = json.load(open("/tmp/workshop_report.json"))["updated_mods"]; print(", ".join(m["title"] for m in mods))')"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .3d-terraria-state.json
+          git commit -m "chore: record Steam Workshop update for ${summary}"
+          git push origin HEAD:main
+          python3 - <<'PY'
+          import json, os, subprocess
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          report = json.load(open("/tmp/workshop_report.json", encoding="utf-8"))
+          for mod in report["updated_mods"]:
+              title = f"Workshop update: {mod['title']} ({mod['date_utc']})"
+              existing = subprocess.check_output(
+                  [
+                      "gh", "issue", "list",
+                      "--repo", repo,
+                      "--state", "open",
+                      "--search", f"{title} in:title",
+                      "--json", "number",
+                      "--jq", "length",
+                  ],
+                  text=True,
+              ).strip()
+              if existing != "0":
+                  print(f"Issue already exists for: {title}")
+                  continue
+
+              body = "\n".join([
+                  f"New Steam Workshop update detected for **{mod['title']}** (`{mod['id']}`).",
+                  "",
+                  f"- **Workshop updated:** {mod['date_utc']} / {mod['date_brt']}",
+                  f"- **Full changelog:** {mod['changelog_url']}",
+                  "",
+                  "## Host checklist",
+                  "",
+                  "- [ ] Read the release notes below and check multiplayer / server-client compatibility notes.",
+                  "- [ ] Check whether any new **Gameplay** setting appeared in `Documents\\My Games\\Terraria\\tModLoader\\ModConfigs\\`.",
+                  "- [ ] Close tModLoader, let Steam finish downloading the update (`steam://open/downloads`), and restart `servidor-terraria-3d\\iniciar-3d.bat`.",
+                  "",
+                  "## Ready-to-paste notice for friends (PT-BR)",
+                  "",
+                  f"> Atualização nova do **{mod['title']}** disponível! Fechem o tModLoader, deixem a Steam atualizar na aba Downloads (`steam://open/downloads`) e abram o jogo de novo para entrar no TerraCraft.",
+                  "",
+                  "## Latest changelog notes",
+                  "",
+                  "```text",
+                  mod["notes"],
+                  "```",
+              ])
+              subprocess.check_call(
+                  ["gh", "issue", "create", "--repo", repo, "--title", title, "--body", body]
+              )
+          PY

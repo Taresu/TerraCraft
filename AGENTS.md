@@ -13,6 +13,8 @@ Shared instructions for AI coding agents (Antigravity, Codex, Claude Code) worki
 - `tmodloader.patch` — patch implementing tModLoader achievement tracking on top of `Guide2Achieve`.
 - `.guide2achieve-base` — full commit SHA of `Taresu/Guide2Achieve` `main` currently synced with `tmodloader.patch`.
 - `atualizar-guide2achieve.sh` and `atualizar-guide2achieve.ps1` — clone (first run) and update the gitignored local `Guide2Achieve/` checkout from `Taresu/Guide2Achieve` `main`.
+- `scripts/check_workshop_updates.py` and `.3d-terraria-state.json` — Steam Workshop update & changelog checker for `3856027527` and `3021379176`.
+- `.github/workflows/watch-3d-terraria.yml` — checks Workshop updates 3×/day (`0 */8 * * *`), updates `.3d-terraria-state.json`, and opens a GitHub Issue with release notes + host checklist + PT-BR friend notice.
 - `.github/workflows/sync-guide2achieve.yml` — automatic upstream sync (every 6h, `workflow_dispatch`, `repository_dispatch`), Linux + Windows tests, and portable Windows build (`Guide2Achieve-tModLoader-Windows-portable`).
 - `.github/workflows/test-servidor.yml` and `tests/test-servidor3d.ps1` — automated launcher test suite on Windows PowerShell 5.1, PowerShell 7+, and Linux checks.
 - `assets/terracraft-logo.png` — project logo used in `README.md`, `COMO-ENTRAR.md`, and `COMO-ENTRAR.html`.
@@ -78,6 +80,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-servidor3d.ps1 # 
 ## Verification before committing
 
 - **Bash:** `bash -n atualizar-guide2achieve.sh`
+- **Python watcher:** `python3 -m py_compile scripts/check_workshop_updates.py`
 - **Workflow YAML:** validate with `python3 -c "import pathlib, yaml; [yaml.safe_load(p.read_text(encoding='utf-8')) for p in pathlib.Path('.github/workflows').glob('*.yml')]"`
 - **PowerShell:** verify absence of PS7-only operators (or parse-check with `pwsh` when available) and run `tests/test-servidor3d.ps1` on Windows.
 - **Guide2Achieve tests:**

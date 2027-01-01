@@ -36,12 +36,17 @@ jobs:
       - name: Check bash script, workflows YAML, and empty password
         run: |
           bash -n atualizar-guide2achieve.sh
+          python3 -m py_compile scripts/check_workshop_updates.py
           python3 - <<'PY'
-          import pathlib, re, yaml
+          import json, pathlib, re, yaml
 
           for wf in sorted(pathlib.Path(".github/workflows").glob("*.yml")):
               yaml.safe_load(wf.read_text(encoding="utf-8"))
               print(f"YAML OK: {wf}")
+
+          state = json.loads(pathlib.Path(".3d-terraria-state.json").read_text(encoding="utf-8"))
+          assert "3856027527" in state and "3021379176" in state, "Missing expected Workshop mod IDs in .3d-terraria-state.json"
+          print(".3d-terraria-state.json OK")
 
           cfg = pathlib.Path("servidor-terraria-3d/configuracao.txt").read_text(encoding="utf-8")
           assert re.search(r"(?m)^password=\s*$", cfg), "password= must stay empty in configuracao.txt!"
