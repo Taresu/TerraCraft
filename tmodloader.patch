@@ -1,14 +1,17 @@
-From f4a64caee7f19cdc6d3c37b980eda13f3a3f0269 Mon Sep 17 00:00:00 2001
+From 8375a40f966b6df64939f45f6bac003294a93f83 Mon Sep 17 00:00:00 2001
 From: Taresu <83923976+Taresu@users.noreply.github.com>
-Date: Fri, 1 Jan 2027 18:47:18 -0300
+Date: Fri, 1 Jan 2027 18:48:31 -0300
 Subject: [PATCH] feat: trophies, panel and Platinum for Terraria played
  through tModLoader
 
 tModLoader doesn't report achievements to Steam, so Steam's files never change. Read its own achievements file and treat it as a separate game that borrows names, icons and percentages from Terraria.
 
 Co-authored-by: Antigravity <antigravity@google.com>
+
+# Conflicts:
+#	CHANGELOG.md
 ---
- CHANGELOG.md                          |   4 +
+ CHANGELOG.md                          |   1 +
  PRIVACY.md                            |   7 +-
  README.md                             |  11 ++
  pyproject.toml                        |   1 +
@@ -29,27 +32,24 @@ Co-authored-by: Antigravity <antigravity@google.com>
  tests/steam/test_tmodloader_file.py   |  59 ++++++++++
  tests/ui/test_watcher.py              |  19 ++++
  uv.lock                               | 155 ++++++++++++++++++++++++++
- 21 files changed, 855 insertions(+), 16 deletions(-)
+ 21 files changed, 852 insertions(+), 16 deletions(-)
  create mode 100644 src/guide2achieve/core/tmodloader.py
  create mode 100644 src/guide2achieve/steam/tmodloader.py
  create mode 100644 tests/core/test_tmodloader.py
  create mode 100644 tests/steam/test_tmodloader_file.py
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index ce0b07d..ad27178 100644
+index af69f60..d1535af 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
-@@ -2,6 +2,10 @@
+@@ -5,6 +5,7 @@ Changes are grouped by version. The project follows [SemVer](https://semver.org/
+ ## Unreleased
  
- Changes are grouped by version. The project follows [SemVer](https://semver.org/).
- 
-+## Unreleased
-+
+ - Opened from a terminal, Ctrl+C closes the app, and Ctrl+Z no longer freezes it with its icon and notifications stuck on the screen.
 +- tModLoader: achievements unlocked in Terraria through tModLoader (with mods such as 3D Terraria) now show trophies, the panel with their counters, and the Platinum. They are read from tModLoader's own file, since it doesn't report them to Steam.
-+
+ 
  ## 0.5.0 — pre-release
  
- - **New license:** GPL-3.0-only instead of MIT, from this version on. The name and the logo have their own rules in TRADEMARK.md.
 diff --git a/PRIVACY.md b/PRIVACY.md
 index 5e69388..208190b 100644
 --- a/PRIVACY.md
@@ -129,10 +129,10 @@ index 272991a..cc8e3e5 100644
      "PySide6>=6.8",
      "vdf>=3.4",
 diff --git a/src/guide2achieve/app/main.py b/src/guide2achieve/app/main.py
-index 736b0b7..55c89bb 100644
+index 909ee5b..e7be790 100644
 --- a/src/guide2achieve/app/main.py
 +++ b/src/guide2achieve/app/main.py
-@@ -15,9 +15,10 @@ from guide2achieve.app.instance import acquire_single_instance
+@@ -16,9 +16,10 @@ from guide2achieve.app.instance import acquire_single_instance
  from guide2achieve.app.log import LOG_NAME, setup_logging
  from guide2achieve.app.version import version_text
  from guide2achieve.app.panel_controller import PanelController, combo_pauses_game
@@ -144,7 +144,7 @@ index 736b0b7..55c89bb 100644
  from guide2achieve.app.privacy import clear_pending_data, schedule_data_removal
  from guide2achieve.app.autostart import autostart_command, is_autostart, set_autostart
  from guide2achieve.app.restart import is_restart, restart_app
-@@ -34,6 +35,7 @@ from guide2achieve.steam.account import current_user, steam_language
+@@ -36,6 +37,7 @@ from guide2achieve.steam.account import current_user, steam_language
  from guide2achieve.steam.paths import find_steam_root, game_name, stats_dir
  from guide2achieve.steam.playtime import game_sessions, playtime_minutes
  from guide2achieve.steam.running import running_games
@@ -152,7 +152,7 @@ index 736b0b7..55c89bb 100644
  from guide2achieve.ui.combo_dialog import ComboDialog
  from guide2achieve.ui.game_pause import GamePauser
  from guide2achieve.ui.gamepad import GamepadWatcher
-@@ -46,7 +48,7 @@ from guide2achieve.ui.overlay import NotificationQueue
+@@ -48,7 +50,7 @@ from guide2achieve.ui.overlay import NotificationQueue
  from guide2achieve.ui.about import AboutDialog
  from guide2achieve.ui.rumble import Rumble
  from guide2achieve.ui.sound import SoundPlayer, assets_dir
@@ -161,7 +161,7 @@ index 736b0b7..55c89bb 100644
  
  log = logging.getLogger(__name__)
  
-@@ -124,11 +126,15 @@ def main() -> int:
+@@ -126,11 +128,15 @@ def main() -> int:
          save()
  
      sdir = stats_dir(root)
@@ -178,7 +178,7 @@ index 736b0b7..55c89bb 100644
      sound = SoundPlayer(assets_dir() / "sounds", volume=settings.volume, muted=not settings.sound_enabled)
      gamepad = GamepadWatcher(settings.pad_combo)
      rumble = Rumble(gamepad.active_devices, enabled=settings.vibration_enabled)
-@@ -138,8 +144,13 @@ def main() -> int:
+@@ -140,8 +146,13 @@ def main() -> int:
                              enabled=settings.notifications_enabled,
                              name_for=lambda appid: game_name(root, appid), journey_for=lambda appid: story_of(appid))
      watcher = StatsWatcher(differ, sdir)
@@ -193,7 +193,7 @@ index 736b0b7..55c89bb 100644
      log.info("app started: version=%s, notifications=%s, sound=%s", version_text(), settings.notifications_enabled, settings.sound_enabled)
  
      # ---- current game panel ----
-@@ -150,12 +161,15 @@ def main() -> int:
+@@ -152,12 +163,15 @@ def main() -> int:
  
      def load_current():
          newest_first = [appid for appid, _start in reversed(running_games())]
@@ -210,7 +210,7 @@ index 736b0b7..55c89bb 100644
          return load_panel_data(root, sdir, user.account_id, appid, is_running, rarity, lang,
                                 progress_map=progress_map, manual=manual)
  
-@@ -169,7 +183,7 @@ def main() -> int:
+@@ -171,7 +185,7 @@ def main() -> int:
          return game.game, build_journey(game.rows, minutes, sessions, lambda icon: icons.path_for(appid, icon))
  
      def last_game() -> int | None:
@@ -219,7 +219,7 @@ index 736b0b7..55c89bb 100644
          return picked[0] if picked is not None else None
  
      def replay(game) -> None:
-@@ -209,6 +223,7 @@ def main() -> int:
+@@ -211,6 +225,7 @@ def main() -> int:
      gamepad.combo_pressed.connect(lambda: panel_ctl.toggle(skip_pause=combo_pauses_game(settings.pad_combo),
                                                              recent=True))
      watcher.stats_changed.connect(panel_ctl.stats_changed)
