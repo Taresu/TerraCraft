@@ -10,7 +10,7 @@ PREPARAR (UMA VEZ)
 3. Na Steam, instale o tModLoader e inscreva-se no 3D Terraria:
    https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527
 4. No tModLoader: Workshop > Manage Mods > ative o 3D Terraria > Reload Mods.
-5. Crie um mundo com o tamanho "3D World". Pode se chamar XablauCraft.
+5. Crie um mundo com o tamanho "3D World". Pode se chamar TerraCraft.
    Entre nele uma vez, saia e volte ao menu. O servidor não cria mundo 3D sozinho.
 
 LIGAR (1 ENTER)
@@ -49,14 +49,23 @@ Para pular o backup numa execução, rode: iniciar-3d.bat -SemBackup
 
 LIMITES
 - O multiplayer do 3D Terraria é experimental, segundo o autor.
-- Celular, Switch e consoles não entram: o tModLoader só existe para computador.
+- O autor recomenda jogar o 3D Terraria isolado (standalone), listando
+  compatibilidade oficial apenas com: Magic Storage, Quality of Terraria,
+  Pixelated Backgrounds, Munchies Consumables Checklist, Begone, Evil! e
+  Friendly NPCs Don't Die.
+- Celular, Switch e consoles não entram: o tModLoader só existe para computador
+  (no Switch, a alternativa é jogar via Moonlight).
 - O XablauCraft da versão 1.4.6.2 não abre no tModLoader (testado).
 
-CONQUISTAS NA STEAM (OPCIONAL)
-Steam Achievement Fix: https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176
-Ele envia à Steam ao entrar em um mundo e a cada conquista. Se algo não registrar,
-digite /saf push no chat e feche o jogo. Como é um mod dos dois lados, todos os
-jogadores devem ativá-lo também.
+CONQUISTAS (GUIDE2ACHIEVE / STEAM ACHIEVEMENT FIX)
+- Guide2Achieve (com tmodloader.patch): lê direto o achievements.dat do
+  tModLoader e mostra troféus/painel/Platina sem precisar do Steam Achievement
+  Fix. Limites: ~115 conquistas na Platina (contra 137 na Steam), fora da Sala
+  de Troféus, sem conquistas de mods e só com data se o app estiver aberto.
+- Steam Achievement Fix (opcional): https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176
+  Serve apenas para tentar enviar conquistas à Steam ao fechar o jogo (comando
+  atual no chat: /saf push). Há relatos mistos de funcionamento. Como é um mod
+  dos dois lados, todos os jogadores devem ativá-lo também.
 
 FONTES
 - Mod: https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527

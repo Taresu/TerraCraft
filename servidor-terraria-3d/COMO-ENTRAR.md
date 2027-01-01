@@ -1,13 +1,17 @@
-# Como entrar no servidor de 3D Terraria (XablauCraft)
+<p align="center">
+  <img src="../assets/terracraft-logo.png" alt="TerraCraft" width="360">
+</p>
 
-Guia rápido para amigos (PC / Steam).
+# Como entrar no servidor TerraCraft (3D Terraria)
+
+Guia rápido para amigos (somente PC / Steam — celular e consoles não entram; no Switch, a alternativa é jogar via Moonlight).
 
 ## Preparo (só uma vez)
 
 1. Na Steam, instale o **tModLoader** (é gratuito para quem tem o Terraria).
 2. Inscreva-se no mod **3D Terraria**:
    - https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527
-3. *(Opcional)* Se o host avisar que ativou conquistas na Steam, inscreva-se também no **Steam Achievement Fix**:
+3. *(Opcional)* Se o host avisar que ativou conquistas na Steam, inscreva-se também no **Steam Achievement Fix** (comando atual: `/saf push`):
    - https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176
 
 > Ao entrar no servidor pela Steam, o tModLoader sincroniza os mods ativados automaticamente.

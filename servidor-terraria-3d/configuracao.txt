@@ -5,7 +5,7 @@
 maxplayers=8
 port=7777
 password=
-motd=Bem-vindos ao XablauCraft!
+motd=Bem-vindos ao TerraCraft!
 secure=1
 language=pt-BR
 # Tenta abrir a porta no roteador (só importa para entrar por IP). 0 desliga.
