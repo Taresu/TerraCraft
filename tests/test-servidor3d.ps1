@@ -41,6 +41,15 @@ function Reset-StubLog($stubLog) {
     if (Test-Path -LiteralPath $stubLog) { Remove-Item -LiteralPath $stubLog -Force }
 }
 
+function Invoke-PsScript($exe, $scriptPath, $scriptArgs, $stdinText) {
+    if ($null -ne $stdinText) {
+        $output = ($stdinText | & $exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath @scriptArgs 2>&1 | Out-String)
+    } else {
+        $output = (& $exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath @scriptArgs 2>&1 | Out-String)
+    }
+    return @{ Code = $LASTEXITCODE; Output = $output }
+}
+
 # 0. Checagem de sintaxe (AST parser) dos scripts PowerShell
 Write-Host 'Verificando sintaxe dos scripts PowerShell...' -ForegroundColor Cyan
 foreach ($scriptPath in @($ScriptLauncher, $ScriptSync)) {
@@ -107,8 +116,8 @@ exit /b 0
     # ---- Teste 1: modo Steam, prioridade 3D, senha, backup, upnp=0, npcstream=0, Push-Location ----
     Write-Host 'Teste 1: modo Steam, prioridade 3D, backup e serverconfig-3d.txt...' -ForegroundColor Cyan
     Reset-StubLog $StubLog
-    $null = 's' | & $PsExe -NoProfile -ExecutionPolicy Bypass -File $LauncherCopy -PastaTml $TmlDir -PastaSaves $SavesDir -Modo steam -Direto
-    Assert-Equal $LASTEXITCODE 0 'Teste 1 saiu com código diferente de 0'
+    $r1 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-Direto') 's'
+    Assert-Equal $r1.Code 0 "Teste 1 saiu com código diferente de 0. Saída:`n$($r1.Output)"
 
     Assert-True (Test-Path -LiteralPath $SenhaCopy) 'senha.txt não foi criado'
     $senha = [IO.File]::ReadAllText($SenhaCopy, [Text.Encoding]::UTF8).Trim()
@@ -159,8 +168,8 @@ exit /b 0
     Write-Host 'Teste 2: modo IP, configuracao.local.txt com UTF-8 BOM, -SemBackup e upnp=1...' -ForegroundColor Cyan
     Reset-StubLog $StubLog
     [IO.File]::WriteAllText((Join-Path $PkgDir 'configuracao.local.txt'), "maxplayers=4`r`nnpcstream=30`r`n", $Utf8Bom)
-    & $PsExe -NoProfile -ExecutionPolicy Bypass -File $LauncherCopy -PastaTml $TmlDir -PastaSaves $SavesDir -Modo ip -SemBackup -Direto
-    Assert-Equal $LASTEXITCODE 0 'Teste 2 saiu com código diferente de 0'
+    $r2 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto') $null
+    Assert-Equal $r2.Code 0 "Teste 2 saiu com código diferente de 0. Saída:`n$($r2.Output)"
 
     $gen2 = Parse-ServerConfig $GeneratedCfg
     Assert-Equal $gen2['password'] $senha 'Senha deveria ser reutilizada de senha.txt'
@@ -176,8 +185,8 @@ exit /b 0
     # ---- Teste 3: fluxo interativo de 1 Enter usando preferencias.json ----
     Write-Host 'Teste 3: inicialização interativa com 1 Enter...' -ForegroundColor Cyan
     Reset-StubLog $StubLog
-    $null = '' | & $PsExe -NoProfile -ExecutionPolicy Bypass -File $LauncherCopy -PastaTml $TmlDir -PastaSaves $SavesDir -SemBackup
-    Assert-Equal $LASTEXITCODE 0 'Teste 3 (1 Enter) saiu com código diferente de 0'
+    $r3 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemBackup') ''
+    Assert-Equal $r3.Code 0 "Teste 3 (1 Enter) saiu com código diferente de 0. Saída:`n$($r3.Output)"
     Assert-True (Test-Path -LiteralPath $StubLog) 'Stub não foi chamado no fluxo 1 Enter'
     $stubLines3 = [IO.File]::ReadAllLines($StubLog, [Text.Encoding]::UTF8)
     Assert-Equal $stubLines3[1].Trim() '-nosteam -config serverconfig-3d.txt' 'Fluxo 1 Enter deveria usar modo salvo (ip)'
@@ -191,8 +200,8 @@ exit /b 0
         $stamp = ('20250101-0000{0:D2}' -f $i)
         [IO.File]::WriteAllText((Join-Path $BackupsDir "TerraCraft-$stamp.zip"), "old-$i", $Utf8NoBom)
     }
-    & $PsExe -NoProfile -ExecutionPolicy Bypass -File $LauncherCopy -PastaTml $TmlDir -PastaSaves $SavesDir -Modo ip -Direto
-    Assert-Equal $LASTEXITCODE 0 'Teste 4 saiu com código diferente de 0'
+    $r4 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-Direto') $null
+    Assert-Equal $r4.Code 0 "Teste 4 saiu com código diferente de 0. Saída:`n$($r4.Output)"
     $zipsAfter = @(Get-ChildItem -LiteralPath $BackupsDir -Filter 'TerraCraft-*.zip' | Sort-Object Name)
     Assert-Equal $zipsAfter.Count 20 'Rotação deve manter exatamente 20 backups'
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $BackupsDir 'TerraCraft-20250101-000001.zip'))) 'Backup mais antigo deveria ter sido removido'
@@ -204,8 +213,8 @@ exit /b 0
     Write-Host 'Teste 5: bloqueio quando TerraVoxel está desativado...' -ForegroundColor Cyan
     Reset-StubLog $StubLog
     [IO.File]::WriteAllText((Join-Path $ModsDir 'enabled.json'), '[]', $Utf8NoBom)
-    $null = 'n' | & $PsExe -NoProfile -ExecutionPolicy Bypass -File $LauncherCopy -PastaTml $TmlDir -PastaSaves $SavesDir -Modo ip -SemBackup -Direto
-    Assert-Equal $LASTEXITCODE 1 'Deveria retornar código 1 ao recusar continuar sem TerraVoxel'
+    $r5 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto') 'n'
+    Assert-Equal $r5.Code 1 "Deveria retornar código 1 ao recusar continuar sem TerraVoxel. Saída:`n$($r5.Output)"
     Assert-True (-not (Test-Path -LiteralPath $StubLog)) 'Stub não deveria ser executado sem TerraVoxel'
     [IO.File]::WriteAllText((Join-Path $ModsDir 'enabled.json'), '["TerraVoxel"]', $Utf8NoBom)
     $Passados++
