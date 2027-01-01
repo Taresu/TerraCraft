@@ -5,6 +5,7 @@ param(
     [string]$PastaSaves,
     [string]$Mundo,
     [ValidateSet('', 'steam', 'ip')][string]$Modo = '',
+    [ValidateSet('friends', 'private')][string]$Lobby = 'friends',
     [switch]$SemBackup,
     [switch]$Direto,
     [switch]$SemChecarMods
@@ -36,18 +37,23 @@ function Ler-Config($caminho) {
     return $mapa
 }
 
+function Limpar-ValorConfig($texto) {
+    if ($null -eq $texto) { return '' }
+    return ([string]$texto -replace '[\r\n]+', '').Trim()
+}
+
 function Nova-Senha {
-    # Sem caracteres ambíguos (0, O, 1, l, I) para ficar fácil de digitar.
+    # Sem caracteres ambíguos (0, O, 1, l, I) para ficar fácil de digitar (10 chars CSPRNG).
     $alfabeto = 'abcdefghjkmnpqrstuvwxyz23456789'
-    $chars = New-Object char[] 8
-    $bytes = New-Object byte[] 8
+    $chars = New-Object char[] 10
+    $bytes = New-Object byte[] 10
     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
     try {
         $rng.GetBytes($bytes)
     } finally {
         $rng.Dispose()
     }
-    for ($i = 0; $i -lt 8; $i++) {
+    for ($i = 0; $i -lt 10; $i++) {
         $chars[$i] = $alfabeto[$bytes[$i] % $alfabeto.Length]
     }
     return (-join $chars)
@@ -170,13 +176,17 @@ function Checar-AtualizacoesWorkshop($pastaTmlAlvo, $listaModsAtivos) {
     }
     if (-not $detalhes) { return }
 
+    $nomesConhecidos = @{
+        '3856027527' = '3D Terraria'
+        '3021379176' = 'Steam Achievement Fix'
+    }
     $desatualizados = @()
     $conferidos = @()
     foreach ($item in $detalhes) {
         if (-not $item -or $item.result -ne 1) { continue }
         $id = [string]$item.publishedfileid
-        if (-not $instalados.ContainsKey($id)) { continue }
-        $titulo = if ($item.title) { [string]$item.title } else { $id }
+        if (-not $instalados.ContainsKey($id) -or -not $nomesConhecidos.ContainsKey($id)) { continue }
+        $titulo = $nomesConhecidos[$id]
         $remoto = [long]$item.time_updated
         $local = [long]$instalados[$id]
         $conferidos += $titulo
@@ -289,9 +299,9 @@ if (Test-Path -LiteralPath $cfgLocal) {
 $arqSenha = Join-Path $PSScriptRoot 'senha.txt'
 $senha = ''
 if ($cfg.Contains('password') -and $cfg['password']) {
-    $senha = $cfg['password']
+    $senha = Limpar-ValorConfig $cfg['password']
 } elseif (Test-Path -LiteralPath $arqSenha) {
-    $lida = [IO.File]::ReadAllText($arqSenha, [Text.Encoding]::UTF8).Trim()
+    $lida = Limpar-ValorConfig ([IO.File]::ReadAllText($arqSenha, [Text.Encoding]::UTF8))
     if ($lida) { $senha = $lida }
 }
 if (-not $senha) {
@@ -305,9 +315,15 @@ $cfg['password'] = $senha
 $porta = 7777
 if ($cfg.Contains('port')) {
     $portaTmp = 0
-    if ([int]::TryParse($cfg['port'], [ref]$portaTmp) -and $portaTmp -gt 0) {
+    if ([int]::TryParse($cfg['port'], [ref]$portaTmp) -and $portaTmp -ge 1 -and $portaTmp -le 65535) {
         $porta = $portaTmp
+    } else {
+        Write-Warning "Porta inválida em configuração ('$($cfg['port'])'); usando padrão 7777."
+        $cfg['port'] = '7777'
     }
+}
+if ($cfg.Contains('secure') -and $cfg['secure'] -eq '0') {
+    Write-Warning 'Aviso de segurança: secure=0 desativa a proteção anti-cheat do servidor.'
 }
 $maxPlayers = if ($cfg.Contains('maxplayers') -and $cfg['maxplayers']) { $cfg['maxplayers'] } else { '8' }
 
@@ -410,20 +426,24 @@ if (-not $SemBackup) {
 # Gera serverconfig-3d.txt na pasta do tModLoader (nome sem espaços)
 $linhasFinal = @()
 foreach ($chave in $cfg.Keys) {
-    $linhasFinal += "$chave=$($cfg[$chave])"
+    $chaveLimpa = Limpar-ValorConfig $chave
+    if (-not $chaveLimpa -or $chaveLimpa.Contains('=')) { continue }
+    $valorLimpo = Limpar-ValorConfig $cfg[$chave]
+    $linhasFinal += "$chaveLimpa=$valorLimpo"
 }
-$linhasFinal += "world=$($arqMundo.FullName)"
+$linhasFinal += "world=$(Limpar-ValorConfig $arqMundo.FullName)"
 $conteudoFinal = ($linhasFinal -join "`r`n") + "`r`n"
 [IO.File]::WriteAllText((Join-Path $PastaTml 'serverconfig-3d.txt'), $conteudoFinal, $Utf8NoBom)
 
 # Convite pronto para colar
 if ($modoEscolhido -eq 'steam') {
-    $opcoes = @('-steam', '-lobby', 'friends')
+    $opcoes = @('-steam', '-lobby', $Lobby)
     $convite = "$nome (3D Terraria) ON! Entre pela Steam: clique direito no meu nome > Entrar no jogo | Senha: $senha"
 } else {
     $opcoes = @('-nosteam')
     $ipConvite = Obter-IpConvite
     $convite = "$nome (3D Terraria) ON! IP: $ipConvite | Porta: $porta | Senha: $senha"
+    Write-Warning "Modo IP expõe a porta TCP $porta. Compartilhe o IP apenas com amigos de confiança (ou prefira o modo Steam / Tailscale)."
 }
 
 Write-Host "`n$convite" -ForegroundColor Green

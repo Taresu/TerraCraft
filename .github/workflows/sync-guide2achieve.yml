@@ -17,30 +17,31 @@ concurrency:
   group: sync-guide2achieve
   cancel-in-progress: false
 
-permissions:
-  contents: write
-  issues: write
+permissions: {}
 
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     outputs:
       upstream_sha: ${{ steps.info.outputs.upstream_sha }}
       upstream_short: ${{ steps.info.outputs.upstream_short }}
       changed: ${{ steps.info.outputs.changed }}
       should_sync: ${{ steps.info.outputs.should_sync }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 1
+          persist-credentials: false
       - id: info
         env:
           FORCE_SYNC: ${{ github.event.inputs.force || 'false' }}
         run: |
           upstream_sha="$(git ls-remote https://github.com/Taresu/Guide2Achieve.git refs/heads/main | awk '{print $1}')"
-          if [[ -z "$upstream_sha" ]]; then
-            echo "Could not resolve refs/heads/main for Guide2Achieve." >&2
+          if [[ ! "$upstream_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Could not resolve a valid 40-char SHA for Guide2Achieve refs/heads/main." >&2
             exit 1
           fi
           upstream_short="${upstream_sha:0:7}"
@@ -67,20 +68,22 @@ jobs:
     if: needs.check.outputs.should_sync == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: write
     env:
       UPSTREAM_SHA: ${{ needs.check.outputs.upstream_sha }}
       UPSTREAM_SHORT: ${{ needs.check.outputs.upstream_short }}
       UPSTREAM_CHANGED: ${{ needs.check.outputs.changed }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.13'
-      - name: Install uv and X11 test dependencies
+      - name: Install pinned uv and X11 test dependencies
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install uv
+          python -m pip install uv==0.14.0
           sudo apt-get update
           sudo apt-get install -y xvfb xauth libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libpulse0
       - name: Clone upstream Guide2Achieve and apply tModLoader patch
@@ -122,6 +125,10 @@ jobs:
           if [[ "$UPSTREAM_CHANGED" == "true" ]]; then
             printf '%s\n' "$UPSTREAM_SHA" > .guide2achieve-base
             version="$(grep -m1 '^version = ' _upstream_g2a/pyproject.toml | sed -E 's/version = "([^"]+)"/\1/')"
+            if [[ ! "$version" =~ ^[0-9A-Za-z._-]+$ ]]; then
+              echo "Unexpected version format in pyproject.toml." >&2
+              exit 1
+            fi
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add tmodloader.patch .guide2achieve-base
@@ -153,17 +160,22 @@ jobs:
     if: needs.check.outputs.should_sync == 'true'
     runs-on: windows-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     env:
       UPSTREAM_SHA: ${{ needs.check.outputs.upstream_sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: main
-      - uses: actions/setup-python@v5
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.13'
-      - name: Install uv
-        run: python -m pip install uv
+      - name: Install pinned uv
+        run: python -m pip install uv==0.14.0
       - name: Clone upstream Guide2Achieve and apply tModLoader patch
         shell: pwsh
         run: |
@@ -171,6 +183,10 @@ jobs:
           git -C _upstream_g2a config user.name "github-actions[bot]"
           git -C _upstream_g2a config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C _upstream_g2a checkout -b tmodloader $env:UPSTREAM_SHA
+          $actualSha = (git -C _upstream_g2a rev-parse HEAD).Trim()
+          if ($actualSha -ne $env:UPSTREAM_SHA) {
+            throw "Upstream SHA mismatch: expected $env:UPSTREAM_SHA, got $actualSha"
+          }
           git -C _upstream_g2a am ../tmodloader.patch
           uv --directory _upstream_g2a sync --locked
       - name: Test offscreen on Windows
@@ -205,9 +221,19 @@ jobs:
             if (Test-Path $errorLog) { Get-Content $errorLog }
             throw "Portable smoke test failed: $($process.ExitCode)"
           }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        id: upload-portable
         with:
           name: Guide2Achieve-tModLoader-Windows-portable
           path: _upstream_g2a/dist/Guide2Achieve/
           if-no-files-found: error
           retention-days: 30
+      - name: Attest the executable
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: _upstream_g2a/dist/Guide2Achieve/Guide2Achieve.exe
+      - name: Attest the portable zip
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-name: Guide2Achieve-tModLoader-Windows-portable.zip
+          subject-digest: sha256:${{ steps.upload-portable.outputs.artifact-digest }}

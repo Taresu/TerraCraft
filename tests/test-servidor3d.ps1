@@ -124,7 +124,7 @@ exit /b 0
 
     Assert-True (Test-Path -LiteralPath $SenhaCopy) 'senha.txt não foi criado'
     $senha = [IO.File]::ReadAllText($SenhaCopy, [Text.Encoding]::UTF8).Trim()
-    Assert-Equal $senha.Length 8 'Senha deve ter 8 caracteres'
+    Assert-Equal $senha.Length 10 'Senha deve ter 10 caracteres'
     Assert-True ($senha -notmatch '[0O1lI]') "Senha contém caractere ambíguo: $senha"
 
     $cfgBaseMap = Parse-ServerConfig $CfgBaseCopy
@@ -279,7 +279,21 @@ exit /b 0
     $Passados++
     Write-Host '  [OK] Teste 7' -ForegroundColor Green
 
-    Write-Host "`nResultado: $Passados/7 testes passaram!" -ForegroundColor Green
+    # ---- Teste 8: -Lobby private e bloqueio de injeção de linha no serverconfig ----
+    Write-Host 'Teste 8: -Lobby private e bloqueio de injeção em senha.txt...' -ForegroundColor Cyan
+    Reset-StubLog $StubLog
+    [IO.File]::WriteAllText($SenhaCopy, "safePass99`r`nsecure=0`r`n", $Utf8NoBom)
+    $r8 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-Lobby', 'private', '-SemBackup', '-Direto', '-SemChecarMods') 's'
+    Assert-Equal $r8.Code 0 "Teste 8 saiu com código diferente de 0. Saída:`n$($r8.Output)"
+    $gen8 = Parse-ServerConfig $GeneratedCfg
+    Assert-Equal $gen8['secure'] '1' 'Injeção em senha.txt não deve sobrescrever secure=1'
+    Assert-Equal $gen8['password'] 'safePass99secure=0' 'Quebras de linha em senha.txt devem ser removidas'
+    $stubLines8 = [IO.File]::ReadAllLines($StubLog, [Text.Encoding]::UTF8)
+    Assert-Equal $stubLines8[1].Trim() '-steam -lobby private -config serverconfig-3d.txt' 'Argumentos -Lobby private incorretos'
+    $Passados++
+    Write-Host '  [OK] Teste 8' -ForegroundColor Green
+
+    Write-Host "`nResultado: $Passados/8 testes passaram!" -ForegroundColor Green
 } finally {
     if (Test-Path -LiteralPath $TempRoot) {
         Remove-Item -LiteralPath $TempRoot -Recurse -Force -ErrorAction SilentlyContinue

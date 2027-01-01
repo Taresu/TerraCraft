@@ -70,6 +70,7 @@ On first run, the script clones `Taresu/Guide2Achieve` (`main`), creates the `tm
 
 ## Security
 
-- No passwords, IPs, world backups, or personal paths are committed (`password=` emptiness is enforced in CI; `senha.txt`, `configuracao.local.txt`, `preferencias.json`, `serverconfig-3d.txt`, and `backups/` are gitignored).
-- In Steam mode (default), the server runs with `-lobby friends` (Steam friends only), a locally generated 8-character CSPRNG password, `upnp=0` (no router ports opened), and `secure=1`.
-- Actions workflows use minimal permissions (`test-servidor.yml` is `contents: read`; `sync-guide2achieve.yml` does not run on `pull_request`).
+- **Server protections:** Steam mode defaults to `-lobby friends` (or pass `-Lobby private` for invite-only), a locally generated **10-character CSPRNG password** (`senha.txt`), automatic `upnp=0` (no router ports opened), `secure=1` (warns if disabled), port range validation (`1..65535`), and newline stripping to prevent `serverconfig-3d.txt` directive injection.
+- **No secrets in Git:** `password=` emptiness is enforced in CI; `senha.txt`, `configuracao.local.txt`, `preferencias.json`, `serverconfig-3d.txt`, and `backups/` are gitignored.
+- **Supply-chain integrity:** every GitHub Action across `.github/workflows/*.yml` is pinned to an immutable 40-char commit SHA (enforced in CI), workflows use least-privilege per-job permissions and `persist-credentials: false` on read-only jobs, `uv` and `pyinstaller` are version-pinned with `--locked` installs, and `Guide2Achieve-tModLoader-Windows-portable` artifacts carry build provenance attestations (`gh attestation verify`).
+- **Prompt-injection & external-data boundaries:** `scripts/check_workshop_updates.py` allows only `https://` requests/redirects to `api.steampowered.com` and `steamcommunity.com`, enforces response byte limits, uses only locally allowlisted mod titles, strips ANSI/bidi/control characters and neutralizes Markdown code-fence breakouts, and wraps Workshop changelog notes in explicit untrusted-data markers inside Issues.

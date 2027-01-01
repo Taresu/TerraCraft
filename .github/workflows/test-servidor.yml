@@ -14,7 +14,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Test server launcher on Windows PowerShell 5.1
         shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-servidor3d.ps1
@@ -23,7 +25,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Test server launcher on PowerShell 7
         shell: pwsh
         run: pwsh -NoProfile -File tests/test-servidor3d.ps1
@@ -32,17 +36,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - name: Check bash script, workflows YAML, and empty password
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check bash, watcher tests, workflows, SHA pinning, and empty password
         run: |
           bash -n atualizar-guide2achieve.sh
           python3 -m py_compile scripts/check_workshop_updates.py
+          python3 -m unittest discover -s tests -v
           python3 - <<'PY'
           import json, pathlib, re, yaml
 
+          sha_pin = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
           for wf in sorted(pathlib.Path(".github/workflows").glob("*.yml")):
-              yaml.safe_load(wf.read_text(encoding="utf-8"))
+              data = yaml.safe_load(wf.read_text(encoding="utf-8"))
               print(f"YAML OK: {wf}")
+              for job_name, job in (data.get("jobs") or {}).items():
+                  for step in job.get("steps") or []:
+                      uses = step.get("uses")
+                      if uses:
+                          assert sha_pin.match(uses), f"Unpinned Action in {wf} ({job_name}): {uses}"
+          print("All GitHub Actions SHA-pinned OK")
 
           state = json.loads(pathlib.Path(".3d-terraria-state.json").read_text(encoding="utf-8"))
           assert "3856027527" in state and "3021379176" in state, "Missing expected Workshop mod IDs in .3d-terraria-state.json"
