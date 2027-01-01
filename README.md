@@ -17,6 +17,7 @@ Pacote pessoal para hospedar um servidor de **tModLoader + 3D Terraria** no Wind
 
 1. Abra `servidor-terraria-3d/iniciar-3d.bat`.
    - Ele lembra o último mundo e modo (`preferencias.json`, ignorado pelo Git): basta apertar **Enter** para iniciar.
+   - **Sem Hamachi, Tailscale ou abrir porta no roteador:** no modo **Steam** (padrão), basta você manter o **Windows ligado, a Steam aberta e a janela do servidor rodando** — seus amigos entram direto pela lista de amigos da Steam. Você não precisa deixar o jogo aberto para eles jogarem (e, para entrar junto no mesmo PC, use `127.0.0.1`, porta `7777`).
    - Faz pré-checagem de mods ativos, porta TCP em uso e Steam aberta (no modo Steam).
    - Faz backup automático do mundo (`.wld`, `.twld` e `.terravoxel`) em `backups/`.
    - Copia o convite pronto com senha para a área de transferência (`Ctrl+V` no Discord/WhatsApp).

@@ -18,8 +18,10 @@ Guia rápido para amigos (somente PC / Steam — celular e consoles não entram;
 
 ## Como entrar
 
-- **Pela Steam (mais fácil):** abra a lista de amigos, clique com o botão direito no nome do host → **Entrar no jogo** e digite a senha enviada.
-- **Por IP (se o host mandar IP/porta):** abra o tModLoader → **Multiplayer** → **Join via IP** → informe o IP, a porta e a senha.
+**Não precisa de Hamachi, Tailscale, VPN nem configurar roteador** — basta estar na lista de amigos do host na Steam.
+
+- **Pela Steam (mais fácil):** abra a lista de amigos, clique com o botão direito no nome do host → **Entrar no jogo** (ou no tModLoader em **Multiplayer** → **Join via Steam**) e digite a senha enviada.
+- **Por IP (só se o host mandar IP/porta):** abra o tModLoader → **Multiplayer** → **Join via IP** → informe o IP, a porta e a senha.
 
 ## Se der erro de versão do mod
 
