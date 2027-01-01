@@ -1,4 +1,4 @@
-﻿SERVIDOR TMODLOADER COM 3D TERRARIA (WINDOWS)
+﻿TERRACRAFT (TERRARIA 3D) — SERVIDOR NO WINDOWS
 
 Este pacote liga o servidor do tModLoader que a Steam já instalou no seu PC,
 com os mesmos mods e mundos do seu jogo. Não precisa copiar nada.
@@ -24,7 +24,9 @@ LIGAR (1 ENTER)
    - Modo IP: ativa UPnP automaticamente (mesma rede, Tailscale ou porta TCP 7777).
    - O padrão usa npcstream=0 (mais suave para inimigos/chefes com poucos amigos);
      se a internet for limitada, defina npcstream=30 ou 60 em configuracao.local.txt.
-   - Ao ligar, ele verifica mods ativos, porta TCP em uso e Steam aberta (no modo Steam).
+   - Ao ligar, ele verifica mods ativos, atualizações na Oficina Steam (3D
+     Terraria e, se instalado/ativo, Steam Achievement Fix), porta TCP em uso
+     e Steam aberta (no modo Steam). Use -SemChecarMods para pular a checagem.
    - O convite pronto (com senha) é copiado para a área de transferência (Ctrl+V).
 2. Para desligar salvando o mundo, digite: exit. Fechar no X pode perder progresso.
 

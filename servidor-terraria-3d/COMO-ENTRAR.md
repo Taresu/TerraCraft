@@ -2,17 +2,23 @@
   <img src="../assets/terracraft-logo.png" alt="TerraCraft" width="360">
 </p>
 
-# Como entrar no servidor TerraCraft (3D Terraria)
+# Como entrar no TerraCraft (Terraria 3D)
 
 Guia rápido para amigos (somente PC / Steam — celular e consoles não entram; no Switch, a alternativa é jogar via Moonlight).
 
+> **Dica:** o GitHub bloqueia links `steam://` em arquivos `.md`. Para ter botões **Abrir na Steam** com 1 clique, abra `servidor-terraria-3d/COMO-ENTRAR.html` no seu navegador no Windows — ou copie os comandos `steam://` abaixo em `Win + R`.
+
 ## Preparo (só uma vez)
 
-1. Na Steam, instale o **tModLoader** (é gratuito para quem tem o Terraria).
+1. Na Steam, instale o **tModLoader** (é gratuito para quem tem o Terraria):
+   - Web: https://store.steampowered.com/app/1281930/tModLoader/
+   - Steam nativo (`Win + R`): `steam://store/1281930`
 2. Inscreva-se no mod **3D Terraria**:
-   - https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527
+   - Web: https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527
+   - Steam nativo (`Win + R`): `steam://url/CommunityFilePage/3856027527`
 3. *(Opcional)* Se o host avisar que ativou conquistas na Steam, inscreva-se também no **Steam Achievement Fix** (comando atual: `/saf push`):
-   - https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176
+   - Web: https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176
+   - Steam nativo (`Win + R`): `steam://url/CommunityFilePage/3021379176`
 
 > Ao entrar no servidor pela Steam, o tModLoader sincroniza os mods ativados automaticamente.
 
@@ -28,5 +34,5 @@ Guia rápido para amigos (somente PC / Steam — celular e consoles não entram;
 O 3D Terraria recebe atualizações com frequência. Se aparecer erro de versão:
 
 1. Feche o tModLoader.
-2. Deixe a Steam atualizar o mod pela Oficina.
+2. Deixe a Steam atualizar o mod pela Oficina (`Win + R`: `steam://open/downloads`).
 3. Abra o jogo e entre novamente (o host também precisa religar o servidor se atualizou do lado dele).

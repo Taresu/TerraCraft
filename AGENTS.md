@@ -31,6 +31,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-servidor3d.ps1  #
   - Mundos do Terraria vanilla `1.4.6.2` não abrem no tModLoader.
   - Todos precisam da mesma versão do mod (atualiza com frequência).
   - Somente PC (celular/consoles não entram; no Switch, a alternativa é Moonlight).
+  - `servidor3d.ps1` verifica atualizações na Oficina Steam (`appworkshop_1281930.acf` vs API pública `GetPublishedFileDetails`) para `3856027527` e `3021379176` (se instalado/ativo), com fallback offline e flag `-SemChecarMods`.
   - No modo Steam (`-steam -lobby friends`), amigos **não** precisam de Hamachi, Tailscale, VPN nem abrir porta no roteador — basta Windows ligado, Steam aberta e `iniciar-3d.bat` rodando.
 - **Guide2Achieve + tModLoader (`tmodloader.patch`):**
   - Lê `achievements.dat` (BSON criptografado com AES-CBC) diretamente, sem precisar do Steam Achievement Fix.

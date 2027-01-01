@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Como entrar no servidor TerraCraft (3D Terraria)</title>
+  <title>TerraCraft (Terraria 3D) — Como entrar</title>
   <style>
     :root {
       --bg: #0f1715;
@@ -13,9 +13,12 @@
       --muted: #b2c7c0;
       --accent: #4ade80;
       --accent-soft: rgba(74, 222, 128, 0.14);
+      --accent-dark: #062815;
       --warn: #fbbf24;
       --warn-soft: rgba(251, 191, 36, 0.12);
       --link: #7dd3fc;
+      --btn-sec-bg: rgba(255, 255, 255, 0.06);
+      --btn-sec-border: rgba(255, 255, 255, 0.16);
     }
 
     * { box-sizing: border-box; }
@@ -91,7 +94,7 @@
     }
 
     li + li {
-      margin-top: 8px;
+      margin-top: 12px;
     }
 
     a {
@@ -102,6 +105,39 @@
 
     a:hover, a:focus-visible {
       text-decoration: underline;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: opacity 0.15s ease;
+    }
+
+    .btn:hover, .btn:focus-visible {
+      opacity: 0.9;
+      text-decoration: none;
+    }
+
+    .btn-steam {
+      background: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .btn-web {
+      background: var(--btn-sec-bg);
+      border: 1px solid var(--btn-sec-border);
+      color: var(--text);
     }
 
     code {
@@ -145,7 +181,7 @@
   <main>
     <header class="hero">
       <img src="../assets/terracraft-logo.png" alt="TerraCraft">
-      <h1>Como entrar no servidor TerraCraft (3D Terraria)</h1>
+      <h1>TerraCraft (Terraria 3D)</h1>
       <p class="subtitle">Guia rápido para amigos — somente PC / Steam (no Switch, a alternativa é jogar via Moonlight).</p>
       <p class="badge">Sem Hamachi, Tailscale, VPN nem abrir porta no roteador — basta estar na lista de amigos do host na Steam.</p>
     </header>
@@ -153,14 +189,26 @@
     <section>
       <h2>1. Preparo (só uma vez)</h2>
       <ol>
-        <li>Na Steam, instale o <strong>tModLoader</strong> (é gratuito para quem tem o Terraria).</li>
         <li>
-          Inscreva-se no mod <strong>3D Terraria</strong>:<br>
-          <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527" target="_blank" rel="noopener noreferrer">https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527</a>
+          Na Steam, instale o <strong>tModLoader</strong> (é gratuito para quem tem o Terraria):
+          <div class="actions">
+            <a class="btn btn-steam" href="steam://store/1281930">Abrir na Steam</a>
+            <a class="btn btn-web" href="https://store.steampowered.com/app/1281930/tModLoader/" target="_blank" rel="noopener noreferrer">Abrir no navegador</a>
+          </div>
         </li>
         <li>
-          <em>(Opcional)</em> Se o host avisar que ativou conquistas na Steam, inscreva-se também no <strong>Steam Achievement Fix</strong> (comando atual no chat: <code>/saf push</code>):<br>
-          <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176" target="_blank" rel="noopener noreferrer">https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176</a>
+          Inscreva-se no mod <strong>3D Terraria</strong>:
+          <div class="actions">
+            <a class="btn btn-steam" href="steam://url/CommunityFilePage/3856027527">Abrir na Steam</a>
+            <a class="btn btn-web" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527" target="_blank" rel="noopener noreferrer">Abrir no navegador</a>
+          </div>
+        </li>
+        <li>
+          <em>(Opcional)</em> Se o host avisar que ativou conquistas na Steam, inscreva-se também no <strong>Steam Achievement Fix</strong> (comando atual no chat: <code>/saf push</code>):
+          <div class="actions">
+            <a class="btn btn-steam" href="steam://url/CommunityFilePage/3021379176">Abrir na Steam</a>
+            <a class="btn btn-web" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176" target="_blank" rel="noopener noreferrer">Abrir no navegador</a>
+          </div>
         </li>
       </ol>
       <div class="note">
@@ -184,7 +232,12 @@
       <h2>3. Se der erro de versão do mod</h2>
       <ol>
         <li>Feche o tModLoader.</li>
-        <li>Deixe a Steam atualizar o <strong>3D Terraria</strong> pela Oficina.</li>
+        <li>
+          Deixe a Steam atualizar o <strong>3D Terraria</strong> pela Oficina:
+          <div class="actions">
+            <a class="btn btn-steam" href="steam://open/downloads">Abrir Downloads na Steam</a>
+          </div>
+        </li>
         <li>Abra o jogo e entre novamente (o host também precisa religar o servidor se atualizou do lado dele).</li>
       </ol>
       <div class="note warn">
@@ -193,7 +246,7 @@
     </section>
 
     <footer>
-      TerraCraft · Abra este arquivo offline em qualquer navegador ou veja a versão online no GitHub (<code>COMO-ENTRAR.md</code>).
+      TerraCraft (Terraria 3D) · Abra este arquivo offline em qualquer navegador ou veja a versão online no GitHub (<code>COMO-ENTRAR.md</code>).
     </footer>
   </main>
 </body>

@@ -64,15 +64,18 @@ $TempRoot = Join-Path ([IO.Path]::GetTempPath()) ("TerraCraft Test " + [guid]::N
 $Passados = 0
 
 try {
-    # Diretórios temporários com espaços (como C:\Program Files (x86)\... e Documents\My Games\...)
+    # Diretórios temporários com espaços (como C:\Program Files (x86)\Steam\steamapps\common\tModLoader e Documents\My Games\...)
     $PkgDir = Join-Path $TempRoot 'servidor-terraria-3d'
-    $TmlDir = Join-Path $TempRoot 'Program Files (x86)\tModLoader'
+    $SteamAppsDir = Join-Path $TempRoot 'Program Files (x86)\Steam\steamapps'
+    $TmlDir = Join-Path $SteamAppsDir 'common\tModLoader'
+    $WorkshopDir = Join-Path $SteamAppsDir 'workshop'
+    $AcfPath = Join-Path $WorkshopDir 'appworkshop_1281930.acf'
     $SavesDir = Join-Path $TempRoot 'My Games\Terraria\tModLoader'
     $WorldsDir = Join-Path $SavesDir 'Worlds'
     $ModsDir = Join-Path $SavesDir 'Mods'
     $StubLog = Join-Path $TempRoot 'stub-launch.txt'
 
-    New-Item -ItemType Directory -Force -Path $PkgDir, $TmlDir, $WorldsDir, $ModsDir | Out-Null
+    New-Item -ItemType Directory -Force -Path $PkgDir, $TmlDir, $WorkshopDir, $WorldsDir, $ModsDir | Out-Null
     Copy-Item -Path (Join-Path $ServidorSrc '*') -Destination $PkgDir -Recurse -Force
 
     # Garante estado inicial limpo na cópia temporária
@@ -116,7 +119,7 @@ exit /b 0
     # ---- Teste 1: modo Steam, prioridade 3D, senha, backup, upnp=0, npcstream=0, Push-Location ----
     Write-Host 'Teste 1: modo Steam, prioridade 3D, backup e serverconfig-3d.txt...' -ForegroundColor Cyan
     Reset-StubLog $StubLog
-    $r1 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-Direto') 's'
+    $r1 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-Direto', '-SemChecarMods') 's'
     Assert-Equal $r1.Code 0 "Teste 1 saiu com código diferente de 0. Saída:`n$($r1.Output)"
 
     Assert-True (Test-Path -LiteralPath $SenhaCopy) 'senha.txt não foi criado'
@@ -168,7 +171,7 @@ exit /b 0
     Write-Host 'Teste 2: modo IP, configuracao.local.txt com UTF-8 BOM, -SemBackup e upnp=1...' -ForegroundColor Cyan
     Reset-StubLog $StubLog
     [IO.File]::WriteAllText((Join-Path $PkgDir 'configuracao.local.txt'), "maxplayers=4`r`nnpcstream=30`r`n", $Utf8Bom)
-    $r2 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto') $null
+    $r2 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto', '-SemChecarMods') $null
     Assert-Equal $r2.Code 0 "Teste 2 saiu com código diferente de 0. Saída:`n$($r2.Output)"
 
     $gen2 = Parse-ServerConfig $GeneratedCfg
@@ -185,7 +188,7 @@ exit /b 0
     # ---- Teste 3: fluxo interativo de 1 Enter usando preferencias.json ----
     Write-Host 'Teste 3: inicialização interativa com 1 Enter...' -ForegroundColor Cyan
     Reset-StubLog $StubLog
-    $r3 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemBackup') ''
+    $r3 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemBackup', '-SemChecarMods') ''
     Assert-Equal $r3.Code 0 "Teste 3 (1 Enter) saiu com código diferente de 0. Saída:`n$($r3.Output)"
     Assert-True (Test-Path -LiteralPath $StubLog) 'Stub não foi chamado no fluxo 1 Enter'
     $stubLines3 = [IO.File]::ReadAllLines($StubLog, [Text.Encoding]::UTF8)
@@ -200,7 +203,7 @@ exit /b 0
         $stamp = ('20250101-0000{0:D2}' -f $i)
         [IO.File]::WriteAllText((Join-Path $BackupsDir "TerraCraft-$stamp.zip"), "old-$i", $Utf8NoBom)
     }
-    $r4 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-Direto') $null
+    $r4 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-Direto', '-SemChecarMods') $null
     Assert-Equal $r4.Code 0 "Teste 4 saiu com código diferente de 0. Saída:`n$($r4.Output)"
     $zipsAfter = @(Get-ChildItem -LiteralPath $BackupsDir -Filter 'TerraCraft-*.zip' | Sort-Object Name)
     Assert-Equal $zipsAfter.Count 20 'Rotação deve manter exatamente 20 backups'
@@ -213,7 +216,7 @@ exit /b 0
     Write-Host 'Teste 5: bloqueio quando TerraVoxel está desativado...' -ForegroundColor Cyan
     Reset-StubLog $StubLog
     [IO.File]::WriteAllText((Join-Path $ModsDir 'enabled.json'), '[]', $Utf8NoBom)
-    $r5 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto') 'n'
+    $r5 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto', '-SemChecarMods') 'n'
     Assert-Equal $r5.Code 1 "Deveria retornar código 1 ao recusar continuar sem TerraVoxel. Saída:`n$($r5.Output)"
     Assert-True (-not (Test-Path -LiteralPath $StubLog)) 'Stub não deveria ser executado sem TerraVoxel'
     [IO.File]::WriteAllText((Join-Path $ModsDir 'enabled.json'), '["TerraVoxel"]', $Utf8NoBom)
@@ -223,7 +226,7 @@ exit /b 0
     # ---- Teste 6: execução real via iniciar-3d.bat ----
     Write-Host 'Teste 6: execução real via iniciar-3d.bat...' -ForegroundColor Cyan
     Reset-StubLog $StubLog
-    $batCmd = "echo.| iniciar-3d.bat -PastaTml `"$TmlDir`" -PastaSaves `"$SavesDir`" -Modo ip -SemBackup -Direto"
+    $batCmd = "echo.| iniciar-3d.bat -PastaTml `"$TmlDir`" -PastaSaves `"$SavesDir`" -Modo ip -SemBackup -Direto -SemChecarMods"
     Push-Location -LiteralPath $PkgDir
     try {
         & cmd.exe /c $batCmd | Out-Null
@@ -237,7 +240,46 @@ exit /b 0
     $Passados++
     Write-Host '  [OK] Teste 6' -ForegroundColor Green
 
-    Write-Host "`nResultado: $Passados/6 testes passaram!" -ForegroundColor Green
+    # ---- Teste 7: checagem automática de atualização na Oficina Steam ----
+    Write-Host 'Teste 7: checagem de atualização na Oficina Steam (appworkshop_1281930.acf)...' -ForegroundColor Cyan
+    Reset-StubLog $StubLog
+    $acfDesatualizado = @"
+"AppWorkshop"
+{
+	"WorkshopItemsInstalled"
+	{
+		"3856027527"
+		{
+			"size"		"6623756"
+			"timeupdated"		"1000"
+		}
+	}
+	"WorkshopItemDetails"
+	{
+		"3856027527"
+		{
+			"timeupdated"		"2999999999"
+		}
+	}
+}
+"@
+    [IO.File]::WriteAllText($AcfPath, $acfDesatualizado, $Utf8NoBom)
+    $r7a = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto') 'n'
+    Assert-Equal $r7a.Code 1 "Teste 7a deveria sair com código 1 ao recusar mod desatualizado. Saída:`n$($r7a.Output)"
+    Assert-True ($r7a.Output -match 'Atualiza') "Teste 7a deveria avisar sobre atualização disponível. Saída:`n$($r7a.Output)"
+    Assert-True ($r7a.Output -match '3D Terraria') "Teste 7a deveria citar 3D Terraria. Saída:`n$($r7a.Output)"
+    Assert-True (-not (Test-Path -LiteralPath $StubLog)) 'Stub não deveria rodar com mod desatualizado recusado'
+
+    $acfAtualizado = $acfDesatualizado.Replace('"1000"', '"2999999999"')
+    [IO.File]::WriteAllText($AcfPath, $acfAtualizado, $Utf8NoBom)
+    $r7b = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto') $null
+    Assert-Equal $r7b.Code 0 "Teste 7b deveria sair com código 0 com mod atualizado. Saída:`n$($r7b.Output)"
+    Assert-True ($r7b.Output -match 'Mods da Oficina atualizados') "Teste 7b deveria confirmar mod atualizado. Saída:`n$($r7b.Output)"
+    Assert-True (Test-Path -LiteralPath $StubLog) 'Stub deveria rodar com mod atualizado'
+    $Passados++
+    Write-Host '  [OK] Teste 7' -ForegroundColor Green
+
+    Write-Host "`nResultado: $Passados/7 testes passaram!" -ForegroundColor Green
 } finally {
     if (Test-Path -LiteralPath $TempRoot) {
         Remove-Item -LiteralPath $TempRoot -Recurse -Force -ErrorAction SilentlyContinue

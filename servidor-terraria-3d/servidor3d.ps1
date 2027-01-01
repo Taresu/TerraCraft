@@ -6,7 +6,8 @@ param(
     [string]$Mundo,
     [ValidateSet('', 'steam', 'ip')][string]$Modo = '',
     [switch]$SemBackup,
-    [switch]$Direto
+    [switch]$Direto,
+    [switch]$SemChecarMods
 )
 
 $ErrorActionPreference = 'Stop'
@@ -96,6 +97,111 @@ function Eh-Mundo3D($pasta, $item) {
     return (Test-Path -LiteralPath (Join-Path $pasta ($item.BaseName + '.terravoxel')))
 }
 
+function Ler-WorkshopInstalados($caminhoAcf) {
+    $instalados = @{}
+    if (-not (Test-Path -LiteralPath $caminhoAcf)) { return $instalados }
+    $linhas = [IO.File]::ReadAllLines($caminhoAcf, [Text.Encoding]::UTF8)
+    $noBloco = $false
+    $profundidade = 0
+    $idAtual = ''
+    foreach ($linha in $linhas) {
+        $t = $linha.Trim()
+        if (-not $noBloco) {
+            if ($t -eq '"WorkshopItemsInstalled"') {
+                $noBloco = $true
+            }
+            continue
+        }
+        if ($t -eq '{') {
+            $profundidade++
+            continue
+        }
+        if ($t -eq '}') {
+            $profundidade--
+            if ($profundidade -eq 1) {
+                $idAtual = ''
+            } elseif ($profundidade -le 0) {
+                break
+            }
+            continue
+        }
+        if ($profundidade -eq 1 -and $t -match '^"(\d+)"$') {
+            $idAtual = $Matches[1]
+        } elseif ($profundidade -eq 2 -and $idAtual -and $t -match '^"timeupdated"\s+"(\d+)"$') {
+            $instalados[$idAtual] = [long]$Matches[1]
+        }
+    }
+    return $instalados
+}
+
+function Formatar-Epoch($ts) {
+    return ([datetime]'1970-01-01Z').AddSeconds([double]$ts).ToLocalTime().ToString('dd/MM/yyyy HH:mm')
+}
+
+function Checar-AtualizacoesWorkshop($pastaTmlAlvo, $listaModsAtivos) {
+    $pastaCommon = Split-Path -Parent $pastaTmlAlvo
+    if (-not $pastaCommon) { return }
+    $pastaSteamapps = Split-Path -Parent $pastaCommon
+    if (-not $pastaSteamapps) { return }
+    $caminhoAcf = Join-Path $pastaSteamapps 'workshop\appworkshop_1281930.acf'
+    if (-not (Test-Path -LiteralPath $caminhoAcf)) { return }
+
+    $instalados = Ler-WorkshopInstalados $caminhoAcf
+    $idsChecar = @('3856027527') # 3D Terraria
+    if (($listaModsAtivos -contains 'SteamAchievementFix') -or $instalados.ContainsKey('3021379176')) {
+        $idsChecar += '3021379176' # Steam Achievement Fix
+    }
+
+    $body = @{ itemcount = $idsChecar.Count }
+    for ($i = 0; $i -lt $idsChecar.Count; $i++) {
+        $body["publishedfileids[$i]"] = $idsChecar[$i]
+    }
+
+    $detalhes = $null
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $resp = Invoke-RestMethod -Method Post -Uri 'https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/' -Body $body -TimeoutSec 5 -ErrorAction Stop
+        if ($resp -and $resp.response -and $resp.response.publishedfiledetails) {
+            $detalhes = @($resp.response.publishedfiledetails)
+        }
+    } catch {
+        Write-Host 'Aviso: não foi possível verificar atualizações na Oficina Steam agora (continuando).' -ForegroundColor Gray
+        return
+    }
+    if (-not $detalhes) { return }
+
+    $desatualizados = @()
+    $conferidos = @()
+    foreach ($item in $detalhes) {
+        if (-not $item -or $item.result -ne 1) { continue }
+        $id = [string]$item.publishedfileid
+        if (-not $instalados.ContainsKey($id)) { continue }
+        $titulo = if ($item.title) { [string]$item.title } else { $id }
+        $remoto = [long]$item.time_updated
+        $local = [long]$instalados[$id]
+        $conferidos += $titulo
+        if ($local -lt $remoto) {
+            $desatualizados += ("  - {0} (instalado: {1} | Oficina: {2})" -f $titulo, (Formatar-Epoch $local), (Formatar-Epoch $remoto))
+        }
+    }
+
+    if ($desatualizados.Count -gt 0) {
+        Write-Warning "Atualização disponível na Oficina Steam (todos no multiplayer precisam da mesma versão):"
+        foreach ($linhaAviso in $desatualizados) {
+            Write-Host $linhaAviso -ForegroundColor Yellow
+        }
+        $escolha = Read-Host 'a = abrir Downloads da Steam e sair | s = iniciar mesmo assim | n = sair'
+        $escolha = if ($escolha) { $escolha.Trim().ToLowerInvariant() } else { 'n' }
+        if ($escolha -eq 'a') {
+            try { Start-Process 'steam://open/downloads' } catch {}
+            exit 0
+        }
+        if ($escolha -ne 's') { exit 1 }
+    } elseif ($conferidos.Count -gt 0) {
+        Write-Host ("[OK] Mods da Oficina atualizados: {0}" -f ($conferidos -join ', ')) -ForegroundColor Green
+    }
+}
+
 function Selecionar-Mundo($listaMundos, $pasta, $nomePreferido) {
     $padraoIdx = 1
     Write-Host "`nMundos:"
@@ -159,6 +265,9 @@ if ($modsAtivos -notcontains 'TerraVoxel') {
 }
 if ($modsAtivos -contains 'SteamAchievementFix') {
     Write-Host 'Steam Achievement Fix detectado: todos os jogadores também devem ativá-lo.' -ForegroundColor Gray
+}
+if (-not $SemChecarMods) {
+    Checar-AtualizacoesWorkshop $PastaTml $modsAtivos
 }
 
 # Mescla configuracao.txt (Git) + configuracao.local.txt (local, opcional)
