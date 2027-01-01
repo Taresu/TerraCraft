@@ -225,14 +225,14 @@ if (-not $todosMundos) { Parar 'Nenhum mundo encontrado. No tModLoader, crie um 
 $mundos = @($todosMundos | Sort-Object @{ Expression = { if (Eh-Mundo3D $pastaMundos $_) { 0 } else { 1 } } }, @{ Expression = { $_.LastWriteTime }; Descending = $true })
 
 # Resolve mundo e modo padrão
-$mundo = $null
+$arqMundo = $null
 if ($Mundo) {
-    $mundo = $mundos | Where-Object { $_.BaseName -eq $Mundo } | Select-Object -First 1
-    if (-not $mundo) { Parar "Mundo '$Mundo' não encontrado em $pastaMundos." }
+    $arqMundo = $mundos | Where-Object { $_.BaseName -eq $Mundo } | Select-Object -First 1
+    if (-not $arqMundo) { Parar "Mundo '$Mundo' não encontrado em $pastaMundos." }
 } elseif ($prefMundo) {
-    $mundo = $mundos | Where-Object { $_.BaseName -eq $prefMundo } | Select-Object -First 1
+    $arqMundo = $mundos | Where-Object { $_.BaseName -eq $prefMundo } | Select-Object -First 1
 }
-if (-not $mundo) { $mundo = $mundos[0] }
+if (-not $arqMundo) { $arqMundo = $mundos[0] }
 
 $modoEscolhido = if ($Modo) { $Modo } else { $prefModo }
 
@@ -240,14 +240,14 @@ $modoEscolhido = if ($Modo) { $Modo } else { $prefModo }
 if (-not $Direto -and -not $Mundo -and -not $Modo) {
     if ($temPrefs -or $mundos.Count -eq 1) {
         while ($true) {
-            $tipoAtual = if (Eh-Mundo3D $pastaMundos $mundo) { '3D' } else { 'sem dados 3D' }
+            $tipoAtual = if (Eh-Mundo3D $pastaMundos $arqMundo) { '3D' } else { 'sem dados 3D' }
             $rotuloModo = if ($modoEscolhido -eq 'steam') { 'Steam' } else { 'IP' }
-            Write-Host ("`nMundo: {0} ({1}) | Modo: {2} | Porta: {3} | Jogadores: {4}" -f $mundo.BaseName, $tipoAtual, $rotuloModo, $porta, $maxPlayers) -ForegroundColor Cyan
+            Write-Host ("`nMundo: {0} ({1}) | Modo: {2} | Porta: {3} | Jogadores: {4}" -f $arqMundo.BaseName, $tipoAtual, $rotuloModo, $porta, $maxPlayers) -ForegroundColor Cyan
             $acao = Read-Host 'Pressione Enter para iniciar (m = trocar mundo, c = trocar modo)'
             if (-not $acao -or $acao.Trim() -eq '') { break }
             $cmd = $acao.Trim().ToLowerInvariant()
             if ($cmd -eq 'm') {
-                $mundo = Selecionar-Mundo $mundos $pastaMundos $mundo.BaseName
+                $arqMundo = Selecionar-Mundo $mundos $pastaMundos $arqMundo.BaseName
             } elseif ($cmd -eq 'c') {
                 $modoEscolhido = Selecionar-Modo $modoEscolhido
             } else {
@@ -255,13 +255,13 @@ if (-not $Direto -and -not $Mundo -and -not $Modo) {
             }
         }
     } else {
-        $mundo = Selecionar-Mundo $mundos $pastaMundos $prefMundo
+        $arqMundo = Selecionar-Mundo $mundos $pastaMundos $prefMundo
         $modoEscolhido = Selecionar-Modo $prefModo
     }
 }
 
-$nome = $mundo.BaseName
-if (-not (Eh-Mundo3D $pastaMundos $mundo)) {
+$nome = $arqMundo.BaseName
+if (-not (Eh-Mundo3D $pastaMundos $arqMundo)) {
     Write-Warning "O mundo '$nome' não tem a pasta $nome.terravoxel e deve abrir em 2D. Mundos 3D são criados no jogo, com o tamanho 3D World."
     if ((Read-Host 'Continuar mesmo assim? (s/n)') -ne 's') { exit 1 }
 }
@@ -300,7 +300,7 @@ $linhasFinal = @()
 foreach ($chave in $cfg.Keys) {
     $linhasFinal += "$chave=$($cfg[$chave])"
 }
-$linhasFinal += "world=$($mundo.FullName)"
+$linhasFinal += "world=$($arqMundo.FullName)"
 $conteudoFinal = ($linhasFinal -join "`r`n") + "`r`n"
 [IO.File]::WriteAllText((Join-Path $PastaTml 'serverconfig-3d.txt'), $conteudoFinal, $Utf8NoBom)
 
