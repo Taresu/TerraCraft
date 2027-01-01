@@ -58,7 +58,7 @@ LIMITES
   Friendly NPCs Don't Die.
 - Celular, Switch e consoles não entram: o tModLoader só existe para computador
   (no Switch, a alternativa é jogar via Moonlight).
-- O XablauCraft da versão 1.4.6.2 não abre no tModLoader (testado).
+- Mundos do Terraria vanilla 1.4.6.2 não abrem no tModLoader (testado).
 
 CONQUISTAS (GUIDE2ACHIEVE / STEAM ACHIEVEMENT FIX)
 - Guide2Achieve (com tmodloader.patch): lê direto o achievements.dat do
