@@ -22,7 +22,7 @@ function Parar($msg) {
 function Ler-Config($caminho) {
     $mapa = [ordered]@{}
     if (-not (Test-Path -LiteralPath $caminho)) { return $mapa }
-    $linhas = [IO.File]::ReadAllLines($caminho, $Utf8NoBom)
+    $linhas = [IO.File]::ReadAllLines($caminho, [Text.Encoding]::UTF8)
     foreach ($linha in $linhas) {
         $limpa = $linha.Trim()
         if (-not $limpa -or $limpa.StartsWith('#')) { continue }
@@ -179,7 +179,7 @@ $senha = ''
 if ($cfg.Contains('password') -and $cfg['password']) {
     $senha = $cfg['password']
 } elseif (Test-Path -LiteralPath $arqSenha) {
-    $lida = [IO.File]::ReadAllText($arqSenha, $Utf8NoBom).Trim()
+    $lida = [IO.File]::ReadAllText($arqSenha, [Text.Encoding]::UTF8).Trim()
     if ($lida) { $senha = $lida }
 }
 if (-not $senha) {

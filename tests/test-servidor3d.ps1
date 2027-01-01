@@ -1,0 +1,236 @@
+﻿# Testes automatizados do launcher servidor-terraria-3d/ (compativel com Windows PowerShell 5.1 e PowerShell 7+).
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+$RepoRoot = Split-Path -Parent $PSScriptRoot
+$ServidorSrc = Join-Path $RepoRoot 'servidor-terraria-3d'
+$ScriptLauncher = Join-Path $ServidorSrc 'servidor3d.ps1'
+$ScriptSync = Join-Path $RepoRoot 'atualizar-guide2achieve.ps1'
+$PsExe = (Get-Process -Id $PID).Path
+$Utf8Bom = New-Object Text.UTF8Encoding $true
+$Utf8NoBom = New-Object Text.UTF8Encoding $false
+
+function Assert-True($cond, $msg) {
+    if (-not $cond) { throw "FALHA: $msg" }
+}
+
+function Assert-Equal($actual, $expected, $msg) {
+    if ($actual -ne $expected) {
+        throw "FALHA: $msg (esperado='$expected', obtido='$actual')"
+    }
+}
+
+function Has-Utf8Bom($path) {
+    $bytes = [IO.File]::ReadAllBytes($path)
+    return ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+}
+
+function Parse-ServerConfig($path) {
+    $map = @{}
+    foreach ($line in [IO.File]::ReadAllLines($path, [Text.Encoding]::UTF8)) {
+        $t = $line.Trim()
+        if (-not $t -or $t.StartsWith('#')) { continue }
+        $idx = $t.IndexOf('=')
+        if ($idx -lt 1) { continue }
+        $map[$t.Substring(0, $idx).Trim()] = $t.Substring($idx + 1).Trim()
+    }
+    return $map
+}
+
+function Reset-StubLog($stubLog) {
+    if (Test-Path -LiteralPath $stubLog) { Remove-Item -LiteralPath $stubLog -Force }
+}
+
+# 0. Checagem de sintaxe (AST parser) dos scripts PowerShell
+Write-Host 'Verificando sintaxe dos scripts PowerShell...' -ForegroundColor Cyan
+foreach ($scriptPath in @($ScriptLauncher, $ScriptSync)) {
+    $tokens = $null
+    $errors = $null
+    [void][System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$tokens, [ref]$errors)
+    Assert-Equal $errors.Count 0 "Erros de sintaxe em $scriptPath`: $($errors | Out-String)"
+}
+Write-Host '  [OK] Parser limpo para servidor3d.ps1 e atualizar-guide2achieve.ps1' -ForegroundColor Green
+
+$TempRoot = Join-Path ([IO.Path]::GetTempPath()) ("TerraCraft Test " + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$Passados = 0
+
+try {
+    # Diretórios temporários com espaços (como C:\Program Files (x86)\... e Documents\My Games\...)
+    $PkgDir = Join-Path $TempRoot 'servidor-terraria-3d'
+    $TmlDir = Join-Path $TempRoot 'Program Files (x86)\tModLoader'
+    $SavesDir = Join-Path $TempRoot 'My Games\Terraria\tModLoader'
+    $WorldsDir = Join-Path $SavesDir 'Worlds'
+    $ModsDir = Join-Path $SavesDir 'Mods'
+    $StubLog = Join-Path $TempRoot 'stub-launch.txt'
+
+    New-Item -ItemType Directory -Force -Path $PkgDir, $TmlDir, $WorldsDir, $ModsDir | Out-Null
+    Copy-Item -Path (Join-Path $ServidorSrc '*') -Destination $PkgDir -Recurse -Force
+
+    # Garante estado inicial limpo na cópia temporária
+    foreach ($localFile in @('backups', 'senha.txt', 'configuracao.local.txt', 'preferencias.json', 'serverconfig-3d.txt')) {
+        $p = Join-Path $PkgDir $localFile
+        if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force }
+    }
+
+    # Stub de start-tModLoaderServer.bat que registra CD e argumentos
+    $stubBat = @"
+@echo off
+>"$StubLog" echo %CD%
+>>"$StubLog" echo %*
+exit /b 0
+"@
+    [IO.File]::WriteAllText((Join-Path $TmlDir 'start-tModLoaderServer.bat'), $stubBat, $Utf8NoBom)
+
+    # Mods ativos: TerraVoxel
+    [IO.File]::WriteAllText((Join-Path $ModsDir 'enabled.json'), '["TerraVoxel"]', $Utf8NoBom)
+
+    # Mundos: Mundo2D mais recente e TerraCraft (3D) mais antigo
+    $w3d = Join-Path $WorldsDir 'TerraCraft.wld'
+    $tw3d = Join-Path $WorldsDir 'TerraCraft.twld'
+    $voxelDir = Join-Path $WorldsDir 'TerraCraft.terravoxel'
+    $w2d = Join-Path $WorldsDir 'Mundo2D.wld'
+    New-Item -ItemType Directory -Force -Path $voxelDir | Out-Null
+    [IO.File]::WriteAllText($w3d, 'world-3d', $Utf8NoBom)
+    [IO.File]::WriteAllText($tw3d, 'twld-3d', $Utf8NoBom)
+    [IO.File]::WriteAllText((Join-Path $voxelDir 'chunk0.bin'), 'voxel', $Utf8NoBom)
+    [IO.File]::WriteAllText($w2d, 'world-2d', $Utf8NoBom)
+    (Get-Item -LiteralPath $w3d).LastWriteTime = (Get-Date).AddHours(-2)
+    (Get-Item -LiteralPath $w2d).LastWriteTime = (Get-Date)
+
+    $LauncherCopy = Join-Path $PkgDir 'servidor3d.ps1'
+    $CfgBaseCopy = Join-Path $PkgDir 'configuracao.txt'
+    $SenhaCopy = Join-Path $PkgDir 'senha.txt'
+    $PrefsCopy = Join-Path $PkgDir 'preferencias.json'
+    $BackupsDir = Join-Path $PkgDir 'backups'
+    $GeneratedCfg = Join-Path $TmlDir 'serverconfig-3d.txt'
+
+    # ---- Teste 1: modo Steam, prioridade 3D, senha, backup, upnp=0, npcstream=0, Push-Location ----
+    Write-Host 'Teste 1: modo Steam, prioridade 3D, backup e serverconfig-3d.txt...' -ForegroundColor Cyan
+    Reset-StubLog $StubLog
+    $null = 's' | & $PsExe -NoProfile -ExecutionPolicy Bypass -File $LauncherCopy -PastaTml $TmlDir -PastaSaves $SavesDir -Modo steam -Direto
+    Assert-Equal $LASTEXITCODE 0 'Teste 1 saiu com código diferente de 0'
+
+    Assert-True (Test-Path -LiteralPath $SenhaCopy) 'senha.txt não foi criado'
+    $senha = [IO.File]::ReadAllText($SenhaCopy, [Text.Encoding]::UTF8).Trim()
+    Assert-Equal $senha.Length 8 'Senha deve ter 8 caracteres'
+    Assert-True ($senha -notmatch '[0O1lI]') "Senha contém caractere ambíguo: $senha"
+
+    $cfgBaseMap = Parse-ServerConfig $CfgBaseCopy
+    Assert-Equal $cfgBaseMap['password'] '' 'configuracao.txt não deve ter password preenchido'
+
+    $prefs = Get-Content -LiteralPath $PrefsCopy -Raw -Encoding UTF8 | ConvertFrom-Json
+    Assert-Equal $prefs.mundo 'TerraCraft' 'Mundo 3D deveria ter prioridade sobre Mundo2D mais recente'
+    Assert-Equal $prefs.modo 'steam' 'Modo salvo deveria ser steam'
+
+    $zips = @(Get-ChildItem -LiteralPath $BackupsDir -Filter 'TerraCraft-*.zip')
+    Assert-Equal $zips.Count 1 'Deveria existir 1 backup ZIP de TerraCraft'
+    $zip = [IO.Compression.ZipFile]::OpenRead($zips[0].FullName)
+    try {
+        $entries = @($zip.Entries | ForEach-Object { $_.FullName.Replace('\', '/') })
+        Assert-True ($entries -contains 'TerraCraft.wld') "Backup sem TerraCraft.wld: $($entries -join ', ')"
+        Assert-True ($entries -contains 'TerraCraft.twld') "Backup sem TerraCraft.twld: $($entries -join ', ')"
+        Assert-True (($entries | Where-Object { $_ -like '*TerraCraft.terravoxel*chunk0.bin' }).Count -ge 1) "Backup sem chunk0.bin: $($entries -join ', ')"
+    } finally {
+        $zip.Dispose()
+    }
+
+    Assert-True (Test-Path -LiteralPath $GeneratedCfg) 'serverconfig-3d.txt não foi criado'
+    Assert-True (-not (Has-Utf8Bom $GeneratedCfg)) 'serverconfig-3d.txt não deve ter BOM'
+    $gen = Parse-ServerConfig $GeneratedCfg
+    Assert-Equal $gen['maxplayers'] '8' 'maxplayers padrão'
+    Assert-Equal $gen['port'] '7777' 'port padrão'
+    Assert-Equal $gen['password'] $senha 'password gerada'
+    Assert-Equal $gen['motd'] 'Bem-vindos ao TerraCraft!' 'motd padrão'
+    Assert-Equal $gen['secure'] '1' 'secure padrão'
+    Assert-Equal $gen['language'] 'pt-BR' 'language padrão'
+    Assert-Equal $gen['priority'] '2' 'priority padrão'
+    Assert-Equal $gen['npcstream'] '0' 'npcstream otimizado'
+    Assert-Equal $gen['worldrollbackstokeep'] '2' 'worldrollbackstokeep padrão'
+    Assert-Equal $gen['upnp'] '0' 'upnp deve ser 0 no modo Steam'
+    Assert-Equal $gen['world'] $w3d 'world deve apontar para TerraCraft.wld'
+
+    $stubLines = [IO.File]::ReadAllLines($StubLog, [Text.Encoding]::UTF8)
+    Assert-Equal $stubLines[0].Trim() $TmlDir 'Diretório de trabalho do stub deve ser PastaTml'
+    Assert-Equal $stubLines[1].Trim() '-steam -lobby friends -config serverconfig-3d.txt' 'Argumentos Steam incorretos'
+    $Passados++
+    Write-Host '  [OK] Teste 1' -ForegroundColor Green
+
+    # ---- Teste 2: modo IP, configuracao.local.txt com BOM, reuso de senha, -SemBackup, upnp=1 ----
+    Write-Host 'Teste 2: modo IP, configuracao.local.txt com UTF-8 BOM, -SemBackup e upnp=1...' -ForegroundColor Cyan
+    Reset-StubLog $StubLog
+    [IO.File]::WriteAllText((Join-Path $PkgDir 'configuracao.local.txt'), "maxplayers=4`r`nnpcstream=30`r`n", $Utf8Bom)
+    & $PsExe -NoProfile -ExecutionPolicy Bypass -File $LauncherCopy -PastaTml $TmlDir -PastaSaves $SavesDir -Modo ip -SemBackup -Direto
+    Assert-Equal $LASTEXITCODE 0 'Teste 2 saiu com código diferente de 0'
+
+    $gen2 = Parse-ServerConfig $GeneratedCfg
+    Assert-Equal $gen2['password'] $senha 'Senha deveria ser reutilizada de senha.txt'
+    Assert-Equal $gen2['maxplayers'] '4' 'Override maxplayers (com BOM) não foi aplicado'
+    Assert-Equal $gen2['npcstream'] '30' 'Override npcstream não foi aplicado'
+    Assert-Equal $gen2['upnp'] '1' 'upnp deve ser 1 no modo IP'
+    Assert-Equal @(Get-ChildItem -LiteralPath $BackupsDir -Filter 'TerraCraft-*.zip').Count 1 '-SemBackup não deveria criar novo ZIP'
+    $stubLines2 = [IO.File]::ReadAllLines($StubLog, [Text.Encoding]::UTF8)
+    Assert-Equal $stubLines2[1].Trim() '-nosteam -config serverconfig-3d.txt' 'Argumentos IP incorretos'
+    $Passados++
+    Write-Host '  [OK] Teste 2' -ForegroundColor Green
+
+    # ---- Teste 3: fluxo interativo de 1 Enter usando preferencias.json ----
+    Write-Host 'Teste 3: inicialização interativa com 1 Enter...' -ForegroundColor Cyan
+    Reset-StubLog $StubLog
+    $null = '' | & $PsExe -NoProfile -ExecutionPolicy Bypass -File $LauncherCopy -PastaTml $TmlDir -PastaSaves $SavesDir -SemBackup
+    Assert-Equal $LASTEXITCODE 0 'Teste 3 (1 Enter) saiu com código diferente de 0'
+    Assert-True (Test-Path -LiteralPath $StubLog) 'Stub não foi chamado no fluxo 1 Enter'
+    $stubLines3 = [IO.File]::ReadAllLines($StubLog, [Text.Encoding]::UTF8)
+    Assert-Equal $stubLines3[1].Trim() '-nosteam -config serverconfig-3d.txt' 'Fluxo 1 Enter deveria usar modo salvo (ip)'
+    $Passados++
+    Write-Host '  [OK] Teste 3' -ForegroundColor Green
+
+    # ---- Teste 4: rotação de backups (máximo 20 por mundo) ----
+    Write-Host 'Teste 4: rotação de backups (limite 20)...' -ForegroundColor Cyan
+    Get-ChildItem -LiteralPath $BackupsDir -Filter '*.zip' | Remove-Item -Force
+    for ($i = 1; $i -le 21; $i++) {
+        $stamp = ('20250101-0000{0:D2}' -f $i)
+        [IO.File]::WriteAllText((Join-Path $BackupsDir "TerraCraft-$stamp.zip"), "old-$i", $Utf8NoBom)
+    }
+    & $PsExe -NoProfile -ExecutionPolicy Bypass -File $LauncherCopy -PastaTml $TmlDir -PastaSaves $SavesDir -Modo ip -Direto
+    Assert-Equal $LASTEXITCODE 0 'Teste 4 saiu com código diferente de 0'
+    $zipsAfter = @(Get-ChildItem -LiteralPath $BackupsDir -Filter 'TerraCraft-*.zip' | Sort-Object Name)
+    Assert-Equal $zipsAfter.Count 20 'Rotação deve manter exatamente 20 backups'
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $BackupsDir 'TerraCraft-20250101-000001.zip'))) 'Backup mais antigo deveria ter sido removido'
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $BackupsDir 'TerraCraft-20250101-000002.zip'))) 'Segundo backup mais antigo deveria ter sido removido'
+    $Passados++
+    Write-Host '  [OK] Teste 4' -ForegroundColor Green
+
+    # ---- Teste 5: trava de segurança quando TerraVoxel não está ativo ----
+    Write-Host 'Teste 5: bloqueio quando TerraVoxel está desativado...' -ForegroundColor Cyan
+    Reset-StubLog $StubLog
+    [IO.File]::WriteAllText((Join-Path $ModsDir 'enabled.json'), '[]', $Utf8NoBom)
+    $null = 'n' | & $PsExe -NoProfile -ExecutionPolicy Bypass -File $LauncherCopy -PastaTml $TmlDir -PastaSaves $SavesDir -Modo ip -SemBackup -Direto
+    Assert-Equal $LASTEXITCODE 1 'Deveria retornar código 1 ao recusar continuar sem TerraVoxel'
+    Assert-True (-not (Test-Path -LiteralPath $StubLog)) 'Stub não deveria ser executado sem TerraVoxel'
+    [IO.File]::WriteAllText((Join-Path $ModsDir 'enabled.json'), '["TerraVoxel"]', $Utf8NoBom)
+    $Passados++
+    Write-Host '  [OK] Teste 5' -ForegroundColor Green
+
+    # ---- Teste 6: execução real via iniciar-3d.bat ----
+    Write-Host 'Teste 6: execução real via iniciar-3d.bat...' -ForegroundColor Cyan
+    Reset-StubLog $StubLog
+    $batCmd = "echo.| iniciar-3d.bat -PastaTml `"$TmlDir`" -PastaSaves `"$SavesDir`" -Modo ip -SemBackup -Direto"
+    Push-Location -LiteralPath $PkgDir
+    try {
+        & cmd.exe /c $batCmd | Out-Null
+        Assert-Equal $LASTEXITCODE 0 'iniciar-3d.bat retornou código diferente de 0'
+    } finally {
+        Pop-Location
+    }
+    $stubLines6 = [IO.File]::ReadAllLines($StubLog, [Text.Encoding]::UTF8)
+    Assert-Equal $stubLines6[0].Trim() $TmlDir 'CD via iniciar-3d.bat deve ser PastaTml'
+    Assert-Equal $stubLines6[1].Trim() '-nosteam -config serverconfig-3d.txt' 'Argumentos via iniciar-3d.bat incorretos'
+    $Passados++
+    Write-Host '  [OK] Teste 6' -ForegroundColor Green
+
+    Write-Host "`nResultado: $Passados/6 testes passaram!" -ForegroundColor Green
+} finally {
+    if (Test-Path -LiteralPath $TempRoot) {
+        Remove-Item -LiteralPath $TempRoot -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}

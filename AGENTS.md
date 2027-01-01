@@ -9,6 +9,7 @@ Guia compartilhado entre agentes de IA (Antigravity, Codex, Claude Code) para tr
 - `.guide2achieve-base` — SHA completo do último commit da branch `main` de `Taresu/Guide2Achieve` sincronizado com `tmodloader.patch`.
 - `atualizar-guide2achieve.sh` e `atualizar-guide2achieve.ps1` — clonam (na primeira vez) e atualizam o clone local `Guide2Achieve/` (ignorado pelo Git) a partir de `Taresu/Guide2Achieve` `main`.
 - `.github/workflows/sync-guide2achieve.yml` — sincronização automática (cron a cada 6h, `workflow_dispatch` e `repository_dispatch`), testes Linux + Windows e build portátil `Guide2Achieve-tModLoader-Windows-portable`.
+- `.github/workflows/test-servidor.yml` e `tests/test-servidor3d.ps1` — testes automatizados do launcher Windows em PowerShell 5.1 e PowerShell 7+.
 - `assets/terracraft-logo.png` — logo do projeto exibida no `README.md` e em `servidor-terraria-3d/COMO-ENTRAR.md`.
 
 ## Regras para scripts Windows (PowerShell 5.1+)
@@ -36,7 +37,7 @@ Guia compartilhado entre agentes de IA (Antigravity, Codex, Claude Code) para tr
 
 - **Bash:** `bash -n atualizar-guide2achieve.sh`
 - **Workflow YAML:** validar com `python3 -c "import yaml, pathlib; yaml.safe_load(pathlib.Path('.github/workflows/sync-guide2achieve.yml').read_text(encoding='utf-8'))"`
-- **PowerShell:** conferir ausência de operadores exclusivos do PS7 (ou validar sintaxe com `pwsh`, quando disponível).
+- **PowerShell:** conferir ausência de operadores exclusivos do PS7 (ou validar sintaxe com `pwsh`, quando disponível) e rodar `tests/test-servidor3d.ps1` no Windows.
 - **Testes do `Guide2Achieve`:**
   - Linux (com `xvfb-run`): `xvfb-run -a env QT_QPA_PLATFORM=offscreen uv --directory Guide2Achieve run --locked pytest`
   - Linux headless (sem `DISPLAY` nem `xvfb-run`): `QT_QPA_PLATFORM=offscreen uv --directory Guide2Achieve run --locked pytest --ignore=tests/ui/test_game_pause.py --ignore=tests/ui/test_hotkey.py`

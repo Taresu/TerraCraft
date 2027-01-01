@@ -1,0 +1,49 @@
+name: Test Servidor
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-windows-ps51:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test server launcher on Windows PowerShell 5.1
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-servidor3d.ps1
+
+  test-windows-pwsh7:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test server launcher on PowerShell 7
+        shell: pwsh
+        run: pwsh -NoProfile -File tests/test-servidor3d.ps1
+
+  lint-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check bash script, workflows YAML, and empty password
+        run: |
+          bash -n atualizar-guide2achieve.sh
+          python3 - <<'PY'
+          import pathlib, re, yaml
+
+          for wf in sorted(pathlib.Path(".github/workflows").glob("*.yml")):
+              yaml.safe_load(wf.read_text(encoding="utf-8"))
+              print(f"YAML OK: {wf}")
+
+          cfg = pathlib.Path("servidor-terraria-3d/configuracao.txt").read_text(encoding="utf-8")
+          assert re.search(r"(?m)^password=\s*$", cfg), "password= deve permanecer vazio em configuracao.txt!"
+          print("configuracao.txt password= vazio OK")
+          PY
