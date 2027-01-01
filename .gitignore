@@ -9,6 +9,8 @@ servidor-terraria-3d/preferencias.json
 servidor-terraria-3d/serverconfig-3d.txt
 
 # Sistema / editor
+__pycache__/
+*.py[cod]
 .DS_Store
 Thumbs.db
 *.log
