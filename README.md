@@ -2,7 +2,7 @@
   <img src="assets/xablaria-logo.png" alt="Xablaria" width="380">
 </p>
 
-# Xablaria
+# Xablaria - Xablau Experience
 
 **Terraria in 3D with your friends.** Everything to play and host **3D Terraria (`TerraVoxel`)** on Windows, with automatic **tModLoader** achievement tracking via [Guide2Achieve](https://github.com/Taresu/Guide2Achieve) and a local live **Server Dashboard**.
 

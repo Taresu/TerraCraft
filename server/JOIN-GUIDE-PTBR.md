@@ -4,7 +4,7 @@
 
 # Como entrar no Xablaria
 
-**Terraria em 3D com seus amigos.** Guia rápido para amigos (somente PC / Steam — celular e consoles não entram; no Switch, a alternativa é jogar via Moonlight).
+**Xablau Experience:** Terraria em 3D com seus amigos. Guia rápido (somente PC / Steam — celular e consoles não entram; no Switch, a alternativa é jogar via Moonlight).
 
 > **Dica:** o GitHub bloqueia links `steam://` em arquivos `.md`. Para ter botões **Abrir na Steam** com 1 clique, abra `server/JOIN-GUIDE-PTBR.html` (ou `guide/JOIN-GUIDE-PTBR.html` no pacote Cliente) no seu navegador no Windows — ou copie os comandos `steam://` abaixo em `Win + R`.
 

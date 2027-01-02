@@ -11,7 +11,7 @@
 - `update-guide2achieve.ps1` / `update-guide2achieve.sh` — clone (first run) and rebase the local gitignored `Guide2Achieve/` checkout onto upstream `main`.
 - `tests/test-server.ps1` & `tests/test-client.ps1` — launcher and dashboard test suites (Windows PowerShell 5.1 & PowerShell 7+).
 - `scripts/check_workshop_updates.py` & `.3d-terraria-state.json` — stdlib-only Steam Workshop update and changelog checker for `3856027527` and `3021379176`.
-- `assets/xablaria-logo.png` — logo embedded in `README.md`, `JOIN-GUIDE-PTBR.md`, `JOIN-GUIDE-PTBR.html`, and `dashboard.html`.
+- `assets/xablaria-logo.png` — provisional text wordmark embedded in `README.md`, `JOIN-GUIDE-PTBR.md`, `JOIN-GUIDE-PTBR.html`, and `dashboard.html`. To swap the art, replace this file, `site/assets/xablaria-logo.webp` (update its `width` and `height` in `site/index.html`), and `site/assets/og-xablaria.jpg` (1200×630).
 
 ## Keeping Guide2Achieve synced locally
 
