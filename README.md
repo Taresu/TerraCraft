@@ -12,10 +12,10 @@ Everything to play and host **3D Terraria (`TerraVoxel`)** on Windows, with auto
 
 | Role | Package | Entry point |
 | :--- | :--- | :--- |
-| **Player (Client)** | [**`TerraCraft-Client-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip) | `play-terracraft.bat`: checks tModLoader, mods & 3D controls, starts `Guide2Achieve.exe`, launches the game. |
-| **Host (Server)** | [**`TerraCraft-Server-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Server-Windows.zip) | `server/start-server.bat`: 1-Enter Steam server with auto-backup and local dashboard (`http://127.0.0.1`). |
+| **Player (Client)** | [**`TerraCraft-Client-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/latest/download/TerraCraft-Client-Windows.zip) | `play-terracraft.bat`: checks tModLoader, mods & 3D controls, starts `Guide2Achieve.exe`, launches the game. |
+| **Host (Server)** | [**`TerraCraft-Server-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/latest/download/TerraCraft-Server-Windows.zip) | `server/start-server.bat`: 1-Enter Steam server with auto-backup and local dashboard (`http://127.0.0.1`). |
 
-See all assets on the [`terracraft-latest` Release](https://github.com/Taresu/TerraCraft/releases/tag/terracraft-latest). Host + playing on the same PC? Grab both ZIPs.
+Every build is a [numbered release](https://github.com/Taresu/TerraCraft/releases/) (`vYEAR.MONTH.DAY.BUILD`), so you can name the version in a bug report or go back to an earlier one. These links always download the newest. Host + playing on the same PC? Grab both ZIPs.
 
 ## Quick Start
 
@@ -30,6 +30,14 @@ See all assets on the [`terracraft-latest` Release](https://github.com/Taresu/Te
 | Hosting, dashboard, backups & tuning | [docs/hosting.md](docs/hosting.md) |
 | 3D Terraria sync, controls & achievements | [docs/3d-and-achievements.md](docs/3d-and-achievements.md) |
 | Repository, CI/CD & security | [docs/maintainers.md](docs/maintainers.md) |
+
+## License
+
+TerraCraft is free software under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`), the same license as Guide2Achieve. It comes with no warranty.
+
+The license covers the code and documentation written for this project. It does not cover Terraria, tModLoader, the Workshop mods, or anyone's names, logos, and trademarks. The site fonts use the SIL Open Font License ([site/assets/fonts](site/assets/fonts)), and the Client ZIP lists its bundled libraries in `Guide2Achieve/THIRD-PARTY-NOTICES.txt`. TerraCraft is an unofficial fan project, not affiliated with Re-Logic, the tModLoader team, Mojang, or Microsoft.
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Credits
 
