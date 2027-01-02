@@ -148,7 +148,7 @@ try {
     $r4a = Invoke-PsScript $PsExe $ClienteCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemChecarMods', '-SemIniciarJogo', '-Direto') $null
     Assert-Equal $r4a.Code 1 "Teste 4a deveria sair com código 1. Saída:`n$($r4a.Output)"
     Assert-True ($r4a.Output -match 'Guide2Achieve\.exe') "Teste 4a deveria citar Guide2Achieve.exe. Saída:`n$($r4a.Output)"
-    Assert-True ($r4a.Output -match 'terracraft-latest') "Teste 4a deveria incluir link da Release. Saída:`n$($r4a.Output)"
+    Assert-True ($r4a.Output -match 'releases/latest') "Teste 4a deveria incluir link da Release. Saída:`n$($r4a.Output)"
 
     $r4b = Invoke-PsScript $PsExe $ClienteCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemChecarMods', '-SemIniciarJogo') 'p'
     Assert-Equal $r4b.Code 0 "Teste 4b deveria permitir continuar com 'p'. Saída:`n$($r4b.Output)"
@@ -251,14 +251,18 @@ try {
     Assert-True ($null -ne $fnLer -and $null -ne $fnFmt) 'Funções Ler-WorkshopInstalados/Formatar-Epoch não encontradas'
     . ([scriptblock]::Create($fnLer.Extent.Text))
     . ([scriptblock]::Create($fnFmt.Extent.Text))
-    $fnHash = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Obter-HashRelease' }, $true)
-    Assert-True ($null -ne $fnHash) 'Função Obter-HashRelease não encontrada'
-    . ([scriptblock]::Create($fnHash.Extent.Text))
+    $fnPacote = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Obter-PacoteRelease' }, $true)
+    Assert-True ($null -ne $fnPacote) 'Função Obter-PacoteRelease não encontrada'
+    . ([scriptblock]::Create($fnPacote.Extent.Text))
     $hashExemplo = ('AB' * 32)
-    $relExemplo = ('{"assets":[{"name":"outro.zip","digest":"sha256:' + ('00' * 32) + '"},{"name":"c.zip","digest":"sha256:' + $hashExemplo + '"},{"name":"sem.zip","digest":null}]}') | ConvertFrom-Json
-    Assert-Equal (Obter-HashRelease $relExemplo 'c.zip') $hashExemplo.ToLowerInvariant() 'Hash da Release incorreto'
-    Assert-Equal (Obter-HashRelease $relExemplo 'sem.zip') '' 'Arquivo sem digest deveria devolver vazio'
-    Assert-Equal (Obter-HashRelease $relExemplo 'nao-existe.zip') '' 'Arquivo ausente deveria devolver vazio'
+    $baseExemplo = 'https://github.com/Taresu/TerraCraft/releases/download/v1/'
+    $relExemplo = ('{"assets":[{"name":"c.zip","digest":"sha256:' + $hashExemplo + '","browser_download_url":"' + $baseExemplo + 'c.zip"},{"name":"sem.zip","digest":null,"browser_download_url":"' + $baseExemplo + 'sem.zip"},{"name":"fora.zip","digest":"sha256:' + $hashExemplo + '","browser_download_url":"https://example.com/fora.zip"}]}') | ConvertFrom-Json
+    $pacoteOk = Obter-PacoteRelease $relExemplo 'c.zip'
+    Assert-Equal $pacoteOk.Hash $hashExemplo.ToLowerInvariant() 'Hash da Release incorreto'
+    Assert-Equal $pacoteOk.Url ($baseExemplo + 'c.zip') 'Link da Release incorreto'
+    foreach ($ruim in @('sem.zip', 'fora.zip', 'nao-existe.zip')) {
+        Assert-True ($null -eq (Obter-PacoteRelease $relExemplo $ruim)) "Obter-PacoteRelease deveria recusar $ruim"
+    }
     $parsedAcf = Ler-WorkshopInstalados $AcfPath
     Assert-Equal $parsedAcf['3856027527'].NeedsUpdate '0' 'NeedsUpdate deveria ser 0'
     Assert-Equal $parsedAcf['3856027527'].NeedsDownload '0' 'NeedsDownload deveria ser 0'

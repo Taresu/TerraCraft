@@ -10,6 +10,22 @@ on:
       - assets/terracraft-logo.png
       - mods/**
       - requirements-build.txt
+      - licenses/**
+      - LICENSE
+      - scripts/collect_third_party_notices.py
+      - scripts/publish_release.sh
+  # Pull requests build the packages but never publish them.
+  pull_request:
+    paths:
+      - .github/workflows/sync-guide2achieve.yml
+      - tmodloader.patch
+      - client/**
+      - server/**
+      - mods/**
+      - requirements-build.txt
+      - licenses/**
+      - LICENSE
+      - scripts/collect_third_party_notices.py
   schedule:
     - cron: '0 */6 * * *'
   workflow_dispatch:
@@ -23,7 +39,7 @@ on:
     types: [guide2achieve-updated]
 
 concurrency:
-  group: sync-guide2achieve
+  group: sync-guide2achieve-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: false
 
 permissions: {}
@@ -64,7 +80,7 @@ jobs:
             changed="true"
           fi
           should_sync="false"
-          if [[ "$changed" == "true" || "$FORCE_SYNC" == "true" || "$EVENT_NAME" == "push" ]]; then
+          if [[ "$changed" == "true" || "$FORCE_SYNC" == "true" || "$EVENT_NAME" == "push" || "$EVENT_NAME" == "pull_request" ]]; then
             should_sync="true"
           fi
           echo "upstream_sha=$upstream_sha" >> "$GITHUB_OUTPUT"
@@ -75,7 +91,8 @@ jobs:
 
   tests:
     needs: check
-    if: needs.check.outputs.should_sync == 'true'
+    # On pull requests, test-server.yml already runs on its own.
+    if: needs.check.outputs.should_sync == 'true' && github.event_name != 'pull_request'
     permissions:
       contents: read
     uses: ./.github/workflows/test-server.yml
@@ -146,13 +163,13 @@ jobs:
 
   windows-portable:
     needs: [check, tests, sync]
-    if: needs.check.outputs.should_sync == 'true'
+    if: ${{ !failure() && !cancelled() && needs.check.outputs.should_sync == 'true' }}
     runs-on: windows-latest
     timeout-minutes: 20
     permissions:
-      contents: write
-      id-token: write
-      attestations: write
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     env:
       UPSTREAM_SHA: ${{ needs.check.outputs.upstream_sha }}
     steps:
@@ -203,6 +220,10 @@ jobs:
       - name: Add license files to portable package
         shell: pwsh
         run: Copy-Item _upstream_g2a/LICENSE, _upstream_g2a/TRADEMARK.md _upstream_g2a/dist/Guide2Achieve/
+      - name: Add third-party notices
+        shell: pwsh
+        working-directory: _upstream_g2a
+        run: uv run --no-sync python ../scripts/collect_third_party_notices.py --dist dist/Guide2Achieve --work build/Guide2Achieve --texts ../licenses --gpl ../LICENSE
       - name: Smoke test packaged executable
         shell: pwsh
         run: |
@@ -231,6 +252,7 @@ jobs:
           Copy-Item -Path '_upstream_g2a/dist/Guide2Achieve/*' -Destination "$stageClient/Guide2Achieve/" -Recurse -Force
           Copy-Item -Path 'server/JOIN-GUIDE-PTBR.html', 'server/JOIN-GUIDE-PTBR.md' -Destination "$stageClient/guide/" -Force
           Copy-Item -Path 'assets/terracraft-logo.png' -Destination "$stageClient/assets/" -Force
+          Copy-Item -Path 'LICENSE' -Destination "$stageClient/" -Force
           Compress-Archive -Path "$stageClient/*" -DestinationPath 'TerraCraft-Client-Windows.zip' -Force
 
           # Server package: tracked launcher/dashboard/config/guides only (no backups, logs, or local secrets) + logo + announcer mod source
@@ -242,6 +264,7 @@ jobs:
           Copy-Item -Path 'assets/terracraft-logo.png' -Destination "$stageServer/assets/" -Force
           New-Item -ItemType Directory -Force -Path "$stageServer/mods" | Out-Null
           Copy-Item -Path 'mods/TerraCraftAnnouncer' -Destination "$stageServer/mods/" -Recurse -Force
+          Copy-Item -Path 'LICENSE' -Destination "$stageServer/" -Force
           Compress-Archive -Path "$stageServer/*" -DestinationPath 'TerraCraft-Server-Windows.zip' -Force
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         id: upload-portable
@@ -250,58 +273,69 @@ jobs:
           path: _upstream_g2a/dist/Guide2Achieve/
           if-no-files-found: error
           retention-days: 30
-      - name: Attest the executable
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
-        with:
-          subject-path: _upstream_g2a/dist/Guide2Achieve/Guide2Achieve.exe
-      - name: Attest the Client zip
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
-        with:
-          subject-path: TerraCraft-Client-Windows.zip
-      - name: Attest the Server zip
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
-        with:
-          subject-path: TerraCraft-Server-Windows.zip
-      - name: Publish portable Windows release
+      - name: Archive the exact source of this Guide2Achieve build
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
+        run: git -C _upstream_g2a archive --format=zip --prefix=Guide2Achieve-tModLoader/ -o ../Guide2Achieve-tModLoader-source.zip HEAD
+      - name: Read the Guide2Achieve version
+        id: version
+        shell: pwsh
         run: |
           $versionLine = Get-Content -LiteralPath '_upstream_g2a/pyproject.toml' -Encoding UTF8 |
             Where-Object { $_ -match '^version\s*=\s*"([^"]+)"' } | Select-Object -First 1
-          if (-not ($versionLine -match '^version\s*=\s*"([^"]+)"')) {
-            throw 'Could not determine version from pyproject.toml.'
+          if (-not ($versionLine -match '^version\s*=\s*"([0-9A-Za-z._-]+)"')) {
+            throw 'Could not determine a valid version from pyproject.toml.'
           }
-          $version = $Matches[1]
-          if ($version -notmatch '^[0-9A-Za-z._-]+$') {
-            throw "Unexpected version format in pyproject.toml: $version"
-          }
-          $shortSha = $env:UPSTREAM_SHA.Substring(0, 7)
-          $tag = 'terracraft-latest'
-          $clientZip = 'TerraCraft-Client-Windows.zip'
-          $serverZip = 'TerraCraft-Server-Windows.zip'
-          $title = "TerraCraft (Guide2Achieve v$version / $shortSha)"
-          $notes = @"
-          Two ready-to-use Windows packages synced with Guide2Achieve v$version (``$shortSha``) + ``tmodloader.patch``:
+          "version=$($Matches[1])" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-packages
+          path: |
+            TerraCraft-Client-Windows.zip
+            TerraCraft-Server-Windows.zip
+            Guide2Achieve-tModLoader-source.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 
-          - **Joining a server (Client):** download ``TerraCraft-Client-Windows.zip`` — extract it and double-click ``play-terracraft.bat`` (checks tModLoader, Workshop mods, and 3D controls, starts ``Guide2Achieve.exe``, and opens tModLoader). Includes the offline PT-BR guide at ``guide/JOIN-GUIDE-PTBR.html``.
-          - **Hosting a server (Host):** download ``TerraCraft-Server-Windows.zip`` — extract it and run ``server/start-server.bat`` (prints the link to the local control dashboard with live logs at ``http://127.0.0.1``). (Also grab the Client ZIP if you want Guide2Achieve on the same PC.)
-          "@
-
-          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag $clientZip $serverZip --clobber --repo $env:GITHUB_REPOSITORY
-            if ($LASTEXITCODE -ne 0) { throw 'Failed to upload release zips.' }
-            gh release edit $tag --title $title --notes $notes --latest --repo $env:GITHUB_REPOSITORY
-            if ($LASTEXITCODE -ne 0) { throw 'Failed to update release metadata.' }
-          } else {
-            gh release create $tag $clientZip $serverZip --title $title --notes $notes --latest --repo $env:GITHUB_REPOSITORY
-            if ($LASTEXITCODE -ne 0) { throw 'Failed to create TerraCraft release.' }
-          }
+  publish:
+    needs: [check, windows-portable]
+    if: ${{ !failure() && !cancelled() && needs.windows-portable.result == 'success' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-packages
+          path: release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Guide2Achieve-tModLoader-Windows-portable
+          path: portable
+      - name: Attest the executable and the packages
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: |
+            portable/Guide2Achieve.exe
+            release/*.zip
+      - name: Publish a numbered release and refresh the permanent links
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_SHA: ${{ needs.check.outputs.upstream_sha }}
+          VERSION: ${{ needs.windows-portable.outputs.version }}
+        run: bash ../scripts/publish_release.sh
 
   record:
     # Runs only after a successful publish, so a failed build is retried on the next schedule.
-    needs: [check, windows-portable]
+    needs: [check, publish]
+    if: ${{ !failure() && !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -334,12 +368,12 @@ jobs:
             git rebase origin/main
             git push origin HEAD:main
           fi
-          # Keeps "Source code" on the release page in step with the published ZIPs.
+          # Keeps "Source code" on the permanent release in step with its ZIPs.
           git push --force origin "${published}:refs/tags/terracraft-latest"
 
   notify-failure:
-    needs: [check, tests, sync, windows-portable, record]
-    if: failure()
+    needs: [check, tests, sync, windows-portable, publish, record]
+    if: failure() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -348,7 +382,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       UPSTREAM_SHA: ${{ needs.check.outputs.upstream_sha }}
       UPSTREAM_SHORT: ${{ needs.check.outputs.upstream_short || 'unknown' }}
-      JOB_RESULTS: "check=${{ needs.check.result }}, tests=${{ needs.tests.result }}, sync=${{ needs.sync.result }}, windows-portable=${{ needs.windows-portable.result }}, record=${{ needs.record.result }}"
+      JOB_RESULTS: "check=${{ needs.check.result }}, tests=${{ needs.tests.result }}, sync=${{ needs.sync.result }}, windows-portable=${{ needs.windows-portable.result }}, publish=${{ needs.publish.result }}, record=${{ needs.record.result }}"
     steps:
       - name: Open issue on failure
         run: |

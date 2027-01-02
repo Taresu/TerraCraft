@@ -17,9 +17,8 @@ $ProgressPreference = 'SilentlyContinue'
 $UrlTmlWeb = 'https://store.steampowered.com/app/1281930/tModLoader/'
 $UriTmlSteam = 'steam://store/1281930'
 $UriJogarTml = 'steam://rungameid/1281930'
-$UrlRelease = 'https://github.com/Taresu/TerraCraft/releases/tag/terracraft-latest'
-$UrlClientZip = 'https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip'
-$UrlReleaseApi = 'https://api.github.com/repos/Taresu/TerraCraft/releases/tags/terracraft-latest'
+$UrlRelease = 'https://github.com/Taresu/TerraCraft/releases/latest'
+$UrlReleaseApi = 'https://api.github.com/repos/Taresu/TerraCraft/releases/latest'
 
 $ModsConhecidos = @(
     @{ Id = '3856027527'; Nome = '3D Terraria'; Url = 'https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527'; Obrigatorio = $true },
@@ -228,24 +227,31 @@ function Obter-CaminhoAcf($pastaTmlAlvo) {
     return (Join-Path $pastaSteamapps 'workshop\appworkshop_1281930.acf')
 }
 
-function Obter-HashRelease($infoRelease, $nomeArquivo) {
+function Obter-PacoteRelease($infoRelease, $nomeArquivo) {
     # O GitHub publica o SHA-256 de cada arquivo da Release no campo "digest" (sha256:<hex>).
     $ativo = @($infoRelease.assets | Where-Object { $_.name -eq $nomeArquivo }) | Select-Object -First 1
-    if ($ativo -and [string]$ativo.digest -match '^sha256:([0-9a-fA-F]{64})$') { return $Matches[1].ToLowerInvariant() }
-    return ''
+    # Link e hash vêm da mesma resposta: uma release nova no meio do download não mistura versões.
+    if (-not $ativo -or [string]$ativo.digest -notmatch '^sha256:([0-9a-fA-F]{64})$') { return $null }
+    $hash = $Matches[1].ToLowerInvariant()
+    if (-not ([string]$ativo.browser_download_url).StartsWith('https://github.com/Taresu/TerraCraft/releases/download/')) { return $null }
+    return @{ Url = [string]$ativo.browser_download_url; Hash = $hash }
 }
 
-function Instalar-Guide2Achieve($pastaDestino, $urlZip) {
+function Instalar-Guide2Achieve($pastaDestino) {
     $tmpZip = Join-Path ([IO.Path]::GetTempPath()) ("terracraft-g2a-" + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.zip')
     $tmpDir = Join-Path ([IO.Path]::GetTempPath()) ("terracraft-g2a-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         Write-Host 'Baixando Guide2Achieve da Release oficial (pode levar alguns segundos)...' -ForegroundColor Cyan
-        Invoke-WebRequest -Uri $urlZip -OutFile $tmpZip -UseBasicParsing -TimeoutSec 120 -ErrorAction Stop
-        $esperado = Obter-HashRelease (Invoke-RestMethod -Uri $UrlReleaseApi -TimeoutSec 15 -ErrorAction Stop) 'TerraCraft-Client-Windows.zip'
+        $pacote = Obter-PacoteRelease (Invoke-RestMethod -Uri $UrlReleaseApi -TimeoutSec 15 -ErrorAction Stop) 'TerraCraft-Client-Windows.zip'
+        if (-not $pacote) {
+            Write-Warning 'A Release não informou o link e o SHA-256 do pacote, então nada foi instalado. Baixe pelo navegador.'
+            return $false
+        }
+        Invoke-WebRequest -Uri $pacote.Url -OutFile $tmpZip -UseBasicParsing -TimeoutSec 120 -ErrorAction Stop
         $obtido = (Get-FileHash -LiteralPath $tmpZip -Algorithm SHA256).Hash.ToLowerInvariant()
-        if (-not $esperado -or $obtido -ne $esperado) {
-            Write-Warning 'O arquivo baixado não confere com o SHA-256 publicado na Release e não foi instalado. Tente de novo em alguns minutos ou baixe pelo navegador.'
+        if ($obtido -ne $pacote.Hash) {
+            Write-Warning 'O arquivo baixado não confere com o SHA-256 publicado na Release e não foi instalado. Tente de novo ou baixe pelo navegador.'
             return $false
         }
         Write-Host 'Extraindo Guide2Achieve...' -ForegroundColor Cyan
@@ -478,7 +484,7 @@ if (-not $SemGuide2Achieve) {
                 $pularG2a = $true
                 break
             }
-            if (Instalar-Guide2Achieve $dirG2a $UrlClientZip) {
+            if (Instalar-Guide2Achieve $dirG2a) {
                 Write-Host '[OK] Guide2Achieve instalado com sucesso!' -ForegroundColor Green
                 break
             }
