@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TerraCraft Server Dashboard</title>
+  <title>Painel do servidor TerraCraft</title>
   <style>
     :root {
       --bg: #0f1715;
@@ -224,8 +224,14 @@
       border-radius: 8px;
       padding: 6px 10px;
       font-size: 0.85rem;
-      outline: none;
     }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 
     input[type="text"]:focus, select:focus {
       border-color: var(--accent);
@@ -248,7 +254,7 @@
       border-radius: 4px;
     }
 
-    .log-line .ts { color: #647c74; margin-right: 8px; user-select: none; }
+    .log-line .ts { color: #7f978f; margin-right: 8px; user-select: none; }
     .log-line.info { color: #d6e4df; }
     .log-line.ready { color: var(--cyan); font-weight: 600; }
     .log-line.join { color: var(--accent); }
@@ -334,6 +340,10 @@
       font-size: 0.88rem;
     }
 
+    @media (prefers-reduced-motion: reduce) {
+      button, #toast { transition: none; }
+    }
+
     @media (max-width: 900px) {
       .grid { grid-template-columns: 1fr; }
       #log { height: 340px; }
@@ -346,106 +356,117 @@
       <div class="brand">
         <img src="/logo.png" alt="TerraCraft" id="logo">
         <div>
-          <h1>TerraCraft Server Dashboard</h1>
-          <div class="sub" id="subtitle">Local loopback control panel (127.0.0.1)</div>
+          <h1>Painel do servidor TerraCraft</h1>
+          <div class="sub" id="subtitle">Controle local, só neste PC (127.0.0.1)</div>
         </div>
       </div>
       <div class="header-meta">
-        <span class="pill" id="modeBadge">Mode: —</span>
-        <span class="pill starting" id="statusBadge"><span class="dot"></span><span id="statusText">Connecting…</span></span>
+        <span class="pill" id="modeBadge">Modo: —</span>
+        <span class="pill starting" id="statusBadge" role="status"><span class="dot" aria-hidden="true"></span><span id="statusText">Conectando…</span></span>
       </div>
     </header>
 
-    <div class="banner" id="errorBanner"></div>
+    <div class="banner" id="errorBanner" role="alert"></div>
 
-    <section class="stats">
+    <section class="stats" aria-label="Resumo do servidor">
       <div class="stat">
-        <div class="label">Online Players</div>
+        <div class="label">Jogadores online</div>
         <div class="value" id="statPlayers">0 / 0</div>
-        <div class="hint" id="statWorld">World: —</div>
+        <div class="hint" id="statWorld">Mundo: —</div>
       </div>
       <div class="stat">
-        <div class="label">Uptime</div>
+        <div class="label">Tempo ligado</div>
         <div class="value" id="statUptime">00:00:00</div>
-        <div class="hint" id="statErrors">Errors: 0</div>
+        <div class="hint" id="statErrors">Erros: 0</div>
       </div>
       <div class="stat">
-        <div class="label">Local Address</div>
+        <div class="label">Endereço local</div>
         <div class="value">
           <span id="statAddr">127.0.0.1:7777</span>
-          <button class="mini" id="copyAddrBtn" type="button">Copy IP</button>
+          <button class="mini" id="copyAddrBtn" type="button">Copiar IP</button>
         </div>
-        <div class="hint">Join via IP on this PC</div>
+        <div class="hint">Para entrar por IP neste PC</div>
       </div>
       <div class="stat">
         <div class="label">Backups</div>
         <div class="value" id="statBackups">0</div>
-        <div class="hint" id="statLastBackup">No backup yet</div>
+        <div class="hint" id="statLastBackup">Nenhum backup ainda</div>
       </div>
     </section>
 
-    <div class="toolbar">
-      <button type="button" data-action="save">Save World</button>
-      <button type="button" data-action="dawn">Dawn</button>
-      <button type="button" data-action="noon">Noon</button>
-      <button type="button" data-action="dusk">Dusk</button>
-      <button type="button" data-action="midnight">Midnight</button>
-      <button type="button" data-action="playing">Refresh Players</button>
-      <button type="button" class="primary" data-action="backup">Create Backup</button>
-      <button type="button" class="danger" id="stopBtn">Stop &amp; Save</button>
+    <div class="toolbar" role="group" aria-label="Ações do servidor">
+      <button type="button" data-action="save">Salvar mundo</button>
+      <button type="button" data-action="dawn">Amanhecer</button>
+      <button type="button" data-action="noon">Meio-dia</button>
+      <button type="button" data-action="dusk">Anoitecer</button>
+      <button type="button" data-action="midnight">Meia-noite</button>
+      <button type="button" data-action="playing">Atualizar jogadores</button>
+      <button type="button" class="primary" data-action="backup">Criar backup</button>
+      <button type="button" class="danger" id="stopBtn">Parar e salvar</button>
     </div>
 
     <div class="grid">
       <section class="panel">
         <div class="panel-head">
-          <h2>Live Console Log</h2>
+          <h2>Console ao vivo</h2>
           <div class="filters">
-            <input type="text" id="filterText" placeholder="Filter log…">
-            <select id="filterLevel">
-              <option value="all">All</option>
-              <option value="warnerr">Warn / Error</option>
-              <option value="chat">Chat / Players</option>
+            <input type="text" id="filterText" placeholder="Filtrar…" aria-label="Filtrar o console por texto">
+            <select id="filterLevel" aria-label="Filtrar o console por tipo">
+              <option value="all">Tudo</option>
+              <option value="warnerr">Avisos e erros</option>
+              <option value="chat">Chat e jogadores</option>
             </select>
-            <button type="button" class="mini" id="autoScrollBtn">Auto-scroll: ON</button>
-            <button type="button" class="mini" id="copyLogBtn">Copy</button>
-            <button type="button" class="mini" id="clearLogBtn">Clear view</button>
+            <button type="button" class="mini" id="autoScrollBtn" aria-pressed="true">Rolagem automática</button>
+            <button type="button" class="mini" id="copyLogBtn">Copiar</button>
+            <button type="button" class="mini" id="clearLogBtn">Limpar tela</button>
           </div>
         </div>
-        <div id="log"></div>
+        <div id="log" role="log" aria-live="off" aria-label="Console do servidor" tabindex="0"></div>
         <form class="cmd-bar" id="cmdForm">
-          <input type="text" id="cmdInput" placeholder="Type server command (e.g. say Hello, help, save, time)…" autocomplete="off">
-          <button type="submit" class="primary">Send</button>
+          <input type="text" id="cmdInput" placeholder="Comando do servidor (ex.: say Oi, help, save, time)…" aria-label="Comando do servidor" autocomplete="off">
+          <button type="submit" class="primary">Enviar</button>
         </form>
       </section>
 
       <aside class="sidebar">
         <section class="panel">
           <div class="panel-head">
-            <h2>Online Players</h2>
+            <h2>Jogadores online</h2>
           </div>
           <div class="list" id="playersList">
-            <div class="empty">No players online.</div>
+            <div class="empty">Ninguém online.</div>
           </div>
         </section>
 
         <section class="panel">
           <div class="panel-head">
-            <h2>Recent Backups</h2>
+            <h2>Backups recentes</h2>
           </div>
           <div class="list" id="backupsList">
-            <div class="empty">No backups found.</div>
+            <div class="empty">Nenhum backup encontrado.</div>
           </div>
         </section>
       </aside>
     </div>
   </div>
 
-  <div id="toast"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
 
   <script>
     (function () {
       const params = new URLSearchParams(window.location.search);
-      const token = params.get('token') || '';
+      // sessionStorage survives a page reload but stays in this tab and ends with it.
+      const TOKEN_KEY = 'terracraft-dashboard-token';
+      let token = params.get('token') || '';
+      try {
+        if (token) {
+          window.sessionStorage.setItem(TOKEN_KEY, token);
+        } else {
+          token = window.sessionStorage.getItem(TOKEN_KEY) || '';
+        }
+      } catch (err) {
+        // Storage blocked by the browser: the panel still works until the page is reloaded.
+      }
       if (params.has('token')) {
         params.delete('token');
         const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
@@ -477,6 +498,13 @@
       let toastTimer = null;
       let currentPort = 7777;
 
+      const STATE_LABELS = { starting: 'Iniciando', online: 'Online', stopping: 'Desligando', stopped: 'Desligado' };
+
+      // Only touch live regions when the text changes, so screen readers don't repeat it on every poll.
+      function setText(el, text) {
+        if (el.textContent !== text) el.textContent = text;
+      }
+
       function showToast(msg) {
         toastEl.textContent = msg;
         toastEl.classList.add('show');
@@ -485,7 +513,7 @@
       }
 
       function showError(msg) {
-        errorBanner.textContent = msg;
+        setText(errorBanner, msg);
         errorBanner.style.display = msg ? 'block' : 'none';
       }
 
@@ -556,7 +584,7 @@
         if (!players || !players.length) {
           const empty = document.createElement('div');
           empty.className = 'empty';
-          empty.textContent = 'No players online.';
+          empty.textContent = 'Ninguém online.';
           playersList.appendChild(empty);
           return;
         }
@@ -573,7 +601,7 @@
         if (!backups || !backups.length) {
           const empty = document.createElement('div');
           empty.className = 'empty';
-          empty.textContent = 'No backups found.';
+          empty.textContent = 'Nenhum backup encontrado.';
           backupsList.appendChild(empty);
           return;
         }
@@ -600,13 +628,13 @@
 
       async function poll() {
         if (!token) {
-          showError('Missing dashboard session token. Open the URL printed by start-server.bat.');
+          showError('Falta a chave de acesso do painel. Abra o link que aparece na janela do start-server.bat.');
           return;
         }
         try {
           const res = await apiFetch('/api/status?since=' + sinceSeq);
           if (res.status === 403) {
-            showError('Invalid session token. Reopen the dashboard from the server console URL.');
+            showError('A chave de acesso mudou. Abra de novo o link que aparece na janela do start-server.bat.');
             return;
           }
           if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -615,17 +643,17 @@
 
           const st = data.state || 'starting';
           statusBadge.className = 'pill ' + st;
-          statusText.textContent = st.charAt(0).toUpperCase() + st.slice(1);
-          modeBadge.textContent = 'Mode: ' + String(data.mode || 'steam').toUpperCase();
+          setText(statusText, STATE_LABELS[st] || st);
+          modeBadge.textContent = 'Modo: ' + String(data.mode || 'steam').toUpperCase();
           currentPort = data.port || 7777;
 
           document.getElementById('statPlayers').textContent = (data.players ? data.players.length : 0) + ' / ' + (data.maxPlayers || 8);
-          document.getElementById('statWorld').textContent = 'World: ' + (data.world || '—');
+          document.getElementById('statWorld').textContent = 'Mundo: ' + (data.world || '—');
           document.getElementById('statUptime').textContent = formatUptime(data.uptimeSeconds);
-          document.getElementById('statErrors').textContent = 'Errors: ' + (data.errorCount || 0);
+          document.getElementById('statErrors').textContent = 'Erros: ' + (data.errorCount || 0);
           document.getElementById('statAddr').textContent = '127.0.0.1:' + currentPort;
           document.getElementById('statBackups').textContent = String(data.backups ? data.backups.length : 0);
-          document.getElementById('statLastBackup').textContent = (data.backups && data.backups.length) ? data.backups[0].updatedAt : 'No backup yet';
+          document.getElementById('statLastBackup').textContent = (data.backups && data.backups.length) ? data.backups[0].updatedAt : 'Nenhum backup ainda';
 
           renderPlayers(data.players || []);
           renderBackups(data.backups || []);
@@ -635,11 +663,11 @@
           if (data.nextSeq) sinceSeq = Math.max(sinceSeq, data.nextSeq - 1);
         } catch (err) {
           statusBadge.className = 'pill stopped';
-          statusText.textContent = 'Disconnected';
+          setText(statusText, 'Desconectado');
         }
       }
 
-      async function sendAction(action) {
+      async function sendAction(action, label) {
         try {
           const res = await apiFetch('/api/action', {
             method: 'POST',
@@ -647,37 +675,37 @@
             body: JSON.stringify({ action: action })
           });
           if (!res.ok) throw new Error('HTTP ' + res.status);
-          showToast('Action sent: ' + action);
+          showToast('Enviado: ' + label);
           poll();
         } catch (err) {
-          showToast('Failed to send action: ' + action);
+          showToast('Não foi possível enviar: ' + label);
         }
       }
 
       document.querySelectorAll('button[data-action]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          sendAction(btn.getAttribute('data-action'));
+          sendAction(btn.getAttribute('data-action'), btn.textContent);
         });
       });
 
       document.getElementById('stopBtn').addEventListener('click', function () {
-        if (window.confirm('Save the world and stop the server cleanly?')) {
-          sendAction('stop');
+        if (window.confirm('Salvar o mundo e desligar o servidor?')) {
+          sendAction('stop', 'Parar e salvar');
         }
       });
 
       document.getElementById('copyAddrBtn').addEventListener('click', async function () {
         try {
           await navigator.clipboard.writeText('127.0.0.1');
-          showToast('Copied 127.0.0.1');
+          showToast('127.0.0.1 copiado');
         } catch (err) {
-          showToast('Copy failed');
+          showToast('Não foi possível copiar');
         }
       });
 
       autoScrollBtn.addEventListener('click', function () {
         autoScroll = !autoScroll;
-        autoScrollBtn.textContent = 'Auto-scroll: ' + (autoScroll ? 'ON' : 'OFF');
+        autoScrollBtn.setAttribute('aria-pressed', String(autoScroll));
         if (autoScroll) logEl.scrollTop = logEl.scrollHeight;
       });
 
@@ -685,9 +713,9 @@
         const lines = allLogs.filter(matchesFilter).map(function (e) { return '[' + e.ts + '] ' + e.text; }).join('\n');
         try {
           await navigator.clipboard.writeText(lines);
-          showToast('Log copied');
+          showToast('Console copiado');
         } catch (err) {
-          showToast('Copy failed');
+          showToast('Não foi possível copiar');
         }
       });
 
@@ -716,7 +744,7 @@
           if (!res.ok) throw new Error('HTTP ' + res.status);
           poll();
         } catch (err) {
-          showToast('Failed to send command');
+          showToast('Não foi possível enviar o comando');
         }
       });
 

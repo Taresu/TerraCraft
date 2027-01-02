@@ -396,7 +396,7 @@ exit /b 0
         # GET / returns dashboard HTML
         $htmlResp = Invoke-WebRequest -Uri "$baseUrl/" -UseBasicParsing -TimeoutSec 5
         Assert-Equal ([int]$htmlResp.StatusCode) 200 'GET / deveria retornar 200'
-        Assert-True ($htmlResp.Content -match 'TerraCraft Server Dashboard') 'HTML do dashboard incorreto'
+        Assert-True ($htmlResp.Content -match 'Painel do servidor TerraCraft') 'HTML do dashboard incorreto'
 
         # GET /api/status without token returns 403
         $got403 = $false
