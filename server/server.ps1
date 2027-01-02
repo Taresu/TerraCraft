@@ -774,7 +774,7 @@ public static class TerraCraftCloseGuard
     $dashHandle = $null
     if ($dashPort -gt 0) {
         $dashToken = New-DashboardToken
-        $logoPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'assets\terracraft-logo.png'
+        $logoPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'assets\xablaria-logo.png'
         $htmlPath = Join-Path $PSScriptRoot 'dashboard.html'
         $dashState = New-DashboardState $nome $modoEscolhido $porta $maxPlayers $backups $logPath $dashToken $logoPath $htmlPath
         try {

@@ -7,7 +7,7 @@ on:
       - tmodloader.patch
       - client/**
       - server/**
-      - assets/terracraft-logo.png
+      - assets/xablaria-logo.png
       - mods/**
       - requirements-build.txt
       - licenses/**
@@ -251,7 +251,7 @@ jobs:
           Copy-Item -Path 'client/play-terracraft.bat', 'client/client.ps1' -Destination "$stageClient/" -Force
           Copy-Item -Path '_upstream_g2a/dist/Guide2Achieve/*' -Destination "$stageClient/Guide2Achieve/" -Recurse -Force
           Copy-Item -Path 'server/JOIN-GUIDE-PTBR.html', 'server/JOIN-GUIDE-PTBR.md' -Destination "$stageClient/guide/" -Force
-          Copy-Item -Path 'assets/terracraft-logo.png' -Destination "$stageClient/assets/" -Force
+          Copy-Item -Path 'assets/xablaria-logo.png' -Destination "$stageClient/assets/" -Force
           Copy-Item -Path 'LICENSE' -Destination "$stageClient/" -Force
           Compress-Archive -Path "$stageClient/*" -DestinationPath 'TerraCraft-Client-Windows.zip' -Force
 
@@ -261,7 +261,7 @@ jobs:
           foreach ($f in $serverFiles) {
             Copy-Item -LiteralPath "server/$f" -Destination "$stageServer/server/" -Force
           }
-          Copy-Item -Path 'assets/terracraft-logo.png' -Destination "$stageServer/assets/" -Force
+          Copy-Item -Path 'assets/xablaria-logo.png' -Destination "$stageServer/assets/" -Force
           New-Item -ItemType Directory -Force -Path "$stageServer/mods" | Out-Null
           Copy-Item -Path 'mods/TerraCraftAnnouncer' -Destination "$stageServer/mods/" -Recurse -Force
           Copy-Item -Path 'LICENSE' -Destination "$stageServer/" -Force
@@ -291,10 +291,10 @@ jobs:
         run: |
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $expected = @{
-            'TerraCraft-Client-Windows.zip' = @('play-terracraft.bat', 'client.ps1', 'LICENSE', 'assets/terracraft-logo.png', 'guide/JOIN-GUIDE-PTBR.html',
+            'TerraCraft-Client-Windows.zip' = @('play-terracraft.bat', 'client.ps1', 'LICENSE', 'assets/xablaria-logo.png', 'guide/JOIN-GUIDE-PTBR.html',
               'Guide2Achieve/Guide2Achieve.exe', 'Guide2Achieve/LICENSE', 'Guide2Achieve/TRADEMARK.md', 'Guide2Achieve/THIRD-PARTY-NOTICES.txt',
               'Guide2Achieve/licenses/GPL-3.0.txt', 'Guide2Achieve/licenses/LGPL-3.0.txt', 'Guide2Achieve/licenses/LGPL-2.1.txt', 'Guide2Achieve/licenses/python-LICENSE.txt')
-            'TerraCraft-Server-Windows.zip' = @('LICENSE', 'assets/terracraft-logo.png', 'server/start-server.bat', 'server/server.ps1', 'server/dashboard.ps1',
+            'TerraCraft-Server-Windows.zip' = @('LICENSE', 'assets/xablaria-logo.png', 'server/start-server.bat', 'server/server.ps1', 'server/dashboard.ps1',
               'server/dashboard.html', 'server/config.txt', 'mods/TerraCraftAnnouncer/build.txt', 'mods/TerraCraftAnnouncer/TerraCraftAnnouncer.cs')
             'Guide2Achieve-tModLoader-source.zip' = @('Guide2Achieve-tModLoader/LICENSE', 'Guide2Achieve-tModLoader/pyproject.toml', 'Guide2Achieve-tModLoader/uv.lock')
           }

@@ -402,7 +402,7 @@ exit /b 0
     Assert-Equal $dashToken.Length 32 'Token do dashboard deve ter 32 hex chars'
     $dashLog = Join-Path $TempRoot 'dash-test.log'
     $htmlFile = Join-Path $ServidorSrc 'dashboard.html'
-    $logoFile = Join-Path $RepoRoot 'assets\terracraft-logo.png'
+    $logoFile = Join-Path $RepoRoot 'assets\xablaria-logo.png'
     $dashState = New-DashboardState 'TerraCraft' 'steam' 7777 8 $BackupsDir $dashLog $dashToken $logoFile $htmlFile
     $dashHandle = Start-DashboardServer $dashState $dashPort
     try {

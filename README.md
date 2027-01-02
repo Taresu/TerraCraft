@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/terracraft-logo.png" alt="TerraCraft" width="380">
+  <img src="assets/xablaria-logo.png" alt="TerraCraft" width="380">
 </p>
 
 # TerraCraft (Terraria 3D)

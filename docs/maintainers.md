@@ -11,7 +11,7 @@
 - `update-guide2achieve.ps1` / `update-guide2achieve.sh` — clone (first run) and rebase the local gitignored `Guide2Achieve/` checkout onto upstream `main`.
 - `tests/test-server.ps1` & `tests/test-client.ps1` — launcher and dashboard test suites (Windows PowerShell 5.1 & PowerShell 7+).
 - `scripts/check_workshop_updates.py` & `.3d-terraria-state.json` — stdlib-only Steam Workshop update and changelog checker for `3856027527` and `3021379176`.
-- `assets/terracraft-logo.png` — logo embedded in `README.md`, `JOIN-GUIDE-PTBR.md`, `JOIN-GUIDE-PTBR.html`, and `dashboard.html`.
+- `assets/xablaria-logo.png` — logo embedded in `README.md`, `JOIN-GUIDE-PTBR.md`, `JOIN-GUIDE-PTBR.html`, and `dashboard.html`.
 
 ## Keeping Guide2Achieve synced locally
 
@@ -32,10 +32,10 @@ On first run, the script clones `main`, creates branch `tmodloader`, and applies
 
 ## GitHub Actions workflows
 
-- [`.github/workflows/sync-guide2achieve.yml`](../.github/workflows/sync-guide2achieve.yml) — runs every 6h, on manual dispatch, and on pushes to `tmodloader.patch`, `client/**`, `server/**`, `mods/**`, `requirements-build.txt`, or `assets/terracraft-logo.png`. Runs the `test-server.yml` checks, reapplies `tmodloader.patch` against upstream `main`, runs Linux (`xvfb`) + Windows offscreen tests, builds and attests both **`TerraCraft-Client-Windows.zip`** and **`TerraCraft-Server-Windows.zip`**, uploads the 30-day Actions artifact, and publishes a numbered Release (`vYEAR.MONTH.DAY.RUN`) marked as Latest, with the source of the Guide2Achieve build. The same ZIPs also replace the ones on the `terracraft-latest` Release, which older packages still link to: do not delete it. On pull requests it builds the packages as artifacts and publishes nothing. Only after publishing, it commits the new `.guide2achieve-base` and moves the `terracraft-latest` tag to the published commit, so a failed run is retried on the next schedule. Opens a GitHub Issue when any job fails.
+- [`.github/workflows/sync-guide2achieve.yml`](../.github/workflows/sync-guide2achieve.yml) — runs every 6h, on manual dispatch, and on pushes to `tmodloader.patch`, `client/**`, `server/**`, `mods/**`, `requirements-build.txt`, or `assets/xablaria-logo.png`. Runs the `test-server.yml` checks, reapplies `tmodloader.patch` against upstream `main`, runs Linux (`xvfb`) + Windows offscreen tests, builds and attests both **`TerraCraft-Client-Windows.zip`** and **`TerraCraft-Server-Windows.zip`**, uploads the 30-day Actions artifact, and publishes a numbered Release (`vYEAR.MONTH.DAY.RUN`) marked as Latest, with the source of the Guide2Achieve build. The same ZIPs also replace the ones on the `terracraft-latest` Release, which older packages still link to: do not delete it. On pull requests it builds the packages as artifacts and publishes nothing. Only after publishing, it commits the new `.guide2achieve-base` and moves the `terracraft-latest` tag to the published commit, so a failed run is retried on the next schedule. Opens a GitHub Issue when any job fails.
 - [`.github/workflows/watch-3d-terraria.yml`](../.github/workflows/watch-3d-terraria.yml) — checks Steam Workshop updates 3×/day (`0 */8 * * *`), opens a GitHub Issue with sanitized release notes, host checklist, and a PT-BR notice for friends, and then updates `.3d-terraria-state.json`.
 - [`.github/workflows/test-server.yml`](../.github/workflows/test-server.yml) — runs `tests/test-server.ps1` and `tests/test-client.ps1` on Windows PowerShell 5.1 and PowerShell 7+, compiles `mods/TerraCraftAnnouncer` against a pinned tModLoader release, and runs Linux checks for Bash syntax, watcher unit tests, workflow YAML, 40-char SHA pinning, and empty `password=`.
-- [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml) — deploys `site/` + `assets/terracraft-logo.png` to GitHub Pages (`terracraft.thales-salata.dev`) on pushes to `site/**` or `assets/terracraft-logo.png`.
+- [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml) — deploys `site/` + `assets/xablaria-logo.png` to GitHub Pages (`terracraft.thales-salata.dev`) on pushes to `site/**` or `assets/xablaria-logo.png`.
 
 ### Scheduled workflows stop after 60 quiet days
 

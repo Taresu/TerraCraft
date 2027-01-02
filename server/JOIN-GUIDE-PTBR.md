@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../assets/terracraft-logo.png" alt="TerraCraft" width="360">
+  <img src="../assets/xablaria-logo.png" alt="TerraCraft" width="360">
 </p>
 
 # Como entrar no TerraCraft (Terraria 3D)
