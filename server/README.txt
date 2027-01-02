@@ -33,7 +33,7 @@ LIGAR (1 ENTER)
      instalado/ativo, Steam Achievement Fix), porta TCP em uso e Steam aberta
      (no modo Steam). Use -SemChecarMods para pular a checagem da Oficina.
    - O convite pronto (sem senha no modo Steam; com senha no modo IP) é copiado para a área de transferência (Ctrl+V).
-2. Para desligar salvando o mundo, clique em "Stop & Save" no dashboard ou digite: exit. Fechar no X pode perder progresso.
+2. Para desligar salvando o mundo, clique em "Stop & Save" no dashboard, digite: exit ou aperte Ctrl+C (interceptado com segurança para salvar antes de fechar). Fechar no X tenta enviar exit automaticamente, mas o Windows só espera ~5s antes de encerrar — para mundos grandes, prefira exit, Ctrl+C ou Stop & Save.
 
 CONFIGURAÇÃO E GIT
 - config.txt: ajustes padrão versionados no Git (não altere a senha ali).

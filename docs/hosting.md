@@ -60,7 +60,7 @@ On every launch, `server.ps1`:
 
 ## 4. Shutting down safely
 
-Always click **Stop & Save** on the dashboard or type **`exit`** in the server window so the world saves cleanly. Closing with the window `X` button can lose recent progress.
+Always click **Stop & Save** on the dashboard, type **`exit`**, or press **`Ctrl+C`** in the server window (`Ctrl+C` is safely intercepted to send `exit` and wait for the save to finish). Closing with the window **`X`** button makes a best-effort `exit` save via Windows' close handler, but Windows enforces a ~5-second timeout before terminating the console, so large 3D worlds should still use **Stop & Save**, **`exit`**, or **`Ctrl+C`**.
 
 ## 5. Worlds, backups, and tuning
 

@@ -543,7 +543,7 @@ try {
     # Sem clipboard disponível no ambiente.
 }
 
-Write-Host 'Para desligar salvando o mundo, digite: exit' -ForegroundColor Yellow
+Write-Host 'Para desligar salvando o mundo, digite: exit (ou aperte Ctrl+C)' -ForegroundColor Yellow
 $iniciar = if ($env:OS -eq 'Windows_NT') { 'start-tModLoaderServer.bat' } else { 'start-tModLoaderServer.sh' }
 $dashScript = Join-Path $PSScriptRoot 'dashboard.ps1'
 
@@ -556,6 +556,85 @@ if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
     }
 } else {
     . $dashScript
+    if ($env:OS -eq 'Windows_NT' -and -not ('TerraCraftCloseGuard' -as [type])) {
+        try {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+
+public static class TerraCraftCloseGuard
+{
+    private delegate bool HandlerRoutine(uint ctrlType);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetConsoleCtrlHandler(HandlerRoutine handler, bool add);
+
+    private static HandlerRoutine _handler;
+    private static Process _proc;
+    private static int _triggered;
+
+    public static void Arm(Process proc)
+    {
+        _proc = proc;
+        Interlocked.Exchange(ref _triggered, 0);
+        if (_handler == null)
+        {
+            _handler = new HandlerRoutine(OnCtrl);
+            SetConsoleCtrlHandler(_handler, true);
+        }
+    }
+
+    public static void Disarm()
+    {
+        _proc = null;
+        if (_handler != null)
+        {
+            SetConsoleCtrlHandler(_handler, false);
+            _handler = null;
+        }
+    }
+
+    private static bool OnCtrl(uint ctrlType)
+    {
+        // 2 = CTRL_CLOSE_EVENT, 5 = CTRL_LOGOFF_EVENT, 6 = CTRL_SHUTDOWN_EVENT
+        if (ctrlType != 2 && ctrlType != 5 && ctrlType != 6)
+        {
+            return false;
+        }
+        if (Interlocked.Exchange(ref _triggered, 1) != 0)
+        {
+            return true;
+        }
+        Process p = _proc;
+        if (p == null)
+        {
+            return false;
+        }
+        try
+        {
+            if (!p.HasExited)
+            {
+                byte[] bytes = new UTF8Encoding(false).GetBytes("exit\r\n");
+                p.StandardInput.BaseStream.Write(bytes, 0, bytes.Length);
+                p.StandardInput.BaseStream.Flush();
+                p.WaitForExit(4500);
+            }
+        }
+        catch
+        {
+        }
+        return true;
+    }
+}
+'@
+        } catch {
+            # Continue without native close handler if Add-Type is blocked.
+        }
+    }
+
     function Send-ServerStdin($Process, [string]$Text) {
         if ($null -eq $Process) { return }
         try {
@@ -615,12 +694,21 @@ if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
     $pendingBackupAt = $null
     $serverExitCode = 0
     $dashReadyShown = $false
+    $stoppingSent = $false
+    $prevTreatCtrlC = $null
     $outTask = $null
     $errTask = $null
 
     Push-Location -LiteralPath $PastaTml
     try {
         [void]$proc.Start()
+        if ($env:OS -eq 'Windows_NT' -and ('TerraCraftCloseGuard' -as [type])) {
+            [TerraCraftCloseGuard]::Arm($proc)
+        }
+        try {
+            $prevTreatCtrlC = [Console]::TreatControlCAsInput
+            [Console]::TreatControlCAsInput = $true
+        } catch {}
         $outTask = $proc.StandardOutput.ReadLineAsync()
         $errTask = $proc.StandardError.ReadLineAsync()
 
@@ -666,6 +754,9 @@ if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
             if ($dashHandle) {
                 while ($dashHandle.State.commandQueue.Count -gt 0) {
                     $cmd = [string]$dashHandle.State.commandQueue.Dequeue()
+                    if ($cmd.Trim().ToLowerInvariant() -eq 'exit') {
+                        $stoppingSent = $true
+                    }
                     Send-ServerStdin $proc $cmd
                     $didWork = $true
                 }
@@ -698,9 +789,23 @@ if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
             try {
                 if ([Console]::KeyAvailable) {
                     $key = [Console]::ReadKey($true)
-                    if ($key.Key -eq 'Enter') {
+                    if (($key.Key -eq 'C' -and (($key.Modifiers -band [ConsoleModifiers]::Control) -ne 0)) -or $key.KeyChar -eq [char]3) {
+                        if (-not $stoppingSent) {
+                            $stoppingSent = $true
+                            $consoleBuf = ''
+                            Write-Host "`n[TerraCraft] Ctrl+C detectado: salvando o mundo e desligando com segurança (aguarde)..." -ForegroundColor Yellow
+                            Send-ServerStdin $proc 'exit'
+                            if ($dashHandle) {
+                                $dashHandle.State.state = 'stopping'
+                                Add-DashboardLog $dashHandle.State '> exit (Ctrl+C)' 'cmd'
+                            }
+                        }
+                    } elseif ($key.Key -eq 'Enter') {
                         Write-Host ''
                         Send-ServerStdin $proc $consoleBuf
+                        if ($consoleBuf.Trim().ToLowerInvariant() -eq 'exit') {
+                            $stoppingSent = $true
+                        }
                         if ($dashHandle -and $consoleBuf) {
                             Add-DashboardLog $dashHandle.State ("> $consoleBuf") 'cmd'
                             if ($consoleBuf.Trim().ToLowerInvariant() -eq 'exit') {
@@ -713,7 +818,7 @@ if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
                             $consoleBuf = $consoleBuf.Substring(0, $consoleBuf.Length - 1)
                             Write-Host "`b `b" -NoNewline
                         }
-                    } elseif ($key.KeyChar -ne [char]0) {
+                    } elseif ([int]$key.KeyChar -ge 32) {
                         $consoleBuf += $key.KeyChar
                         Write-Host $key.KeyChar -NoNewline
                     }
@@ -769,6 +874,12 @@ if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
         }
         try { $serverExitCode = $proc.ExitCode } catch {}
     } finally {
+        if ($env:OS -eq 'Windows_NT' -and ('TerraCraftCloseGuard' -as [type])) {
+            [TerraCraftCloseGuard]::Disarm()
+        }
+        if ($null -ne $prevTreatCtrlC) {
+            try { [Console]::TreatControlCAsInput = $prevTreatCtrlC } catch {}
+        }
         if ($dashHandle) {
             $dashHandle.State.state = 'stopped'
             Add-DashboardLog $dashHandle.State '[Dashboard] Server process exited.' 'warn'
@@ -776,7 +887,7 @@ if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
         try {
             if ($proc -and -not $proc.HasExited) {
                 Send-ServerStdin $proc 'exit'
-                [void]$proc.WaitForExit(10000)
+                [void]$proc.WaitForExit(30000)
             }
         } catch {}
         try { if ($proc) { $proc.Dispose() } } catch {}
