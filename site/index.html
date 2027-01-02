@@ -9,7 +9,7 @@
   <link rel="icon" href="favicon.ico" sizes="48x48">
   <link rel="icon" href="favicon.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <meta name="theme-color" content="#101b15">
+  <meta name="theme-color" content="#182046">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
   <meta property="og:site_name" content="Xablaria">
@@ -120,23 +120,28 @@
       font-display: swap;
     }
 
+    /* Night and fire, sampled from the logo. The palette is listed in docs/brand.md. */
     :root {
-      --cavern: #101b15;
-      --canopy: #16261d;
-      --basalt: #202d27;
-      --stone-line: #354b40;
-      --grass: #56be44;
-      --grass-hover: #64ce52;
-      --grass-ink: #0f240e;
-      --gold: #f2c14e;
-      --gold-soft: rgba(242, 193, 78, 0.12);
-      --sky: #7dd3fc;
-      --ink: #eef4ef;
-      --moss: #a8bdb1;
-      --console: #0b140f;
-      --radius-sm: 6px;
-      --radius-md: 12px;
-      --radius-lg: 18px;
+      color-scheme: dark;
+      --night: #10152f;
+      --panel: #182643;
+      --line: #385480;
+      --ground: #0e1c28;
+      --deep: #0a0f24;
+      --amber: #fcbf42;
+      --amber-hover: #ffd06e;
+      --amber-ink: #2a1503;
+      --ember: #d2764f;
+      --ember-text: #f29a70;
+      --leaf: #a9c76a;
+      --sky: #8fd0f5;
+      --ink: #f6f1e4;
+      --mist: #b9c6e0;
+      --radius-sm: 5px;
+      --radius-md: 8px;
+      --radius-lg: 10px;
+      --display: "Space Grotesk", system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
     * { box-sizing: border-box; }
@@ -146,32 +151,25 @@
     body {
       margin: 0;
       color: var(--ink);
-      background:
-        radial-gradient(920px 500px at 50% -10%, rgba(86, 190, 68, 0.16), transparent 65%),
-        radial-gradient(700px 420px at 90% 35%, rgba(242, 193, 78, 0.06), transparent 70%),
-        var(--cavern);
+      background: var(--night);
       font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
       line-height: 1.62;
       -webkit-font-smoothing: antialiased;
     }
 
-    a {
-      color: var(--sky);
-      text-decoration: none;
-    }
+    a { color: var(--sky); }
 
-    a:hover, a:focus-visible {
-      text-decoration: underline;
-    }
+    a:hover { color: #c4e7fb; }
 
     :focus-visible {
-      outline: 2px solid var(--gold);
+      outline: 3px solid var(--amber);
       outline-offset: 3px;
+      border-radius: 3px;
     }
 
     .wrap {
       width: 100%;
-      max-width: 1040px;
+      max-width: 1120px;
       margin: 0 auto;
       padding: 0 22px;
     }
@@ -181,23 +179,21 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      backdrop-filter: blur(12px);
-      background: rgba(16, 27, 21, 0.84);
-      border-bottom: 1px solid rgba(53, 75, 64, 0.65);
+      background: #182046;
     }
 
     .topbar-inner {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 6px 16px;
       min-height: 62px;
     }
 
     .brand-link {
-      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-family: var(--display);
       font-weight: 700;
-      font-size: 1.05rem;
+      font-size: 1.15rem;
       letter-spacing: -0.02em;
       color: var(--ink);
       display: inline-flex;
@@ -206,255 +202,263 @@
       text-decoration: none;
     }
 
-    .brand-cube {
-      width: 14px;
-      height: 14px;
-      border-radius: 3px;
-      background: linear-gradient(180deg, var(--grass) 0 42%, #7a5438 42% 100%);
-      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+    .brand-link img {
+      display: block;
+      border-radius: var(--radius-sm);
     }
 
     nav {
       display: flex;
       align-items: center;
-      gap: 20px;
-      flex-wrap: wrap;
+      gap: 4px 22px;
+      white-space: nowrap;
     }
 
     nav a {
-      color: var(--moss);
-      font-size: 0.9rem;
+      color: var(--ink);
+      font-size: 0.94rem;
       font-weight: 500;
+      padding: 6px 0;
+      text-decoration: none;
+      border-bottom: 2px solid transparent;
     }
 
     nav a:hover {
       color: var(--ink);
-      text-decoration: none;
+      border-bottom-color: var(--amber);
     }
 
-    /* Hero */
+    /* Hero: the picture ends in cubes and the sky behind it follows the sky of the logo */
     .hero {
-      padding: 58px 0 48px;
-      text-align: center;
+      --pic: min(560px, 46vw);
+      position: relative;
+      padding-bottom: 84px;
+      background:
+        radial-gradient(circle, #fff 1px, transparent 1.6px) 30px -20px / 210px 90px repeat-x,
+        radial-gradient(circle, #c9d6ff 1px, transparent 1.6px) 130px -20px / 290px 150px repeat-x,
+        linear-gradient(#182046 0, #1d2a58 calc(var(--pic) * 0.15), #23386c calc(var(--pic) * 0.32), #2c4a72 calc(var(--pic) * 0.52), #28495c calc(var(--pic) * 0.74), #1e3b3a calc(var(--pic) * 0.95), #16302f 100%);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 136px;
+      background: url("assets/treeline.svg") 50% 100% / 720px 136px repeat-x;
+      pointer-events: none;
+    }
+
+    .hero-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--pic);
+      gap: 36px;
+      align-items: center;
     }
 
     .hero-logo {
-      width: min(400px, 78vw);
+      order: 2;
+      width: var(--pic);
       height: auto;
       display: block;
-      margin: 0 auto 16px;
-      border-radius: var(--radius-lg);
-      filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.5));
-      animation: settleIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    @keyframes settleIn {
-      from { opacity: 0; transform: translateY(10px) scale(0.985); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     .slogan {
-      font-family: "Space Grotesk", system-ui, sans-serif;
-      font-size: clamp(1.05rem, 2.6vw, 1.35rem);
-      font-weight: 600;
-      color: var(--gold);
-      margin: 0 auto 26px;
+      font-family: var(--display);
+      font-size: clamp(1.9rem, 3.6vw, 2.9rem);
+      line-height: 1.05;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--amber);
+      margin: 0 0 8px;
     }
 
-    .slogan small {
-      display: block;
-      margin-top: 4px;
-      font-size: 1rem;
-      color: var(--ink);
+    .chaos {
+      font-family: var(--display);
+      font-size: clamp(1.1rem, 1.8vw, 1.35rem);
+      font-weight: 600;
+      margin: 0 0 26px;
     }
 
     h1 {
-      font-family: "Space Grotesk", system-ui, sans-serif;
-      font-size: clamp(2rem, 5vw, 3.35rem);
-      line-height: 1.08;
-      letter-spacing: -0.03em;
-      max-width: 18ch;
-      margin: 0 auto 16px;
+      font-family: var(--display);
+      font-size: clamp(1.45rem, 2.3vw, 1.85rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      margin: 0 0 10px;
     }
 
     .hero-copy {
-      max-width: 58ch;
-      margin: 0 auto 28px;
-      color: var(--moss);
-      font-size: clamp(1rem, 2vw, 1.12rem);
+      max-width: 50ch;
+      margin: 0 0 26px;
+      font-size: 1.06rem;
     }
 
     .hero-actions {
       display: flex;
-      justify-content: center;
       flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 18px;
+      gap: 14px;
+      margin-bottom: 20px;
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 12px 20px;
+      min-height: 46px;
+      padding: 10px 20px;
       border-radius: var(--radius-sm);
+      font: inherit;
       font-weight: 700;
-      font-size: 0.96rem;
+      font-size: 1rem;
+      line-height: 1.25;
+      text-align: center;
       border: 1px solid transparent;
       cursor: pointer;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
       text-decoration: none;
+      transition: background-color 0.15s ease;
     }
 
-    .btn:hover { text-decoration: none; }
-
-    .btn-primary {
-      background: var(--grass);
-      color: var(--grass-ink);
-      box-shadow: 0 3px 0 #347a27;
+    .btn-primary,
+    .btn-primary:hover {
+      background: var(--amber);
+      color: var(--amber-ink);
+      box-shadow: inset 0 -4px 0 var(--ember);
+      padding-bottom: 13px;
     }
 
-    .btn-primary:hover { background: var(--grass-hover); }
+    .btn-primary:hover { background: var(--amber-hover); }
 
-    .btn-ghost {
-      background: rgba(255, 255, 255, 0.04);
+    .btn-ghost,
+    .btn-ghost:hover {
+      background: var(--deep);
       color: var(--ink);
-      border-color: var(--stone-line);
+      border-color: #a9bbdc;
     }
 
-    .btn-ghost:hover { background: rgba(255, 255, 255, 0.09); }
+    .btn-ghost:hover { background: #1b2750; }
 
     .btn-sm {
+      min-height: 36px;
       padding: 6px 12px;
-      font-size: 0.84rem;
+      font-size: 0.88rem;
       font-weight: 600;
     }
 
+    .btn-primary.btn-sm { box-shadow: inset 0 -3px 0 var(--ember); padding-bottom: 8px; }
+
     .hero-note {
-      color: var(--moss);
-      font-size: 0.88rem;
+      max-width: 54ch;
+      font-size: 0.92rem;
       margin: 0;
     }
 
-    /* Section spacing */
+    /* Sections */
     section {
-      scroll-margin-top: 80px;
-      padding: 46px 0;
-      border-top: 1px solid rgba(53, 75, 64, 0.55);
+      scroll-margin-top: 70px;
+      padding: clamp(44px, 6vw, 76px) 0;
     }
 
+    #como-entrar { background: var(--ground); }
+    #perguntas { background: var(--ground); }
+
     h2 {
-      font-family: "Space Grotesk", system-ui, sans-serif;
-      font-size: clamp(1.45rem, 3vw, 2rem);
-      letter-spacing: -0.025em;
+      font-family: var(--display);
+      font-size: clamp(1.7rem, 3.4vw, 2.4rem);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
       margin: 0 0 10px;
     }
 
+    h3 {
+      font-family: var(--display);
+      font-size: 1.2rem;
+      line-height: 1.25;
+      margin: 0 0 6px;
+    }
+
     .section-lead {
-      color: var(--moss);
+      color: var(--mist);
       max-width: 62ch;
-      margin: 0 0 28px;
-      font-size: 0.98rem;
+      margin: 0 0 32px;
+      font-size: 1.05rem;
     }
 
     code {
-      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-family: var(--mono);
       font-size: 0.87em;
-      background: var(--console);
-      border: 1px solid rgba(53, 75, 64, 0.8);
+      background: var(--deep);
+      border: 1px solid var(--line);
       padding: 2px 6px;
-      border-radius: 5px;
-      color: #d8ebe0;
+      border-radius: 4px;
+      color: #ffe2a6;
+      overflow-wrap: anywhere;
     }
 
-    /* Stepped vertical rail (genuine 4-step sequence) */
+    /* Steps: a 2 by 2 grid of numbered blocks */
     .rail {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
-      padding-left: 44px;
-    }
-
-    .rail::before {
-      content: "";
-      position: absolute;
-      left: 14px;
-      top: 12px;
-      bottom: 12px;
-      width: 2px;
-      background: var(--stone-line);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 34px 48px;
     }
 
     .step {
       position: relative;
-      max-width: 760px;
+      padding-left: 62px;
     }
 
     .step-num {
       position: absolute;
-      left: -44px;
-      top: 2px;
-      width: 30px;
-      height: 30px;
-      border-radius: 6px;
-      background: var(--canopy);
-      border: 1px solid var(--grass);
-      color: var(--grass);
-      font-family: "Space Grotesk", system-ui, sans-serif;
+      left: 0;
+      top: 0;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      background: var(--amber);
+      box-shadow: inset 0 -5px 0 var(--ember);
+      color: var(--amber-ink);
+      font-family: var(--display);
       font-weight: 700;
-      font-size: 0.92rem;
-      display: grid;
-      place-items: center;
-    }
-
-    .step h3 {
-      margin: 0 0 6px;
-      font-size: 1.12rem;
-      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-size: 1.25rem;
+      line-height: 40px;
+      text-align: center;
     }
 
     .step p {
-      margin: 0 0 10px;
-      color: var(--moss);
-      max-width: 68ch;
+      margin: 0 0 12px;
+      color: var(--mist);
+      max-width: 62ch;
     }
+
+    .step strong, .ach-notes strong, .host p strong { color: var(--ink); }
 
     .hint-box {
-      display: inline-block;
-      margin-top: 4px;
-      padding: 9px 12px;
-      border-left: 3px solid var(--gold);
-      background: var(--gold-soft);
-      color: #f6e7bb;
-      font-size: 0.88rem;
-      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding: 10px 14px;
+      background: #33251f;
+      color: #ffe2a6;
+      font-size: 0.92rem;
+      border-radius: var(--radius-sm);
     }
 
-    /* Manual links drawer */
     details.manual {
-      margin-top: 12px;
-      background: var(--canopy);
-      border: 1px solid var(--stone-line);
+      background: var(--panel);
       border-radius: var(--radius-md);
-      padding: 10px 14px;
+      padding: 0 16px;
     }
 
     details.manual summary {
       cursor: pointer;
       font-weight: 600;
-      font-size: 0.92rem;
-      color: var(--ink);
+      padding: 13px 0;
     }
 
     .manual-list {
       list-style: none;
-      margin: 12px 0 4px;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      margin: 0;
+      padding: 0 0 14px;
     }
 
     .manual-row {
@@ -463,188 +467,200 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(53, 75, 64, 0.55);
-      font-size: 0.9rem;
-    }
-
-    .manual-row:first-child {
-      padding-top: 0;
-      border-top: none;
+      padding: 12px 0;
+      border-top: 1px solid var(--line);
+      font-size: 0.94rem;
     }
 
     .manual-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
     }
 
-    /* Asymmetric achievements + sync band */
+    /* Achievements and sync */
     .split {
       display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
-      gap: 28px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 40px;
       align-items: start;
     }
 
     .game-preview {
-      background: var(--console);
-      border: 1px solid var(--stone-line);
+      background: var(--deep);
+      border: 2px solid var(--line);
       border-radius: var(--radius-lg);
-      padding: 18px;
+      padding: 20px;
     }
 
     .chat-log {
-      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.85rem;
-      line-height: 1.65;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      margin-bottom: 16px;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      line-height: 1.6;
+      margin-bottom: 18px;
     }
 
-    .chat-join { color: var(--grass); }
-    .chat-ach { color: var(--gold); font-weight: 600; }
-    .chat-sys { color: var(--moss); }
+    .chat-log div + div { margin-top: 6px; }
+    .chat-join { color: var(--leaf); }
+    .chat-ach { color: var(--amber); font-weight: 600; }
+    .chat-sys { color: var(--mist); }
 
     .trophy-banner {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 11px 14px;
+      gap: 14px;
+      padding: 14px;
       border-radius: var(--radius-md);
-      background: linear-gradient(135deg, rgba(242, 193, 78, 0.16), rgba(32, 45, 39, 0.95));
-      border: 1px solid rgba(242, 193, 78, 0.45);
+      background: #3b2a2a;
     }
 
     .trophy-mark {
-      width: 34px;
-      height: 34px;
+      width: 40px;
+      height: 40px;
       flex-shrink: 0;
-      border-radius: 7px;
-      background: rgba(242, 193, 78, 0.18);
-      border: 1px solid rgba(242, 193, 78, 0.6);
+      border-radius: var(--radius-sm);
+      background: var(--amber);
+      box-shadow: inset 0 -4px 0 var(--ember);
       display: grid;
       place-items: center;
-      color: var(--gold);
-      font-weight: 700;
-      font-size: 1rem;
+      color: var(--amber-ink);
+      font-size: 1.2rem;
     }
 
     .trophy-title {
-      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-family: var(--display);
       font-weight: 700;
-      font-size: 0.96rem;
-      color: var(--ink);
     }
 
     .trophy-sub {
-      font-size: 0.82rem;
-      color: #dfd0a1;
+      font-size: 0.88rem;
+      color: #f3d9bd;
     }
 
     .ach-notes {
-      margin: 16px 0 0;
-      padding-left: 18px;
-      color: var(--moss);
-      font-size: 0.93rem;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: var(--mist);
+      font-size: 0.97rem;
     }
 
-    .sync-panel {
-      background: var(--canopy);
-      border: 1px solid var(--stone-line);
-      border-radius: var(--radius-lg);
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
+    .ach-notes li + li { margin-top: 14px; }
+
+    .sync-panel { margin-top: 52px; }
+
+    .sync-panel h3 { font-size: 1.45rem; margin-bottom: 16px; }
+
+    .sync-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 1fr;
       gap: 14px;
     }
 
-    .sync-panel h3 {
-      margin: 0;
-      font-family: "Space Grotesk", system-ui, sans-serif;
-      font-size: 1.08rem;
-    }
-
     .sync-group {
-      font-size: 0.9rem;
-      color: var(--moss);
+      background: var(--panel);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      font-size: 0.96rem;
+      color: var(--mist);
     }
 
     .sync-group strong {
       display: block;
-      margin-bottom: 2px;
-      font-size: 0.92rem;
+      margin-bottom: 4px;
+      font-family: var(--display);
+      font-size: 1.05rem;
     }
 
-    .sync-shared strong { color: var(--grass); }
-    .sync-exp strong { color: var(--gold); }
-    .sync-local strong { color: var(--ink); }
+    .sync-shared strong { color: var(--leaf); }
+    .sync-exp strong { color: var(--amber); }
+    .sync-local strong { color: var(--ember-text); }
 
     .update-tip {
-      padding-top: 12px;
-      border-top: 1px solid rgba(53, 75, 64, 0.65);
-      font-size: 0.88rem;
-      color: var(--moss);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      align-items: flex-start;
-    }
-
-    /* Host band */
-    .host-band {
+      margin-top: 18px;
+      color: var(--mist);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-      background: var(--canopy);
-      border: 1px solid var(--stone-line);
-      border-radius: var(--radius-lg);
-      padding: 24px 26px;
+      gap: 10px 18px;
     }
 
-    .host-band p {
-      margin: 6px 0 0;
-      color: var(--moss);
-      max-width: 58ch;
-      font-size: 0.95rem;
+    .update-tip strong { color: var(--ink); }
+
+    /* Host: lit by the campfire */
+    #hospedar {
+      background: radial-gradient(ellipse 620px 420px at 82% 78%, #7c4038 0, #5d353a 30%, #3a2638 62%, #1c1a38 100%), #1c1a38;
     }
+
+    .host {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: 40px;
+      align-items: center;
+    }
+
+    .host p {
+      margin: 0 0 22px;
+      max-width: 60ch;
+      font-size: 1.03rem;
+    }
+
+    .campfire {
+      width: min(240px, 60vw);
+      height: auto;
+      display: block;
+      justify-self: center;
+    }
+
+    .campfire .spark { animation: spark 2.4s steps(4) infinite; }
+    .campfire .spark + .spark { animation-delay: 1.1s; }
+
+    @keyframes spark {
+      from { transform: translateY(2px); opacity: 1; }
+      to { transform: translateY(-3px); opacity: 0; }
+    }
+
+    .faq {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+
+    .faq p { margin: 0 0 16px; color: var(--mist); }
 
     /* Footer */
+    .broke {
+      background: var(--night);
+      padding: clamp(40px, 5vw, 60px) 0;
+    }
+
+    .broke p { margin: 0 0 20px; max-width: 60ch; color: var(--mist); }
+
     footer {
-      border-top: 1px solid rgba(53, 75, 64, 0.55);
-      padding: 28px 0 42px;
-      color: var(--moss);
-      font-size: 0.88rem;
+      background: var(--deep);
+      padding: 30px 0 42px;
+      color: var(--mist);
+      font-size: 0.92rem;
     }
 
     .credits-line {
-      margin: 0 0 8px;
+      margin: 0 0 10px;
       line-height: 1.75;
     }
 
-    .footer-meta {
-      margin: 0;
-      color: #829c8e;
-      font-size: 0.82rem;
-    }
+    .footer-meta { margin: 0; }
 
     #toast {
       position: fixed;
       right: 18px;
       bottom: 18px;
-      padding: 9px 14px;
+      padding: 10px 16px;
       border-radius: var(--radius-sm);
-      background: var(--basalt);
-      border: 1px solid var(--grass);
-      color: var(--ink);
-      font-size: 0.86rem;
+      background: var(--amber);
+      color: var(--amber-ink);
+      font-weight: 600;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.16s ease;
@@ -652,26 +668,30 @@
 
     #toast.show { opacity: 1; }
 
-    .faq { max-width: 760px; }
-    .faq p { margin: 10px 0 4px; }
-
     @media (max-width: 820px) {
-      .split { grid-template-columns: 1fr; }
-      nav { gap: 12px; }
+      .topbar { position: static; }
+      section { scroll-margin-top: 0; }
+      .hero { --pic: min(460px, 100vw - 24px); padding-bottom: 156px; }
+      .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; text-align: center; }
+      .hero-logo { order: 0; justify-self: center; }
+      .hero-copy, .hero-note { margin-inline: auto; }
+      .hero-actions { justify-content: center; }
+      .rail, .split, .sync-grid, .host, .faq { grid-template-columns: minmax(0, 1fr); }
+      .split { gap: 26px; }
     }
 
     @media (max-width: 540px) {
-      .hero { padding-top: 40px; }
-      .topbar-inner { padding: 8px 22px; }
-      .host-band { padding: 18px; }
-      .rail { padding-left: 38px; }
-      .step-num { left: -38px; width: 26px; height: 26px; font-size: 0.84rem; }
-      .rail::before { left: 12px; }
+      .wrap { padding: 0 18px; }
+      .topbar-inner { flex-direction: column; align-items: flex-start; padding-top: 10px; padding-bottom: 6px; }
+      nav { width: 100%; gap: 2px 16px; flex-wrap: wrap; }
+      .step { padding-left: 0; }
+      .step-num { position: static; display: block; margin-bottom: 12px; }
+      .hero-actions .btn { width: 100%; }
     }
 
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      .hero-logo { animation: none; }
+      .campfire .spark { animation: none; }
       .btn, #toast { transition: none; }
     }
   </style>
@@ -680,12 +700,12 @@
   <header class="topbar">
     <div class="wrap topbar-inner">
       <a class="brand-link" href="#topo">
-        <span class="brand-cube" aria-hidden="true"></span>
+        <img src="favicon.png" width="34" height="34" alt="">
         Xablaria
       </a>
       <nav aria-label="Navegação principal">
         <a href="#como-entrar">Como entrar</a>
-        <a href="#conquistas">Conquistas e 3D</a>
+        <a href="#conquistas">Conquistas</a>
         <a href="#hospedar">Hospedar</a>
         <a href="https://github.com/Taresu/TerraCraft" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
@@ -694,31 +714,32 @@
 
   <main id="topo">
     <div class="hero">
-      <div class="wrap">
-        <img class="hero-logo" src="assets/xablaria-logo.webp" width="768" height="768" fetchpriority="high" alt="Xablaria: cinco amigos comemoram numa ilha flutuante de blocos, com fogueiras e floresta à noite">
-        <p class="slogan"><span lang="en">Xablau Experience</span><small>0% estratégia, 100% caos!</small></p>
-        <h1>Terraria em 3D com seus amigos, sem complicação.</h1>
-        <p class="hero-copy">
-          Pacote pronto para PC / Steam com tModLoader, checagem automática de mods e troféus ao vivo no Guide2Achieve. Sem Hamachi, sem VPN e sem senha no modo Steam.
-        </p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="https://github.com/Taresu/TerraCraft/releases/latest/download/Xablaria-Client-Windows.zip">Baixar Pacote Cliente (.zip)</a>
-          <a class="btn btn-ghost" href="https://github.com/Taresu/TerraCraft" target="_blank" rel="noopener noreferrer">Ver no GitHub</a>
+      <div class="wrap hero-grid">
+        <img class="hero-logo" src="assets/xablaria-hero.webp" width="768" height="768" fetchpriority="high" alt="Xablaria: cinco amigos comemoram numa ilha flutuante de blocos, com fogueiras e floresta à noite">
+        <div>
+          <p class="slogan" lang="en">Xablau Experience</p>
+          <p class="chaos">0% estratégia, 100% caos!</p>
+          <h1>Terraria em 3D com seus amigos</h1>
+          <p class="hero-copy">Um pacote grátis para Windows que confere o tModLoader e os mods, mostra os troféus ao vivo e abre o jogo. Você entra pela lista de amigos da Steam, sem VPN e sem senha.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/Taresu/TerraCraft/releases/latest/download/Xablaria-Client-Windows.zip">Baixar para jogar (.zip)</a>
+            <a class="btn btn-ghost" href="#hospedar">Quero hospedar</a>
+          </div>
+          <p class="hero-note">Somente PC (Windows / Steam). Celular e consoles não entram (no Switch, a alternativa é jogar via Moonlight).</p>
         </div>
-        <p class="hero-note">Somente PC (Windows / Steam). Celular e consoles não entram (no Switch, a alternativa é jogar via Moonlight).</p>
       </div>
     </div>
 
     <section id="como-entrar">
       <div class="wrap">
         <h2>Como entrar em 4 passos</h2>
-        <p class="section-lead">Você só precisa fazer o preparo uma vez. O iniciador confere tudo automaticamente antes de abrir o jogo.</p>
+        <p class="section-lead">O preparo é uma vez só, e o iniciador confere tudo antes de abrir o jogo. Depois disso, o caos é por conta de vocês.</p>
 
         <div class="rail">
           <div class="step">
             <span class="step-num" aria-hidden="true">1</span>
             <h3>Baixe e extraia o Pacote Cliente</h3>
-            <p>Clique no botão acima para baixar <code>Xablaria-Client-Windows.zip</code> (não precisa de conta no GitHub) e extraia a pasta inteira no seu PC.</p>
+            <p>Clique em <strong>Baixar para jogar</strong> para pegar o <code>Xablaria-Client-Windows.zip</code> (não precisa de conta no GitHub) e extraia a pasta inteira no seu PC.</p>
             <div class="hint-box">Se o Windows mostrar o aviso azul do SmartScreen na primeira vez, clique em <strong>Mais informações &gt; Executar assim mesmo</strong>.</div>
           </div>
 
@@ -775,12 +796,11 @@
 
     <section id="conquistas">
       <div class="wrap">
-        <h2>Conquistas em tempo real e o que sincroniza no 3D</h2>
+        <h2>Conquistas ao vivo, para a turma toda ver</h2>
         <p class="section-lead">Acompanhe suas conquistas no Guide2Achieve enquanto explora o mundo em 3D. Com o mini-mod do Xablaria ativado pelo host, elas também aparecem no chat.</p>
 
         <div class="split">
-          <div>
-            <div class="game-preview" aria-label="Prévia do chat multiplayer e do troféu no Guide2Achieve">
+            <div class="game-preview" role="group" aria-label="Prévia do chat multiplayer e do troféu no Guide2Achieve">
               <div class="chat-log">
                 <div class="chat-join">Alice has joined.</div>
                 <div class="chat-sys">[3D Terraria] Xablaria world loaded.</div>
@@ -801,10 +821,11 @@
               <li><strong>Steam Achievement Fix:</strong> envia conquistas para a Steam ao fechar o jogo (ou via <code>/saf push</code>). Precisa estar ativo no servidor e nos clientes quando o host ativa.</li>
               <li><strong>Xablaria Achievement Announcer (opcional):</strong> mini-mod próprio (em <code>mods/XablariaAnnouncer/</code>) que anuncia conquistas no chat para todos, destaca em dourado no painel local do host e dispara <code>/saf push</code> automaticamente quando o Steam Achievement Fix está ativo. Ele não está na Oficina Steam: o host compila e ativa, e os amigos só confirmam o download ao entrar.</li>
             </ul>
-          </div>
+        </div>
 
-          <aside class="sync-panel">
-            <h3>Multiplayer 3D: o que esperar</h3>
+        <div class="sync-panel">
+          <h3>Multiplayer 3D: o que esperar</h3>
+          <div class="sync-grid">
             <div class="sync-group sync-shared">
               <strong>Sincronizado pelo servidor</strong>
               Terreno, blocos, portas, fios colocados, jogadores, criaturas, drops (um por mundo), baús (um por vez), NPCs da vila, Eventos Lunares e Magic Storage.
@@ -817,26 +838,37 @@
               <strong>Apenas local</strong>
               Simulação de líquidos (água/lava), sinais de fio e máquinas de outros mods.
             </div>
+          </div>
             <div class="update-tip">
               <span><strong>Deu erro de versão do mod?</strong> O 3D Terraria atualiza com frequência. Feche o jogo e atualize pela Steam.</span>
               <a class="btn btn-ghost btn-sm" href="steam://open/downloads">Abrir Downloads na Steam</a>
             </div>
-          </aside>
         </div>
       </div>
     </section>
 
     <section id="hospedar">
       <div class="wrap">
-        <div class="host-band">
+        <div class="host">
           <div>
-            <h2>Quer abrir seu próprio servidor?</h2>
-            <p>Baixe <code>Xablaria-Server-Windows.zip</code>, extraia e execute <code>server/start-server.bat</code>. Ele faz backup automático com a pasta <code>.terravoxel</code>, checa atualizações na Oficina Steam e mostra na janela o link do painel local, com log ao vivo em <code>127.0.0.1</code>. Para desligar salvando o mundo, clique em <strong>Parar e salvar</strong> ou digite <code>exit</code>.</p>
+            <h2>Hospede: alguém tem que acender a fogueira</h2>
+            <p>Para abrir o seu servidor, baixe <code>Xablaria-Server-Windows.zip</code>, extraia e execute <code>server/start-server.bat</code>. Ele faz backup automático com a pasta <code>.terravoxel</code>, checa atualizações na Oficina Steam e mostra na janela o link do painel local, com log ao vivo em <code>127.0.0.1</code>. Para desligar salvando o mundo, clique em <strong>Parar e salvar</strong> ou digite <code>exit</code>.</p>
+            <div class="manual-actions">
+              <a class="btn btn-primary" href="https://github.com/Taresu/TerraCraft/releases/latest/download/Xablaria-Server-Windows.zip">Baixar para hospedar (.zip)</a>
+              <a class="btn btn-ghost" href="https://github.com/Taresu/TerraCraft/blob/main/docs/hosting.md" target="_blank" rel="noopener noreferrer">Guia do host</a>
+            </div>
           </div>
-          <div class="manual-actions">
-            <a class="btn btn-primary" href="https://github.com/Taresu/TerraCraft/releases/latest/download/Xablaria-Server-Windows.zip">Baixar Pacote Servidor (.zip)</a>
-            <a class="btn btn-ghost" href="https://github.com/Taresu/TerraCraft/blob/main/docs/hosting.md" target="_blank" rel="noopener noreferrer">Guia do host</a>
-          </div>
+          <svg class="campfire" viewBox="-1 -5 15 22" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+              <path fill="#e0603f" d="M6 0h1v1H6zM5 1h2v1H5zM9 1h1v1H9zM2 2h1v1H2zM5 2h1v1H5zM8 2h2v1H8zM2 3h2v1H2zM5 3h1v1H5zM8 3h1v1H8zM2 4h1v1H2zM4 4h1v1H4zM10 4h1v1H10zM1 5h2v1H1zM10 5h1v1H10zM1 6h1v1H1zM10 6h2v1H10zM1 7h1v1H1zM11 7h1v1H11zM1 8h1v1H1zM11 8h1v1H11zM1 9h2v1H1zM10 9h2v1H10zM2 10h2v1H2zM9 10h2v1H9z"/>
+              <path fill="#f58a3c" d="M6 2h1v1H6zM6 3h2v1H6zM9 3h1v1H9zM3 4h1v1H3zM5 4h5v1H5zM3 5h3v1H3zM7 5h3v1H7zM2 6h3v1H2zM8 6h2v1H8zM2 7h2v1H2zM9 7h2v1H9zM2 8h2v1H2zM9 8h2v1H9zM3 9h1v1H3zM9 9h1v1H9zM4 10h1v1H4z"/>
+              <path fill="#fcbf42" d="M6 5h1v1H6zM5 6h3v1H5zM4 7h5v1H4zM4 8h2v1H4zM7 8h2v1H7zM4 9h2v1H4zM8 9h1v1H8zM5 10h1v1H5zM8 10h1v1H8z"/>
+              <path fill="#fff0b8" d="M6 8h1v1H6zM6 9h2v1H6zM6 10h2v1H6zM5 11h2v1H5z"/>
+              <path fill="#7a4a30" d="M1 11h4v1H1zM7 11h4v1H7zM0 12h1v1H0zM2 12h8v1H2zM11 12h2v1H11zM1 13h2v1H1zM5 13h4v1H5zM10 13h2v1H10zM3 14h2v1H3zM7 14h3v1H7z"/>
+              <path fill="#56321f" d="M1 12h1v1H1zM10 12h1v1H10zM3 13h2v1H3zM9 13h1v1H9zM5 14h2v1H5z"/>
+              <path fill="#5b6b85" d="M0 14h2v1H0zM11 14h2v1H11zM0 15h3v1H0zM4 15h3v1H4zM8 15h4v1H8z"/>
+              <rect class="spark" x="3" y="-2" width="1" height="1" fill="#fcbf42"/>
+              <rect class="spark" x="9" y="-1" width="1" height="1" fill="#f58a3c"/>
+            </svg>
         </div>
       </div>
     </section>
@@ -872,6 +904,14 @@
         </div>
       </div>
     </section>
+
+    <div class="broke">
+      <div class="wrap">
+        <h2>Deu xablau?</h2>
+        <p>Se for no jogo, ria com a turma. Se for no pacote, abra uma issue no GitHub e diga a versão que você baixou.</p>
+        <a class="btn btn-ghost" href="https://github.com/Taresu/TerraCraft/issues" target="_blank" rel="noopener noreferrer">Contar o que quebrou</a>
+      </div>
+    </div>
   </main>
 
   <footer>

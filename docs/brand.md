@@ -34,27 +34,39 @@ Rules for the name, text, and artwork of this project. They apply to the site, t
 | :--- | :--- |
 | `assets/xablaria-logo.png` (768×768) | README and friend guides |
 | `assets/xablaria-icon.png` (192×192) | Server dashboard |
-| `site/assets/xablaria-logo.webp` (768×768) | Site hero |
+| `site/assets/xablaria-hero.webp` (768×768) | Site hero: the logo with its edges cut into transparent 8 px cubes, so it blends into the sky |
+| `site/assets/treeline.svg` | Forest at the bottom of the hero, drawn for this project |
 | `site/assets/og-xablaria.jpg` (1280×640) | Banner shown when someone shares the site link |
 | `site/favicon.ico`, `site/favicon.png`, `site/apple-touch-icon.png` | Browser and phone icons |
 | `mods/XablariaAnnouncer/icon.png` (80×80) | Mod icon in tModLoader |
 
 - Use the full logo from about 200 px wide. Below that, use the X icon.
-- The background is part of the picture. Do not cut it out or stretch it.
+- The background is part of the picture. Do not stretch it, and do not cut it out except for the block edge in the site hero.
 - Every image needs alt text in the language of its page.
 - New artwork has no faces like the Creeper, no lettering that imitates the Minecraft logo, and no Terraria creatures or flying eyes.
 - The logo was made with Google Gemini. Keep that credit in the README and on the site, and credit any other generated artwork the same way.
 
-## Colors and fonts
+## Look and voice
 
-| Color | Site | Dashboard and offline guide |
+The look comes from the logo: a night sky, a forest, and fire in the middle of the friends. Everything is dark, and amber marks what to press.
+
+| Color | Hex | Use |
 | :--- | :--- | :--- |
-| Background | `#101b15` | `#0f1715` |
-| Text | `#eef4ef` | `#edf4f1` |
-| Main action | `#56be44` | `#4ade80` |
-| Highlight | `#f2c14e` | `#fbbf24` |
+| Night | `#10152f` | Page background |
+| Sky | `#182046` to `#2c4a72` | Top bar and hero, following the sky of the logo |
+| Forest floor | `#0e1c28` | Alternate sections, below the tree line |
+| Panel | `#182643`, border `#385480` | Boxes and cards |
+| Deep | `#0a0f24` | Code, console, footer |
+| Text | `#f6f1e4`, secondary `#b9c6e0` | Text |
+| Amber | `#fcbf42` with text `#2a1503` | Main button, step numbers, focus |
+| Ember | `#d2764f`, as text `#f29a70` | Edge of amber blocks, campfire, warnings |
+| Leaf | `#a9c76a` | Small accent: online, synced |
 
-The site uses Space Grotesk for headings, Plus Jakarta Sans for text, and JetBrains Mono for code, all served from `site/assets/fonts` under the SIL Open Font License. The dashboard uses the system font, so it works offline.
+- The site, the dashboard, and the offline guide share this palette. Status colors in the dashboard keep their meaning: green online, amber starting, red stopped.
+- Text keeps a contrast of at least 4.5:1, and borders of controls at least 3:1 (WCAG 2.2 AA). Animation stops with `prefers-reduced-motion`.
+- The site uses Space Grotesk for headings, Plus Jakarta Sans for text, and JetBrains Mono for code, all served from `site/assets/fonts` under the SIL Open Font License. The dashboard and the offline guide use system fonts.
+- Friends come first, and things going wrong is part of the fun. Humor goes in headings and short lines. Steps, requirements, warnings, limits, and answers stay plain and exact.
+- Do not invent testimonials, player counts, or features.
 
 ## What these rules do not settle
 
