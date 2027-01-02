@@ -20,6 +20,9 @@ jobs:
       - name: Test server launcher on Windows PowerShell 5.1
         shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-servidor3d.ps1
+      - name: Test client launcher on Windows PowerShell 5.1
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-cliente3d.ps1
 
   test-windows-pwsh7:
     runs-on: windows-latest
@@ -31,6 +34,9 @@ jobs:
       - name: Test server launcher on PowerShell 7
         shell: pwsh
         run: pwsh -NoProfile -File tests/test-servidor3d.ps1
+      - name: Test client launcher on PowerShell 7
+        shell: pwsh
+        run: pwsh -NoProfile -File tests/test-cliente3d.ps1
 
   lint-linux:
     runs-on: ubuntu-latest

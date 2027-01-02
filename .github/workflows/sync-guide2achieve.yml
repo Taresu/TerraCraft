@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - tmodloader.patch
+      - cliente-terraria-3d/**
       - servidor-terraria-3d/**
       - assets/terracraft-logo.png
   schedule:
@@ -236,8 +237,9 @@ jobs:
           if (Test-Path -LiteralPath $stageClient) { Remove-Item -LiteralPath $stageClient -Recurse -Force }
           if (Test-Path -LiteralPath $stageServer) { Remove-Item -LiteralPath $stageServer -Recurse -Force }
 
-          # Client package: Guide2Achieve portable + offline PT-BR friend guide + logo
+          # Client package: guided launcher + Guide2Achieve portable + offline PT-BR friend guide + logo
           New-Item -ItemType Directory -Force -Path "$stageClient/Guide2Achieve", "$stageClient/guia", "$stageClient/assets" | Out-Null
+          Copy-Item -Path 'cliente-terraria-3d/Jogar-TerraCraft.bat', 'cliente-terraria-3d/cliente3d.ps1' -Destination "$stageClient/" -Force
           Copy-Item -Path '_upstream_g2a/dist/Guide2Achieve/*' -Destination "$stageClient/Guide2Achieve/" -Recurse -Force
           Copy-Item -Path 'servidor-terraria-3d/COMO-ENTRAR.html', 'servidor-terraria-3d/COMO-ENTRAR.md' -Destination "$stageClient/guia/" -Force
           Copy-Item -Path 'assets/terracraft-logo.png' -Destination "$stageClient/assets/" -Force
@@ -292,7 +294,7 @@ jobs:
           $notes = @"
           Two ready-to-use Windows packages synced with Guide2Achieve v$version (``$shortSha``) + ``tmodloader.patch``:
 
-          - **Joining a server (Client):** download ``TerraCraft-Client-Windows.zip`` — extract it and run ``Guide2Achieve/Guide2Achieve.exe`` before playing. Includes the offline PT-BR guide at ``guia/COMO-ENTRAR.html``.
+          - **Joining a server (Client):** download ``TerraCraft-Client-Windows.zip`` — extract it and double-click ``Jogar-TerraCraft.bat`` (checks tModLoader, both Workshop mods, and 3D controls, starts ``Guide2Achieve.exe``, and opens tModLoader). Includes the offline PT-BR guide at ``guia/COMO-ENTRAR.html``.
           - **Hosting a server (Host):** download ``TerraCraft-Server-Windows.zip`` — extract it and run ``servidor-terraria-3d/iniciar-3d.bat``. (Also grab the Client ZIP if you want Guide2Achieve on the same PC.)
           "@
 

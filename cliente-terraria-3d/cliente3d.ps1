@@ -1,0 +1,381 @@
+﻿# Iniciador guiado do cliente TerraCraft (Terraria 3D) no Windows.
+# Verifica Steam, tModLoader, mods obrigatórios, Guide2Achieve e controles 3D antes de abrir o jogo.
+# Compativel com Windows PowerShell 5.1+ e PowerShell 7+.
+param(
+    [string]$PastaTml,
+    [string]$PastaSaves,
+    [string]$PastaGuide2Achieve,
+    [switch]$SemChecarMods,
+    [switch]$SemGuide2Achieve,
+    [switch]$SemIniciarJogo,
+    [switch]$Direto
+)
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+
+$UrlTmlWeb = 'https://store.steampowered.com/app/1281930/tModLoader/'
+$UriTmlSteam = 'steam://store/1281930'
+$UriJogarTml = 'steam://rungameid/1281930'
+$UrlRelease = 'https://github.com/Taresu/TerraCraft/releases/tag/terracraft-latest'
+
+$ModsObrigatorios = @(
+    @{ Id = '3856027527'; Nome = '3D Terraria'; Url = 'https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527' },
+    @{ Id = '3021379176'; Nome = 'Steam Achievement Fix'; Url = 'https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176' }
+)
+
+function Parar($msg) {
+    Write-Host "`n$msg" -ForegroundColor Yellow
+    exit 1
+}
+
+function Abrir-Uri($uri) {
+    if ($SemIniciarJogo) { return }
+    try {
+        Start-Process $uri | Out-Null
+    } catch {
+        Write-Host "Aviso: não foi possível abrir '$uri' automaticamente." -ForegroundColor Gray
+    }
+}
+
+function Achar-Tml {
+    if ($env:OS -ne 'Windows_NT') { return $null }
+    $steam = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath
+    if (-not $steam) { return $null }
+    $libs = @($steam)
+    $vdf = Join-Path $steam 'steamapps\libraryfolders.vdf'
+    if (Test-Path -LiteralPath $vdf) {
+        $libs += Select-String -Path $vdf -Pattern '"path"\s+"([^"]+)"' -Encoding UTF8 |
+            ForEach-Object { $_.Matches[0].Groups[1].Value.Replace('\\', '\') }
+    }
+    foreach ($l in $libs) {
+        $p = Join-Path $l 'steamapps\common\tModLoader'
+        if ((Test-Path -LiteralPath (Join-Path $p 'tModLoader.dll')) -or (Test-Path -LiteralPath (Join-Path $p 'start-tModLoaderServer.bat'))) {
+            return $p
+        }
+    }
+    return $null
+}
+
+function Ler-WorkshopInstalados($caminhoAcf) {
+    $instalados = @{}
+    if (-not (Test-Path -LiteralPath $caminhoAcf)) { return $instalados }
+    $linhas = [IO.File]::ReadAllLines($caminhoAcf, [Text.Encoding]::UTF8)
+    $noBloco = $false
+    $profundidade = 0
+    $idAtual = ''
+    foreach ($linha in $linhas) {
+        $t = $linha.Trim()
+        if (-not $noBloco) {
+            if ($t -eq '"WorkshopItemsInstalled"') {
+                $noBloco = $true
+            }
+            continue
+        }
+        if ($t -eq '{') {
+            $profundidade++
+            continue
+        }
+        if ($t -eq '}') {
+            $profundidade--
+            if ($profundidade -eq 1) {
+                $idAtual = ''
+            } elseif ($profundidade -le 0) {
+                break
+            }
+            continue
+        }
+        if ($profundidade -eq 1 -and $t -match '^"(\d+)"$') {
+            $idAtual = $Matches[1]
+        } elseif ($profundidade -eq 2 -and $idAtual -and $t -match '^"timeupdated"\s+"(\d+)"$') {
+            $instalados[$idAtual] = [long]$Matches[1]
+        }
+    }
+    return $instalados
+}
+
+function Formatar-Epoch($ts) {
+    return ([datetime]'1970-01-01Z').AddSeconds([double]$ts).ToLocalTime().ToString('dd/MM/yyyy HH:mm')
+}
+
+function Obter-Controles3DFaltando($pastaSavesAlvo) {
+    $arqPerfis = Join-Path $pastaSavesAlvo 'input profiles.json'
+    $controles = @(
+        @{ Nome = 'Free Cursor'; Chaves = @('TerraVoxel/ToggleCursor', 'TerraVoxel: ToggleCursor', 'TerraVoxel: Free Cursor') },
+        @{ Nome = 'Crouch'; Chaves = @('TerraVoxel/Crouch', 'TerraVoxel: Crouch') },
+        @{ Nome = 'Third Person Camera'; Chaves = @('TerraVoxel/ThirdPerson', 'TerraVoxel: ThirdPerson', 'TerraVoxel: Third Person Camera') },
+        @{ Nome = '3D Settings'; Chaves = @('TerraVoxel/OpenSettings', 'TerraVoxel: OpenSettings', 'TerraVoxel: 3D Settings') }
+    )
+    $faltando = @()
+
+    if (-not (Test-Path -LiteralPath $arqPerfis)) {
+        return @($controles | ForEach-Object { $_.Nome })
+    }
+
+    try {
+        $json = Get-Content -LiteralPath $arqPerfis -Raw -Encoding UTF8 | ConvertFrom-Json
+        $nomePerfil = 'Custom'
+        if ($json -and $json.PSObject.Properties['Selected Profile'] -and $json.PSObject.Properties['Selected Profile'].Value) {
+            $nomePerfil = [string]$json.PSObject.Properties['Selected Profile'].Value
+        }
+        $perfilProp = if ($json) { $json.PSObject.Properties[$nomePerfil] } else { $null }
+        if (-not $perfilProp -and $json -and $nomePerfil -ne 'Custom') {
+            $perfilProp = $json.PSObject.Properties['Custom']
+        }
+        $perfil = if ($perfilProp) { $perfilProp.Value } else { $null }
+        $secoes = @()
+        if ($perfil) {
+            foreach ($nomeSecao in @('Mouse And Keyboard', 'Gamepad')) {
+                $secProp = $perfil.PSObject.Properties[$nomeSecao]
+                if ($secProp -and $secProp.Value) { $secoes += $secProp.Value }
+            }
+        }
+        foreach ($ctrl in $controles) {
+            $configurado = $false
+            foreach ($sec in $secoes) {
+                foreach ($chave in $ctrl.Chaves) {
+                    $prop = $sec.PSObject.Properties[$chave]
+                    if ($prop -and $prop.Value) {
+                        $teclas = @($prop.Value | Where-Object { $_ -and ([string]$_).Trim() -ne '' -and ([string]$_).Trim() -ne 'None' })
+                        if ($teclas.Count -gt 0) {
+                            $configurado = $true
+                            break
+                        }
+                    }
+                }
+                if ($configurado) { break }
+            }
+            if (-not $configurado) { $faltando += $ctrl.Nome }
+        }
+    } catch {
+        return @()
+    }
+
+    return $faltando
+}
+
+function Obter-CaminhoAcf($pastaTmlAlvo) {
+    $pastaCommon = Split-Path -Parent $pastaTmlAlvo
+    if (-not $pastaCommon) { return $null }
+    $pastaSteamapps = Split-Path -Parent $pastaCommon
+    if (-not $pastaSteamapps) { return $null }
+    return (Join-Path $pastaSteamapps 'workshop\appworkshop_1281930.acf')
+}
+
+Write-Host '=== TerraCraft (Terraria 3D) — Check-up do Cliente ===' -ForegroundColor Cyan
+
+# 1. Steam aberta
+if ((-not $Direto) -and (-not $SemIniciarJogo) -and $env:OS -eq 'Windows_NT') {
+    while (-not (Get-Process -Name 'steam' -ErrorAction SilentlyContinue)) {
+        Write-Warning 'A Steam não parece estar aberta.'
+        $respSteam = Read-Host 'a = abrir Steam | Enter = continuar | n = sair'
+        $cmdSteam = if ($respSteam) { $respSteam.Trim().ToLowerInvariant() } else { '' }
+        if ($cmdSteam -eq 'a') {
+            Abrir-Uri 'steam://open/main'
+            Start-Sleep -Seconds 2
+        } elseif ($cmdSteam -eq 'n') {
+            exit 1
+        } else {
+            break
+        }
+    }
+}
+
+# 2. tModLoader instalado (falha explicitamente se -PastaTml foi informado e não existe)
+$tmlExplicito = -not [string]::IsNullOrWhiteSpace($PastaTml)
+$tmlEncontrado = $null
+while ($true) {
+    if ($tmlExplicito) {
+        if (Test-Path -LiteralPath $PastaTml) { $tmlEncontrado = $PastaTml }
+    } else {
+        $tmlEncontrado = Achar-Tml
+    }
+
+    if ($tmlEncontrado) {
+        Write-Host ("[OK] tModLoader encontrado: {0}" -f $tmlEncontrado) -ForegroundColor Green
+        break
+    }
+
+    Write-Host '[FALTANDO] tModLoader não encontrado.' -ForegroundColor Red
+    Write-Host ("  Instale pela Steam (grátis para quem tem Terraria): {0}" -f $UrlTmlWeb) -ForegroundColor Yellow
+    if ($Direto) { exit 1 }
+
+    $respTml = Read-Host 'a = abrir na Steam | r = verificar novamente | n = sair [Enter = r]'
+    $cmdTml = if ($respTml) { $respTml.Trim().ToLowerInvariant() } else { 'r' }
+    if ($cmdTml -eq 'a') {
+        Abrir-Uri $UriTmlSteam
+    } elseif ($cmdTml -eq 'n') {
+        exit 1
+    }
+}
+
+if (-not $PastaSaves) {
+    if ($env:OS -eq 'Windows_NT') {
+        $PastaSaves = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\Terraria\tModLoader'
+    } else {
+        $PastaSaves = Join-Path $HOME '.local/share/Terraria/tModLoader'
+    }
+}
+
+# 3. Mods obrigatórios instalados e atualizados
+$caminhoAcf = Obter-CaminhoAcf $tmlEncontrado
+$instalados = @{}
+$pularMods = $false
+while ($true) {
+    $instalados = if ($caminhoAcf) { Ler-WorkshopInstalados $caminhoAcf } else { @{} }
+    $faltandoMods = @()
+    foreach ($mod in $ModsObrigatorios) {
+        if (-not $instalados.ContainsKey($mod.Id)) {
+            $faltandoMods += $mod
+        }
+    }
+
+    if ($faltandoMods.Count -eq 0) {
+        break
+    }
+
+    Write-Host '[FALTANDO] Mods obrigatórios não encontrados na Oficina Steam:' -ForegroundColor Red
+    foreach ($m in $faltandoMods) {
+        Write-Host ("  - {0}: {1}" -f $m.Nome, $m.Url) -ForegroundColor Yellow
+    }
+    if ($Direto) { exit 1 }
+
+    $respMod = Read-Host 'a = abrir mod(s) na Steam | r = verificar novamente | p = pular mesmo assim | n = sair [Enter = r]'
+    $cmdMod = if ($respMod) { $respMod.Trim().ToLowerInvariant() } else { 'r' }
+    if ($cmdMod -eq 'a') {
+        foreach ($m in $faltandoMods) {
+            Abrir-Uri ("steam://url/CommunityFilePage/{0}" -f $m.Id)
+        }
+    } elseif ($cmdMod -eq 'p') {
+        Write-Warning 'Pulando verificação de mods faltantes (você poderá ter problemas ou conquistas desativadas ao entrar).'
+        $pularMods = $true
+        break
+    } elseif ($cmdMod -eq 'n') {
+        exit 1
+    }
+}
+
+if (-not $pularMods) {
+    $presentes = @($ModsObrigatorios | Where-Object { $instalados.ContainsKey($_.Id) })
+    if ((-not $SemChecarMods) -and $presentes.Count -gt 0) {
+        while ($true) {
+            $instalados = if ($caminhoAcf) { Ler-WorkshopInstalados $caminhoAcf } else { @{} }
+            $presentes = @($ModsObrigatorios | Where-Object { $instalados.ContainsKey($_.Id) })
+            $body = @{ itemcount = $presentes.Count }
+            for ($i = 0; $i -lt $presentes.Count; $i++) {
+                $body["publishedfileids[$i]"] = $presentes[$i].Id
+            }
+
+            $detalhes = $null
+            try {
+                [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+                $respApi = Invoke-RestMethod -Method Post -Uri 'https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/' -Body $body -TimeoutSec 5 -ErrorAction Stop
+                if ($respApi -and $respApi.response -and $respApi.response.publishedfiledetails) {
+                    $detalhes = @($respApi.response.publishedfiledetails)
+                }
+            } catch {
+                Write-Host 'Aviso: não foi possível verificar atualizações na Oficina Steam agora (continuando).' -ForegroundColor Gray
+                break
+            }
+
+            if (-not $detalhes) { break }
+
+            $desatualizados = @()
+            $conferidos = @()
+            foreach ($item in $detalhes) {
+                if (-not $item -or $item.result -ne 1) { continue }
+                $id = [string]$item.publishedfileid
+                $modInfo = $ModsObrigatorios | Where-Object { $_.Id -eq $id } | Select-Object -First 1
+                if (-not $modInfo -or -not $instalados.ContainsKey($id)) { continue }
+                $remoto = [long]$item.time_updated
+                $local = [long]$instalados[$id]
+                $conferidos += $modInfo.Nome
+                if ($local -lt $remoto) {
+                    $desatualizados += ("  - {0} (instalado: {1} | Oficina: {2})" -f $modInfo.Nome, (Formatar-Epoch $local), (Formatar-Epoch $remoto))
+                    if ($id -eq '3856027527') {
+                        $desatualizados += '    Changelog: https://steamcommunity.com/sharedfiles/filedetails/changelog/3856027527'
+                    }
+                }
+            }
+
+            if ($desatualizados.Count -eq 0) {
+                if ($conferidos.Count -gt 0) {
+                    Write-Host ("[OK] Mods da Oficina atualizados: {0}" -f ($conferidos -join ', ')) -ForegroundColor Green
+                }
+                break
+            }
+
+            Write-Warning 'Atualização disponível na Oficina Steam (todos precisam da mesma versão):'
+            foreach ($linhaAviso in $desatualizados) {
+                Write-Host $linhaAviso -ForegroundColor Yellow
+            }
+            if ($Direto) { exit 1 }
+
+            $respUpd = Read-Host 'a = abrir Downloads da Steam | r = verificar novamente | p = iniciar mesmo assim | n = sair [Enter = r]'
+            $cmdUpd = if ($respUpd) { $respUpd.Trim().ToLowerInvariant() } else { 'r' }
+            if ($cmdUpd -eq 'a') {
+                Abrir-Uri 'steam://open/downloads'
+            } elseif ($cmdUpd -eq 'p') {
+                break
+            } elseif ($cmdUpd -eq 'n') {
+                exit 1
+            }
+        }
+    } elseif ($presentes.Count -gt 0) {
+        Write-Host ("[OK] Mods instalados: {0}" -f (($presentes | ForEach-Object { $_.Nome }) -join ', ')) -ForegroundColor Green
+    }
+}
+
+# 4. Guide2Achieve
+if (-not $SemGuide2Achieve) {
+    $dirG2a = if ($PastaGuide2Achieve) { $PastaGuide2Achieve } else { Join-Path $PSScriptRoot 'Guide2Achieve' }
+    $exeG2a = Join-Path $dirG2a 'Guide2Achieve.exe'
+
+    if (-not (Test-Path -LiteralPath $exeG2a)) {
+        Write-Host '[FALTANDO] Guide2Achieve.exe não encontrado.' -ForegroundColor Red
+        Write-Host '  Extraia o pacote completo TerraCraft-Client-Windows.zip (com a pasta Guide2Achieve).' -ForegroundColor Yellow
+        Write-Host ("  Download: {0}" -f $UrlRelease) -ForegroundColor Yellow
+        if ($Direto) { exit 1 }
+
+        $respG2a = Read-Host 'a = abrir página de download | p = continuar sem Guide2Achieve | n = sair [Enter = n]'
+        $cmdG2a = if ($respG2a) { $respG2a.Trim().ToLowerInvariant() } else { 'n' }
+        if ($cmdG2a -eq 'a') {
+            Abrir-Uri $UrlRelease
+            exit 1
+        }
+        if ($cmdG2a -ne 'p') { exit 1 }
+        Write-Warning 'Continuando sem Guide2Achieve (troféus e painel in-game ficarão desativados).'
+    } else {
+        if ($SemIniciarJogo) {
+            Write-Host ("[OK] Guide2Achieve pronto: {0}" -f $exeG2a) -ForegroundColor Green
+        } elseif (Get-Process -Name 'Guide2Achieve' -ErrorAction SilentlyContinue) {
+            Write-Host '[OK] Guide2Achieve já está aberto.' -ForegroundColor Green
+        } else {
+            try {
+                Start-Process -FilePath $exeG2a -WorkingDirectory $dirG2a | Out-Null
+                Write-Host '[OK] Guide2Achieve iniciado (troféus, painel in-game e Platina ativos)!' -ForegroundColor Green
+            } catch {
+                Write-Warning ("Não foi possível iniciar {0}: {1}" -f $exeG2a, $_.Exception.Message)
+            }
+        }
+    }
+}
+
+# 5. Controles 3D
+$faltandoControles = @(Obter-Controles3DFaltando $PastaSaves)
+if ($faltandoControles.Count -eq 0) {
+    Write-Host '[OK] Controles 3D configurados.' -ForegroundColor Green
+} else {
+    Write-Host ("Aviso: controles do 3D Terraria ainda sem tecla definida: {0}." -f ($faltandoControles -join ', ')) -ForegroundColor Yellow
+    Write-Host '  No tModLoader, abra Settings > Controls e clique em Default (ou defina manualmente).' -ForegroundColor Gray
+    if ((-not $Direto) -and (-not $SemIniciarJogo)) {
+        [void](Read-Host 'Pressione Enter após ler para continuar')
+    }
+}
+
+# 6. Iniciar tModLoader
+Write-Host "`n[TUDO PRONTO!] Iniciando tModLoader pela Steam..." -ForegroundColor Green
+Write-Host 'Para entrar: lista de amigos da Steam > clique direito no host > Entrar no jogo (sem senha).' -ForegroundColor Cyan
+if (-not $SemIniciarJogo) {
+    Abrir-Uri $UriJogarTml
+}
