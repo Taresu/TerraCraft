@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -99,5 +100,7 @@ public sealed class TerraCraftAnnouncer : Mod
         NetworkText achievementText = NetworkText.FromKey(localizationKey);
         NetworkText message = NetworkText.FromKey("Mods.TerraCraftAnnouncer.Announcement", player.name, achievementText);
         ChatHelper.BroadcastChatMessage(message, AnnouncementColor);
+        // The broadcast only reaches players; the dashboard reads the server console.
+        Console.WriteLine(message.ToString());
     }
 }
