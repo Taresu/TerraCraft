@@ -13,7 +13,7 @@ The dedicated server keeps the world running independently from your game client
 
 ## 2. Extract and run `start-server.bat`
 
-1. Download and extract [**`TerraCraft-Server-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Server-Windows.zip) (or `git clone` this repository).
+1. Download and extract [**`TerraCraft-Server-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/latest/download/TerraCraft-Server-Windows.zip) (or `git clone` this repository).
 2. Run **`server/start-server.bat`**.
 3. On the first run, pick your world (3D worlds are listed first) and connection mode; subsequent runs remember them in `preferences.json` (gitignored) for a **one-Enter** startup.
 
@@ -53,7 +53,7 @@ On every launch, `server.ps1`:
 
 ## 3. Playing from the same PC
 
-1. Open tModLoader (or run **`play-terracraft.bat`** from [**`TerraCraft-Client-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip) if you also want live Guide2Achieve trophies).
+1. Open tModLoader (or run **`play-terracraft.bat`** from [**`TerraCraft-Client-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/latest/download/TerraCraft-Client-Windows.zip) if you also want live Guide2Achieve trophies).
 2. Go to **Multiplayer → Join via IP**.
 3. Enter **`127.0.0.1`** on the first screen (do **not** append `:7777` there), then **`7777`** on the port screen.
 4. **Connection blocked locally?** Third-party firewalls (e.g., Avast) sometimes block local loopback connections for tModLoader's bundled `dotnet.exe` (`steamapps\common\tModLoader\dotnet\dotnet.exe`). Allow `dotnet.exe` in your firewall application rules and verify the server console has printed `Server started`.

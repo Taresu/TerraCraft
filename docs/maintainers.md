@@ -32,10 +32,21 @@ On first run, the script clones `main`, creates branch `tmodloader`, and applies
 
 ## GitHub Actions workflows
 
-- [`.github/workflows/sync-guide2achieve.yml`](../.github/workflows/sync-guide2achieve.yml) — runs every 6h, on manual dispatch, and on pushes to `tmodloader.patch`, `client/**`, `server/**`, `mods/**`, `requirements-build.txt`, or `assets/terracraft-logo.png`. Runs the `test-server.yml` checks, reapplies `tmodloader.patch` against upstream `main`, runs Linux (`xvfb`) + Windows offscreen tests, builds and attests both **`TerraCraft-Client-Windows.zip`** and **`TerraCraft-Server-Windows.zip`**, uploads the 30-day Actions artifact, and publishes both ZIPs to the rolling [`terracraft-latest`](https://github.com/Taresu/TerraCraft/releases/tag/terracraft-latest) Release. Only after publishing, it commits the new `.guide2achieve-base` and moves the `terracraft-latest` tag to the published commit, so a failed run is retried on the next schedule. Opens a GitHub Issue when any job fails.
+- [`.github/workflows/sync-guide2achieve.yml`](../.github/workflows/sync-guide2achieve.yml) — runs every 6h, on manual dispatch, and on pushes to `tmodloader.patch`, `client/**`, `server/**`, `mods/**`, `requirements-build.txt`, or `assets/terracraft-logo.png`. Runs the `test-server.yml` checks, reapplies `tmodloader.patch` against upstream `main`, runs Linux (`xvfb`) + Windows offscreen tests, builds and attests both **`TerraCraft-Client-Windows.zip`** and **`TerraCraft-Server-Windows.zip`**, uploads the 30-day Actions artifact, and publishes a numbered Release (`vYEAR.MONTH.DAY.RUN`) marked as Latest, with the source of the Guide2Achieve build. The same ZIPs also replace the ones on the `terracraft-latest` Release, which older packages still link to: do not delete it. On pull requests it builds the packages as artifacts and publishes nothing. Only after publishing, it commits the new `.guide2achieve-base` and moves the `terracraft-latest` tag to the published commit, so a failed run is retried on the next schedule. Opens a GitHub Issue when any job fails.
 - [`.github/workflows/watch-3d-terraria.yml`](../.github/workflows/watch-3d-terraria.yml) — checks Steam Workshop updates 3×/day (`0 */8 * * *`), opens a GitHub Issue with sanitized release notes, host checklist, and a PT-BR notice for friends, and then updates `.3d-terraria-state.json`.
 - [`.github/workflows/test-server.yml`](../.github/workflows/test-server.yml) — runs `tests/test-server.ps1` and `tests/test-client.ps1` on Windows PowerShell 5.1 and PowerShell 7+, compiles `mods/TerraCraftAnnouncer` against a pinned tModLoader release, and runs Linux checks for Bash syntax, watcher unit tests, workflow YAML, 40-char SHA pinning, and empty `password=`.
 - [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml) — deploys `site/` + `assets/terracraft-logo.png` to GitHub Pages (`terracraft.thales-salata.dev`) on pushes to `site/**` or `assets/terracraft-logo.png`.
+
+### Scheduled workflows stop after 60 quiet days
+
+GitHub [disables scheduled workflows](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) in a public repository after 60 days without repository activity. `sync-guide2achieve.yml` and `watch-3d-terraria.yml` are affected. This repository does not work around it with artificial commits.
+
+After a quiet period, check the **Actions** tab. If a workflow shows as disabled, select it and choose **Enable workflow**, or run:
+
+```bash
+gh workflow enable sync-guide2achieve.yml
+gh workflow enable watch-3d-terraria.yml
+```
 
 ## Local verification before committing
 
@@ -52,5 +63,7 @@ On first run, the script clones `main`, creates branch `tmodloader`, and applies
 
 - **Server & dashboard protections:** Steam mode defaults to `-lobby friends` (or `-Lobby private` for invite-only), passwordless with automatic `upnp=0`; IP mode enforces a locally generated **10-character CSPRNG password** (`password.txt`) and `upnp=1`; `secure=1` (warns if disabled); port range validation (`1..65535`); newline stripping to prevent `serverconfig-3d.txt` directive injection. The local dashboard binds strictly to `127.0.0.1`, enforces constant-time CSPRNG token authentication on `/api/*`, sends a strict CSP header, and renders all log/player strings via `textContent`.
 - **No secrets in Git:** `password=` emptiness in `server/config.txt` is enforced in CI; `password.txt`, `config.local.txt`, `preferences.json`, `serverconfig-3d.txt`, `logs/`, and `backups/` are gitignored.
+- **Licensing:** the repository is `GPL-3.0-only`. `scripts/collect_third_party_notices.py` reads what PyInstaller bundled and writes `THIRD-PARTY-NOTICES.txt` and the license texts into the Client ZIP. The build stops if a bundled package has no license text, and warns about native files it does not recognize.
+- **Vulnerability reports:** see [SECURITY.md](../SECURITY.md). Private reporting must be turned on in the repository settings.
 - **Supply-chain integrity:** every GitHub Action in `.github/workflows/*.yml` is pinned to a 40-char commit SHA (enforced in CI), workflows use least-privilege per-job permissions and `persist-credentials: false` on read-only jobs, `uv` is version-pinned with `--locked` installs, PyInstaller and its dependencies are hash-pinned in `requirements-build.txt`, Dependabot proposes Action updates, and Release ZIPs carry build provenance attestations (`gh attestation verify`).
 - **Prompt-injection & external-data boundaries:** `scripts/check_workshop_updates.py` allows only `https://` requests/redirects to `api.steampowered.com` and `steamcommunity.com`, caps response size, uses only locally allowlisted mod titles, strips ANSI/bidi/control sequences and neutralizes Markdown code-fence breakouts, and wraps Workshop changelog notes in explicit untrusted-data markers inside Issues.

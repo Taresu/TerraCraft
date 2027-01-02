@@ -89,11 +89,11 @@ CONQUISTAS (GUIDE2ACHIEVE / STEAM ACHIEVEMENT FIX)
   lá. Limites: ~115 conquistas na Platina (contra 137 na Steam), fora da Sala
   de Troféus e sem conquistas de mods.
   Download direto — Cliente (play-terracraft.bat + Guide2Achieve + guia offline):
-  https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip
+  https://github.com/Taresu/TerraCraft/releases/latest/download/TerraCraft-Client-Windows.zip
   Download direto — Servidor (este launcher + dashboard):
-  https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Server-Windows.zip
+  https://github.com/Taresu/TerraCraft/releases/latest/download/TerraCraft-Server-Windows.zip
   Página da Release:
-  https://github.com/Taresu/TerraCraft/releases/tag/terracraft-latest
+  https://github.com/Taresu/TerraCraft/releases/latest
   * Dica: o play-terracraft.bat no pacote Cliente checa tModLoader, os mods
     da Oficina e os controles 3D, e já abre o Guide2Achieve + jogo.
 - Steam Achievement Fix: https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176

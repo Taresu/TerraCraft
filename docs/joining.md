@@ -6,7 +6,7 @@
 
 ## 1. Download and extract the Client package
 
-Download [**`TerraCraft-Client-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip) (no GitHub login needed) and extract the whole folder.
+Download [**`TerraCraft-Client-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/latest/download/TerraCraft-Client-Windows.zip) (no GitHub login needed) and extract the whole folder.
 
 ## 2. Run `play-terracraft.bat`
 

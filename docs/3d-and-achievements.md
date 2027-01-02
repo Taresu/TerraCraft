@@ -39,7 +39,7 @@ Go to **Settings → Controls** and click **Default** (or bind them manually). B
 TerraCraft maintains a patch on top of [Taresu/Guide2Achieve](https://github.com/Taresu/Guide2Achieve) by [**Taresu**](https://github.com/Taresu) (`main` branch) that reads tModLoader's own `achievements.dat` (AES-CBC encrypted BSON) directly — showing trophies, the in-game panel, and Platinum **without requiring Steam Achievement Fix**.
 
 - **Separate progress + Steam timestamp fallback:** tModLoader stays a separate game ("from scratch" 3D progress). Whenever an achievement is unlocked in **both** tModLoader and vanilla Terraria on Steam (e.g., via Steam Achievement Fix), Guide2Achieve automatically borrows the real Steam unlock date from `UserGameStats_<account_id>_105600.bin` when no local timestamp was recorded — without showing duplicate pop-ups in the same session.
-- **How friends get it:** download [**`TerraCraft-Client-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip) (no GitHub login needed) and run `play-terracraft.bat`, which launches `Guide2Achieve/Guide2Achieve.exe` automatically.
+- **How friends get it:** download [**`TerraCraft-Client-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/latest/download/TerraCraft-Client-Windows.zip) (no GitHub login needed) and run `play-terracraft.bat`, which launches `Guide2Achieve/Guide2Achieve.exe` automatically.
 - **Known limitations:**
   - Platinum counts **~115 tModLoader achievements** (vs. 137 on Steam).
   - tModLoader itself stays outside the Trophy Room (the Trophy Room tracks Steam games only).
