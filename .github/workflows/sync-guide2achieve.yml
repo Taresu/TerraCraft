@@ -263,7 +263,7 @@ jobs:
           }
           Copy-Item -Path 'assets/xablaria-logo.png' -Destination "$stageServer/assets/" -Force
           New-Item -ItemType Directory -Force -Path "$stageServer/mods" | Out-Null
-          Copy-Item -Path 'mods/TerraCraftAnnouncer' -Destination "$stageServer/mods/" -Recurse -Force
+          Copy-Item -Path 'mods/XablariaAnnouncer' -Destination "$stageServer/mods/" -Recurse -Force
           Copy-Item -Path 'LICENSE' -Destination "$stageServer/" -Force
           Compress-Archive -Path "$stageServer/*" -DestinationPath 'TerraCraft-Server-Windows.zip' -Force
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -295,7 +295,7 @@ jobs:
               'Guide2Achieve/Guide2Achieve.exe', 'Guide2Achieve/LICENSE', 'Guide2Achieve/TRADEMARK.md', 'Guide2Achieve/THIRD-PARTY-NOTICES.txt',
               'Guide2Achieve/licenses/GPL-3.0.txt', 'Guide2Achieve/licenses/LGPL-3.0.txt', 'Guide2Achieve/licenses/LGPL-2.1.txt', 'Guide2Achieve/licenses/python-LICENSE.txt')
             'TerraCraft-Server-Windows.zip' = @('LICENSE', 'assets/xablaria-logo.png', 'server/start-server.bat', 'server/server.ps1', 'server/dashboard.ps1',
-              'server/dashboard.html', 'server/config.txt', 'mods/TerraCraftAnnouncer/build.txt', 'mods/TerraCraftAnnouncer/TerraCraftAnnouncer.cs')
+              'server/dashboard.html', 'server/config.txt', 'mods/XablariaAnnouncer/build.txt', 'mods/XablariaAnnouncer/XablariaAnnouncer.cs')
             'Guide2Achieve-tModLoader-source.zip' = @('Guide2Achieve-tModLoader/LICENSE', 'Guide2Achieve-tModLoader/pyproject.toml', 'Guide2Achieve-tModLoader/uv.lock')
           }
           foreach ($package in $expected.Keys) {

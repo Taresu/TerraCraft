@@ -30,7 +30,7 @@ Double-click **`play-terracraft.bat`**. Before opening the game, it automaticall
 
 ## 3. Connect to the server
 
-- **Via Steam (default, no password):** open your Steam friends list, right-click the host → **Join Game** (or in tModLoader: **Multiplayer → Join via Steam**). If the server uses mods you don't have, tModLoader lists them and asks you to confirm before it downloads them and reloads. If the host enabled `TerraCraft Achievement Announcer`, it shows up there as a mod from outside the Workshop; players don't need to compile it.
+- **Via Steam (default, no password):** open your Steam friends list, right-click the host → **Join Game** (or in tModLoader: **Multiplayer → Join via Steam**). If the server uses mods you don't have, tModLoader lists them and asks you to confirm before it downloads them and reloads. If the host enabled `Xablaria Achievement Announcer`, it shows up there as a mod from outside the Workshop; players don't need to compile it.
 - **Via IP (only if the host sends IP/port/password):** in tModLoader, open **Multiplayer → Join via IP** and enter the IP, port, and password on each prompt screen separately.
 
 ## 4. Configure 3D controls (first time only)

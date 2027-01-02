@@ -11,7 +11,7 @@ Shared instructions for AI coding agents (Antigravity, Codex, Claude Code) worki
 
 - `client/` — guided Windows client launcher (`play-terracraft.bat`, `client.ps1`) that checks tModLoader, the required Workshop mod (`3856027527`), the optional one (`3021379176`), `Guide2Achieve.exe`, and 3D controls before launching the game.
 - `server/` — Windows dedicated server launcher, local dashboard (`dashboard.ps1`, `dashboard.html`), and configuration (`start-server.bat`, `server.ps1`, `config.txt`, `README.txt`, `JOIN-GUIDE-PTBR.md`, `JOIN-GUIDE-PTBR.html`).
-- `mods/TerraCraftAnnouncer/` — lightweight tModLoader 1.4.4 mod broadcasting unlocked Terraria achievements to multiplayer chat (localized per player) and the local dashboard.
+- `mods/XablariaAnnouncer/` — lightweight tModLoader 1.4.4 mod broadcasting unlocked Terraria achievements to multiplayer chat (localized per player) and the local dashboard.
 - `site/` — PT-BR friend landing page (`index.html`, `CNAME`) deployed to `terracraft.thales-salata.dev` via GitHub Pages.
 - `docs/` — modular English documentation (`joining.md`, `hosting.md`, `3d-and-achievements.md`, `maintainers.md`).
 - `tmodloader.patch` — patch implementing tModLoader achievement tracking on top of `Guide2Achieve`.
@@ -20,7 +20,7 @@ Shared instructions for AI coding agents (Antigravity, Codex, Claude Code) worki
 - `scripts/check_workshop_updates.py` and `.3d-terraria-state.json` — Steam Workshop update & changelog checker for `3856027527` and `3021379176`.
 - `.github/workflows/watch-3d-terraria.yml` — checks Workshop updates 3×/day (`0 */8 * * *`), opens a GitHub Issue with release notes + host checklist + PT-BR friend notice, and then updates `.3d-terraria-state.json`.
 - `.github/workflows/sync-guide2achieve.yml` — automatic upstream sync (every 6h, `workflow_dispatch`, `repository_dispatch`, and pushes to `tmodloader.patch`, `client/**`, `server/**`, `mods/**`, `requirements-build.txt`, or `assets/xablaria-logo.png`), launcher + Linux + Windows tests, portable Windows builds, and a numbered GitHub Release (`vYEAR.MONTH.DAY.RUN`, marked Latest; `terracraft-latest` stays as a permanent link for older packages) publishing both `TerraCraft-Client-Windows.zip` and `TerraCraft-Server-Windows.zip`. The base SHA and the release tag move only after a successful publish.
-- `.github/workflows/test-server.yml`, `tests/test-server.ps1`, and `tests/test-client.ps1` — automated launcher and dashboard test suites on Windows PowerShell 5.1, PowerShell 7+, a compile check for `mods/TerraCraftAnnouncer`, and Linux checks. Also called by `sync-guide2achieve.yml` before publishing.
+- `.github/workflows/test-server.yml`, `tests/test-server.ps1`, and `tests/test-client.ps1` — automated launcher and dashboard test suites on Windows PowerShell 5.1, PowerShell 7+, a compile check for `mods/XablariaAnnouncer`, and Linux checks. Also called by `sync-guide2achieve.yml` before publishing.
 - `.github/workflows/deploy-pages.yml` — deploys `site/` + `assets/xablaria-logo.png` to GitHub Pages (`terracraft.thales-salata.dev`).
 - `scripts/publish_release.sh` and `scripts/collect_third_party_notices.py` — release publishing and the third-party notices of the Client ZIP.
 - `LICENSE` (`GPL-3.0-only`), `licenses/`, and `SECURITY.md` — project license, LGPL texts for bundled libraries, and how to report a vulnerability.

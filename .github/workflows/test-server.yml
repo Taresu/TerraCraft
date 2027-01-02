@@ -50,12 +50,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Compile TerraCraftAnnouncer against the pinned tModLoader release
+      - name: Compile XablariaAnnouncer against the pinned tModLoader release
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/tModLoader.zip" "https://github.com/tModLoader/tModLoader/releases/download/${TML_VERSION}/tModLoader.zip"
           echo "${TML_SHA256}  ${RUNNER_TEMP}/tModLoader.zip" | sha256sum --check
           unzip -q "$RUNNER_TEMP/tModLoader.zip" -d "$RUNNER_TEMP/tml"
-          dotnet build mods/TerraCraftAnnouncer/TerraCraftAnnouncer.csproj -p:BuildMod=false -p:RunAnalyzers=false -p:tMLSteamPath="$RUNNER_TEMP/tml/"
+          dotnet build mods/XablariaAnnouncer/XablariaAnnouncer.csproj -p:BuildMod=false -p:RunAnalyzers=false -p:tMLSteamPath="$RUNNER_TEMP/tml/"
 
   lint-linux:
     runs-on: ubuntu-latest

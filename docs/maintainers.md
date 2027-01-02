@@ -4,7 +4,7 @@
 
 - `client/` — guided Windows client launcher (`play-terracraft.bat`, `client.ps1`).
 - `server/` — Windows dedicated server launcher, local dashboard (`dashboard.ps1`, `dashboard.html`), defaults (`config.txt`), and PT-BR guides (`README.txt`, `JOIN-GUIDE-PTBR.md`, `JOIN-GUIDE-PTBR.html`).
-- `mods/TerraCraftAnnouncer/` — lightweight tModLoader 1.4.4 mod that broadcasts unlocked Terraria achievements to multiplayer chat (localized per player) and highlights them in the local dashboard.
+- `mods/XablariaAnnouncer/` — lightweight tModLoader 1.4.4 mod that broadcasts unlocked Terraria achievements to multiplayer chat (localized per player) and highlights them in the local dashboard.
 - `site/` — PT-BR friend landing page (`index.html`, `CNAME`) deployed to `https://terracraft.thales-salata.dev/` via GitHub Pages.
 - `docs/` — modular English documentation (`joining.md`, `hosting.md`, `3d-and-achievements.md`, `maintainers.md`).
 - `tmodloader.patch` & `.guide2achieve-base` — patch and synced `Taresu/Guide2Achieve` `main` commit SHA.
@@ -34,7 +34,7 @@ On first run, the script clones `main`, creates branch `tmodloader`, and applies
 
 - [`.github/workflows/sync-guide2achieve.yml`](../.github/workflows/sync-guide2achieve.yml) — runs every 6h, on manual dispatch, and on pushes to `tmodloader.patch`, `client/**`, `server/**`, `mods/**`, `requirements-build.txt`, or `assets/xablaria-logo.png`. Runs the `test-server.yml` checks, reapplies `tmodloader.patch` against upstream `main`, runs Linux (`xvfb`) + Windows offscreen tests, builds and attests both **`TerraCraft-Client-Windows.zip`** and **`TerraCraft-Server-Windows.zip`**, uploads the 30-day Actions artifact, and publishes a numbered Release (`vYEAR.MONTH.DAY.RUN`) marked as Latest, with the source of the Guide2Achieve build. The same ZIPs also replace the ones on the `terracraft-latest` Release, which older packages still link to: do not delete it. On pull requests it builds the packages as artifacts and publishes nothing. Only after publishing, it commits the new `.guide2achieve-base` and moves the `terracraft-latest` tag to the published commit, so a failed run is retried on the next schedule. Opens a GitHub Issue when any job fails.
 - [`.github/workflows/watch-3d-terraria.yml`](../.github/workflows/watch-3d-terraria.yml) — checks Steam Workshop updates 3×/day (`0 */8 * * *`), opens a GitHub Issue with sanitized release notes, host checklist, and a PT-BR notice for friends, and then updates `.3d-terraria-state.json`.
-- [`.github/workflows/test-server.yml`](../.github/workflows/test-server.yml) — runs `tests/test-server.ps1` and `tests/test-client.ps1` on Windows PowerShell 5.1 and PowerShell 7+, compiles `mods/TerraCraftAnnouncer` against a pinned tModLoader release, and runs Linux checks for Bash syntax, watcher unit tests, workflow YAML, 40-char SHA pinning, and empty `password=`.
+- [`.github/workflows/test-server.yml`](../.github/workflows/test-server.yml) — runs `tests/test-server.ps1` and `tests/test-client.ps1` on Windows PowerShell 5.1 and PowerShell 7+, compiles `mods/XablariaAnnouncer` against a pinned tModLoader release, and runs Linux checks for Bash syntax, watcher unit tests, workflow YAML, 40-char SHA pinning, and empty `password=`.
 - [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml) — deploys `site/` + `assets/xablaria-logo.png` to GitHub Pages (`terracraft.thales-salata.dev`) on pushes to `site/**` or `assets/xablaria-logo.png`.
 
 ### Scheduled workflows stop after 60 quiet days

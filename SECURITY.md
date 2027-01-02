@@ -15,7 +15,7 @@ Only the [newest release](https://github.com/Taresu/TerraCraft/releases/latest) 
 
 ## Scope
 
-- **In scope:** the client and server launchers, the local dashboard, the TerraCraftAnnouncer mod, `tmodloader.patch`, the workflows, the release packages, and the site.
+- **In scope:** the client and server launchers, the local dashboard, the XablariaAnnouncer mod, `tmodloader.patch`, the workflows, the release packages, and the site.
 - **Report elsewhere:** [Guide2Achieve](https://github.com/Taresu/Guide2Achieve) without the patch, tModLoader, Terraria, Steam, and Workshop mods.
 
 ## Checking a download
