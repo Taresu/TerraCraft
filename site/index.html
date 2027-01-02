@@ -3,8 +3,88 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TerraCraft (Terraria 3D)</title>
-  <meta name="description" content="Entre no servidor TerraCraft (Terraria 3D via tModLoader) direto pela Steam, com troféus no Guide2Achieve e anúncios de conquistas em tempo real.">
+  <title>TerraCraft: Terraria em 3D com amigos pela Steam</title>
+  <meta name="description" content="Jogue Terraria em 3D com amigos no PC: pacote para Windows com tModLoader, checagem de mods e troféus no Guide2Achieve. Entre pela Steam, sem VPN.">
+  <link rel="canonical" href="https://terracraft.thales-salata.dev/">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#101b15">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="TerraCraft">
+  <meta property="og:url" content="https://terracraft.thales-salata.dev/">
+  <meta property="og:title" content="TerraCraft: Terraria em 3D com amigos pela Steam">
+  <meta property="og:description" content="Jogue Terraria em 3D com amigos no PC: pacote para Windows com tModLoader, checagem de mods e troféus no Guide2Achieve. Entre pela Steam, sem VPN.">
+  <meta property="og:image" content="https://terracraft.thales-salata.dev/assets/og-terracraft.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Logo TerraCraft e o texto: Terraria em 3D com amigos pela Steam">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://terracraft.thales-salata.dev/#site",
+        "url": "https://terracraft.thales-salata.dev/",
+        "name": "TerraCraft",
+        "description": "Jogue Terraria em 3D com amigos no PC: pacote para Windows com tModLoader, checagem de mods e troféus no Guide2Achieve. Entre pela Steam, sem VPN.",
+        "inLanguage": "pt-BR"
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://terracraft.thales-salata.dev/#perguntas",
+        "inLanguage": "pt-BR",
+        "isPartOf": {
+          "@id": "https://terracraft.thales-salata.dev/#site"
+        },
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Preciso pagar alguma coisa além do Terraria?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Não. O tModLoader é gratuito na Steam para quem tem o Terraria, e o pacote TerraCraft e o mod 3D Terraria também são gratuitos."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Dá para jogar no celular ou no console?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Não. O tModLoader só existe para computador. No Switch, a alternativa é transmitir do PC com o Moonlight."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Preciso de Hamachi, VPN ou porta aberta no roteador?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No modo Steam, não. Basta estar na lista de amigos do host e usar Entrar no jogo."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Meu mundo do Terraria comum abre aqui?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Mundos do Terraria 1.4.6.2 não abrem no tModLoader. O host cria um mundo novo no jogo com o tamanho 3D World."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "O TerraCraft é oficial?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Não. É um projeto de fã, sem vínculo com a Re-Logic, a equipe do tModLoader, a Mojang ou a Microsoft."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
@@ -212,6 +292,7 @@
 
     /* Section spacing */
     section {
+      scroll-margin-top: 80px;
       padding: 46px 0;
       border-top: 1px solid rgba(53, 75, 64, 0.55);
     }
@@ -524,6 +605,9 @@
 
     #toast.show { opacity: 1; }
 
+    .faq { max-width: 760px; }
+    .faq p { margin: 10px 0 4px; }
+
     @media (max-width: 820px) {
       .split { grid-template-columns: 1fr; }
       nav { gap: 12px; }
@@ -531,7 +615,7 @@
 
     @media (max-width: 540px) {
       .hero { padding-top: 40px; }
-      .topbar-inner { padding: 8px 0; }
+      .topbar-inner { padding: 8px 22px; }
       .host-band { padding: 18px; }
       .rail { padding-left: 38px; }
       .step-num { left: -38px; width: 26px; height: 26px; font-size: 0.84rem; }
@@ -564,10 +648,10 @@
   <main id="topo">
     <div class="hero">
       <div class="wrap">
-        <img class="hero-logo" src="assets/terracraft-logo.png" alt="TerraCraft" onerror="if (!this.dataset.fallback) { this.dataset.fallback = '1'; this.src = '../assets/terracraft-logo.png'; }">
+        <img class="hero-logo" src="assets/terracraft-logo.webp" width="760" height="760" fetchpriority="high" alt="TerraCraft">
         <h1>Terraria em 3D com a galera, sem complicação.</h1>
         <p class="hero-copy">
-          Pacote pronto para PC / Steam com tModLoader, checagem automática de mods, troféus ao vivo no Guide2Achieve e anúncios de conquistas direto no chat. Sem Hamachi, sem VPN e sem senha no modo Steam.
+          Pacote pronto para PC / Steam com tModLoader, checagem automática de mods e troféus ao vivo no Guide2Achieve. Sem Hamachi, sem VPN e sem senha no modo Steam.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip">Baixar Pacote Cliente (.zip)</a>
@@ -593,7 +677,7 @@
           <div class="step">
             <span class="step-num" aria-hidden="true">2</span>
             <h3>Abra <code>play-terracraft.bat</code></h3>
-            <p>Ele verifica se a Steam está aberta, se o tModLoader, o <strong>3D Terraria</strong> e o <strong>Steam Achievement Fix</strong> estão instalados e atualizados, abre o <code>Guide2Achieve.exe</code> e inicia o jogo automaticamente.</p>
+            <p>Ele verifica se a Steam está aberta, se o tModLoader e o <strong>3D Terraria</strong> estão instalados e atualizados, avisa se falta o <strong>Steam Achievement Fix</strong> (opcional), abre o <code>Guide2Achieve.exe</code> e inicia o jogo automaticamente.</p>
 
             <details class="manual">
               <summary>Links manuais da Steam (se preferir instalar na mão)</summary>
@@ -629,7 +713,7 @@
           <div class="step">
             <span class="step-num" aria-hidden="true">3</span>
             <h3>Entre pela lista de amigos da Steam</h3>
-            <p>Clique com o botão direito no nome do host na Steam e escolha <strong>Entrar no jogo</strong> (ou no tModLoader em <strong>Multiplayer &gt; Join via Steam</strong>). Não pede senha no modo Steam, e o jogo sincroniza os mods automaticamente.</p>
+            <p>Clique com o botão direito no nome do host na Steam e escolha <strong>Entrar no jogo</strong> (ou no tModLoader em <strong>Multiplayer &gt; Join via Steam</strong>). Não pede senha no modo Steam, e o tModLoader pede sua confirmação se precisar baixar algum mod do servidor.</p>
           </div>
 
           <div class="step">
@@ -644,7 +728,7 @@
     <section id="conquistas">
       <div class="wrap">
         <h2>Conquistas em tempo real e o que sincroniza no 3D</h2>
-        <p class="section-lead">Todos acompanham as conquistas no chat e no Guide2Achieve enquanto exploram o mundo em 3D.</p>
+        <p class="section-lead">Acompanhe suas conquistas no Guide2Achieve enquanto explora o mundo em 3D. Com o mini-mod do TerraCraft ativado pelo host, elas também aparecem no chat.</p>
 
         <div class="split">
           <div>
@@ -667,7 +751,7 @@
             <ul class="ach-notes">
               <li><strong>Guide2Achieve (por Taresu):</strong> já vem no Pacote Cliente. <strong>Não precisa configurar chave da API da Steam</strong>: troféus ao vivo, painel do tModLoader, ícones, raridades e Platina funcionam direto (a chave é opcional e só serve para a Sala de Troféus dos jogos da Steam). Ele lê o progresso do tModLoader separado (do zero no 3D) e puxa a data real da Steam quando a conquista também estiver liberada lá, sem repetir pop-up.</li>
               <li><strong>Steam Achievement Fix:</strong> envia conquistas para a Steam ao fechar o jogo (ou via <code>/saf push</code>). Precisa estar ativo no servidor e nos clientes quando o host ativa.</li>
-              <li><strong>TerraCraft Achievement Announcer:</strong> mini-mod próprio (em <code>mods/TerraCraftAnnouncer/</code>) que anuncia conquistas no chat para todos, destaca em dourado no Dashboard local do host e dispara <code>/saf push</code> automaticamente quando o Steam Achievement Fix está ativo. <strong>Você não precisa instalar nem compilar:</strong> o tModLoader baixa e ativa automaticamente ao entrar no servidor.</li>
+              <li><strong>TerraCraft Achievement Announcer (opcional):</strong> mini-mod próprio (em <code>mods/TerraCraftAnnouncer/</code>) que anuncia conquistas no chat para todos, destaca em dourado no painel local do host e dispara <code>/saf push</code> automaticamente quando o Steam Achievement Fix está ativo. Ele não está na Oficina Steam: o host compila e ativa, e os amigos só confirmam o download ao entrar.</li>
             </ul>
           </div>
 
@@ -699,12 +783,40 @@
         <div class="host-band">
           <div>
             <h2>Quer abrir seu próprio servidor?</h2>
-            <p>Baixe <code>TerraCraft-Server-Windows.zip</code>, extraia e execute <code>server/start-server.bat</code>. Ele faz backup automático com a pasta <code>.terravoxel</code>, checa atualizações na Oficina Steam e abre o Dashboard local com log ao vivo em <code>127.0.0.1</code>. Para desligar salvando o mundo, clique em <strong>Stop &amp; Save</strong> ou digite <code>exit</code>.</p>
+            <p>Baixe <code>TerraCraft-Server-Windows.zip</code>, extraia e execute <code>server/start-server.bat</code>. Ele faz backup automático com a pasta <code>.terravoxel</code>, checa atualizações na Oficina Steam e mostra na janela o link do painel local, com log ao vivo em <code>127.0.0.1</code>. Para desligar salvando o mundo, clique em <strong>Parar e salvar</strong> ou digite <code>exit</code>.</p>
           </div>
           <div class="manual-actions">
             <a class="btn btn-primary" href="https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Server-Windows.zip">Baixar Pacote Servidor (.zip)</a>
             <a class="btn btn-ghost" href="https://github.com/Taresu/TerraCraft/blob/main/docs/hosting.md" target="_blank" rel="noopener noreferrer">Guia do host</a>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="perguntas">
+      <div class="wrap">
+        <h2>Perguntas frequentes</h2>
+        <div class="faq">
+          <details class="manual">
+            <summary>Preciso pagar alguma coisa além do Terraria?</summary>
+            <p>Não. O tModLoader é gratuito na Steam para quem tem o Terraria, e o pacote TerraCraft e o mod 3D Terraria também são gratuitos.</p>
+          </details>
+          <details class="manual">
+            <summary>Dá para jogar no celular ou no console?</summary>
+            <p>Não. O tModLoader só existe para computador. No Switch, a alternativa é transmitir do PC com o Moonlight.</p>
+          </details>
+          <details class="manual">
+            <summary>Preciso de Hamachi, VPN ou porta aberta no roteador?</summary>
+            <p>No modo Steam, não. Basta estar na lista de amigos do host e usar Entrar no jogo.</p>
+          </details>
+          <details class="manual">
+            <summary>Meu mundo do Terraria comum abre aqui?</summary>
+            <p>Mundos do Terraria 1.4.6.2 não abrem no tModLoader. O host cria um mundo novo no jogo com o tamanho 3D World.</p>
+          </details>
+          <details class="manual">
+            <summary>O TerraCraft é oficial?</summary>
+            <p>Não. É um projeto de fã, sem vínculo com a Re-Logic, a equipe do tModLoader, a Mojang ou a Microsoft.</p>
+          </details>
         </div>
       </div>
     </section>
@@ -719,6 +831,7 @@
         <strong>Guide2Achieve</strong> por <a href="https://github.com/Taresu/Guide2Achieve" target="_blank" rel="noopener noreferrer">Taresu</a> ·
         <strong>tModLoader</strong> (tModLoader Team) e <strong>Terraria</strong> (Re-Logic).
       </p>
+      <p class="footer-meta">Projeto de fã, não oficial: sem vínculo com a Re-Logic, a equipe do tModLoader, a Mojang ou a Microsoft.</p>
       <p class="footer-meta">TerraCraft · Publicado em terracraft.thales-salata.dev</p>
     </div>
   </footer>
