@@ -19,10 +19,11 @@ $UriTmlSteam = 'steam://store/1281930'
 $UriJogarTml = 'steam://rungameid/1281930'
 $UrlRelease = 'https://github.com/Taresu/TerraCraft/releases/tag/terracraft-latest'
 $UrlClientZip = 'https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip'
+$UrlReleaseApi = 'https://api.github.com/repos/Taresu/TerraCraft/releases/tags/terracraft-latest'
 
-$ModsObrigatorios = @(
-    @{ Id = '3856027527'; Nome = '3D Terraria'; Url = 'https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527' },
-    @{ Id = '3021379176'; Nome = 'Steam Achievement Fix'; Url = 'https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176' }
+$ModsConhecidos = @(
+    @{ Id = '3856027527'; Nome = '3D Terraria'; Url = 'https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527'; Obrigatorio = $true },
+    @{ Id = '3021379176'; Nome = 'Steam Achievement Fix'; Url = 'https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176'; Obrigatorio = $false }
 )
 
 function Parar($msg) {
@@ -227,6 +228,13 @@ function Obter-CaminhoAcf($pastaTmlAlvo) {
     return (Join-Path $pastaSteamapps 'workshop\appworkshop_1281930.acf')
 }
 
+function Obter-HashRelease($infoRelease, $nomeArquivo) {
+    # O GitHub publica o SHA-256 de cada arquivo da Release no campo "digest" (sha256:<hex>).
+    $ativo = @($infoRelease.assets | Where-Object { $_.name -eq $nomeArquivo }) | Select-Object -First 1
+    if ($ativo -and [string]$ativo.digest -match '^sha256:([0-9a-fA-F]{64})$') { return $Matches[1].ToLowerInvariant() }
+    return ''
+}
+
 function Instalar-Guide2Achieve($pastaDestino, $urlZip) {
     $tmpZip = Join-Path ([IO.Path]::GetTempPath()) ("terracraft-g2a-" + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.zip')
     $tmpDir = Join-Path ([IO.Path]::GetTempPath()) ("terracraft-g2a-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
@@ -234,6 +242,12 @@ function Instalar-Guide2Achieve($pastaDestino, $urlZip) {
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         Write-Host 'Baixando Guide2Achieve da Release oficial (pode levar alguns segundos)...' -ForegroundColor Cyan
         Invoke-WebRequest -Uri $urlZip -OutFile $tmpZip -UseBasicParsing -TimeoutSec 120 -ErrorAction Stop
+        $esperado = Obter-HashRelease (Invoke-RestMethod -Uri $UrlReleaseApi -TimeoutSec 15 -ErrorAction Stop) 'TerraCraft-Client-Windows.zip'
+        $obtido = (Get-FileHash -LiteralPath $tmpZip -Algorithm SHA256).Hash.ToLowerInvariant()
+        if (-not $esperado -or $obtido -ne $esperado) {
+            Write-Warning 'O arquivo baixado não confere com o SHA-256 publicado na Release e não foi instalado. Tente de novo em alguns minutos ou baixe pelo navegador.'
+            return $false
+        }
         Write-Host 'Extraindo Guide2Achieve...' -ForegroundColor Cyan
         Expand-Archive -LiteralPath $tmpZip -DestinationPath $tmpDir -Force -ErrorAction Stop
         $origem = Join-Path $tmpDir 'Guide2Achieve'
@@ -315,8 +329,8 @@ $pularMods = $false
 while ($true) {
     $instalados = if ($caminhoAcf) { Ler-WorkshopInstalados $caminhoAcf } else { @{} }
     $faltandoMods = @()
-    foreach ($mod in $ModsObrigatorios) {
-        if (-not $instalados.ContainsKey($mod.Id)) {
+    foreach ($mod in $ModsConhecidos) {
+        if ($mod.Obrigatorio -and -not $instalados.ContainsKey($mod.Id)) {
             $faltandoMods += $mod
         }
     }
@@ -346,12 +360,16 @@ while ($true) {
     }
 }
 
+foreach ($mod in @($ModsConhecidos | Where-Object { -not $_.Obrigatorio -and -not $instalados.ContainsKey($_.Id) })) {
+    Write-Host ("[OPCIONAL] {0} não instalado: só é preciso se o host usar esse mod no servidor. {1}" -f $mod.Nome, $mod.Url) -ForegroundColor Gray
+}
+
 if (-not $pularMods) {
-    $presentes = @($ModsObrigatorios | Where-Object { $instalados.ContainsKey($_.Id) })
+    $presentes = @($ModsConhecidos | Where-Object { $instalados.ContainsKey($_.Id) })
     if ((-not $SemChecarMods) -and $presentes.Count -gt 0) {
         while ($true) {
             $instalados = if ($caminhoAcf) { Ler-WorkshopInstalados $caminhoAcf } else { @{} }
-            $presentes = @($ModsObrigatorios | Where-Object { $instalados.ContainsKey($_.Id) })
+            $presentes = @($ModsConhecidos | Where-Object { $instalados.ContainsKey($_.Id) })
             $body = @{ itemcount = $presentes.Count }
             for ($i = 0; $i -lt $presentes.Count; $i++) {
                 $body["publishedfileids[$i]"] = $presentes[$i].Id
@@ -376,7 +394,7 @@ if (-not $pularMods) {
             foreach ($item in $detalhes) {
                 if (-not $item -or $item.result -ne 1) { continue }
                 $id = [string]$item.publishedfileid
-                $modInfo = $ModsObrigatorios | Where-Object { $_.Id -eq $id } | Select-Object -First 1
+                $modInfo = $ModsConhecidos | Where-Object { $_.Id -eq $id } | Select-Object -First 1
                 if (-not $modInfo -or -not $instalados.ContainsKey($id)) { continue }
                 $remoto = [long]$item.time_updated
                 $remotoManifest = if ($item.hcontent_file) { [string]$item.hcontent_file } else { '' }

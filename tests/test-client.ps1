@@ -109,8 +109,8 @@ try {
     $Passados++
     Write-Host '  [OK] Teste 2' -ForegroundColor Green
 
-    # ---- Teste 3: mod faltando (3a bloqueia em -Direto, 3b permite pular com 'p') ----
-    Write-Host 'Teste 3: mod obrigatório faltando...' -ForegroundColor Cyan
+    # ---- Teste 3: mod opcional ausente só avisa; mod obrigatório faltando bloqueia (3a) ou permite pular (3b) ----
+    Write-Host 'Teste 3: mod opcional ausente e mod obrigatório faltando...' -ForegroundColor Cyan
     $acfSemSaf = @"
 "AppWorkshop"
 {
@@ -125,9 +125,15 @@ try {
 }
 "@
     [IO.File]::WriteAllText($AcfPath, $acfSemSaf, $Utf8NoBom)
+    $r3 = Invoke-PsScript $PsExe $ClienteCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemChecarMods', '-SemIniciarJogo', '-Direto') $null
+    Assert-Equal $r3.Code 0 "Teste 3: Steam Achievement Fix é opcional e não deveria bloquear. Saída:`n$($r3.Output)"
+    Assert-True ($r3.Output -match '\[OPCIONAL\] Steam Achievement Fix') "Teste 3 deveria avisar do mod opcional. Saída:`n$($r3.Output)"
+    Assert-True ($r3.Output -match '\[OK\] Mods instalados: 3D Terraria\s') "Teste 3 deveria confirmar 3D Terraria. Saída:`n$($r3.Output)"
+
+    [IO.File]::WriteAllText($AcfPath, $acfSemSaf.Replace('3856027527', '3021379176'), $Utf8NoBom)
     $r3a = Invoke-PsScript $PsExe $ClienteCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemChecarMods', '-SemIniciarJogo', '-Direto') $null
     Assert-Equal $r3a.Code 1 "Teste 3a deveria sair com código 1. Saída:`n$($r3a.Output)"
-    Assert-True ($r3a.Output -match 'Steam Achievement Fix') "Teste 3a deveria citar Steam Achievement Fix. Saída:`n$($r3a.Output)"
+    Assert-True ($r3a.Output -match '3D Terraria: https') "Teste 3a deveria citar 3D Terraria. Saída:`n$($r3a.Output)"
 
     $r3b = Invoke-PsScript $PsExe $ClienteCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemChecarMods', '-SemIniciarJogo') 'p'
     Assert-Equal $r3b.Code 0 "Teste 3b deveria permitir pular com 'p'. Saída:`n$($r3b.Output)"
@@ -245,6 +251,14 @@ try {
     Assert-True ($null -ne $fnLer -and $null -ne $fnFmt) 'Funções Ler-WorkshopInstalados/Formatar-Epoch não encontradas'
     . ([scriptblock]::Create($fnLer.Extent.Text))
     . ([scriptblock]::Create($fnFmt.Extent.Text))
+    $fnHash = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Obter-HashRelease' }, $true)
+    Assert-True ($null -ne $fnHash) 'Função Obter-HashRelease não encontrada'
+    . ([scriptblock]::Create($fnHash.Extent.Text))
+    $hashExemplo = ('AB' * 32)
+    $relExemplo = ('{"assets":[{"name":"outro.zip","digest":"sha256:' + ('00' * 32) + '"},{"name":"c.zip","digest":"sha256:' + $hashExemplo + '"},{"name":"sem.zip","digest":null}]}') | ConvertFrom-Json
+    Assert-Equal (Obter-HashRelease $relExemplo 'c.zip') $hashExemplo.ToLowerInvariant() 'Hash da Release incorreto'
+    Assert-Equal (Obter-HashRelease $relExemplo 'sem.zip') '' 'Arquivo sem digest deveria devolver vazio'
+    Assert-Equal (Obter-HashRelease $relExemplo 'nao-existe.zip') '' 'Arquivo ausente deveria devolver vazio'
     $parsedAcf = Ler-WorkshopInstalados $AcfPath
     Assert-Equal $parsedAcf['3856027527'].NeedsUpdate '0' 'NeedsUpdate deveria ser 0'
     Assert-Equal $parsedAcf['3856027527'].NeedsDownload '0' 'NeedsDownload deveria ser 0'
