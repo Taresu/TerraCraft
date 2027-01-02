@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="../assets/xablaria-logo.png" alt="TerraCraft" width="360">
+  <img src="../assets/xablaria-logo.png" alt="Xablaria" width="360">
 </p>
 
-# Como entrar no TerraCraft (Terraria 3D)
+# Como entrar no Xablaria
 
-Guia rápido para amigos (somente PC / Steam — celular e consoles não entram; no Switch, a alternativa é jogar via Moonlight).
+**Terraria em 3D com seus amigos.** Guia rápido para amigos (somente PC / Steam — celular e consoles não entram; no Switch, a alternativa é jogar via Moonlight).
 
 > **Dica:** o GitHub bloqueia links `steam://` em arquivos `.md`. Para ter botões **Abrir na Steam** com 1 clique, abra `server/JOIN-GUIDE-PTBR.html` (ou `guide/JOIN-GUIDE-PTBR.html` no pacote Cliente) no seu navegador no Windows — ou copie os comandos `steam://` abaixo em `Win + R`.
 
@@ -20,9 +20,9 @@ Guia rápido para amigos (somente PC / Steam — celular e consoles não entram;
    - Web: https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176
    - Steam nativo (`Win + R`): `steam://url/CommunityFilePage/3021379176`
 4. **Guide2Achieve** (por [Taresu](https://github.com/Taresu)) e iniciador guiado (troféus, painel in-game e Platina no 3D Terraria — download direto, sem precisar de conta no GitHub):
-   - Baixar pacote **Cliente** (`.zip`): https://github.com/Taresu/TerraCraft/releases/latest/download/TerraCraft-Client-Windows.zip
+   - Baixar pacote **Cliente** (`.zip`): https://github.com/Taresu/TerraCraft/releases/latest/download/Xablaria-Client-Windows.zip
    - Página da Release (Cliente e Servidor): https://github.com/Taresu/TerraCraft/releases/latest
-   - Extraia o `.zip` inteiro e abra **`play-terracraft.bat`**! Ele verifica automaticamente se a **Steam**, o **tModLoader**, o **3D Terraria**, o **Steam Achievement Fix** e os **controles 3D** estão instalados/configurados, abre o **`Guide2Achieve.exe`** e inicia o jogo. *(Se o Windows mostrar o aviso azul do SmartScreen na 1ª vez, clique em **Mais informações → Executar assim mesmo**.)*
+   - Extraia o `.zip` inteiro e abra **`play-xablaria.bat`**! Ele verifica automaticamente se a **Steam**, o **tModLoader**, o **3D Terraria**, o **Steam Achievement Fix** e os **controles 3D** estão instalados/configurados, abre o **`Guide2Achieve.exe`** e inicia o jogo. *(Se o Windows mostrar o aviso azul do SmartScreen na 1ª vez, clique em **Mais informações → Executar assim mesmo**.)*
    - O `Guide2Achieve` acompanha o 3D Terraria separadamente (progresso "do zero") e, assim que uma conquista também for liberada na Steam, passa a mostrar a data real da Steam sem repetir o pop-up. **Não precisa configurar chave da API da Steam:** troféus, painel do tModLoader, ícones, raridades e Platina funcionam direto (a chave é opcional e serve apenas para a Sala de Troféus dos jogos da Steam). Este guia offline também vai junto em `guide/JOIN-GUIDE-PTBR.html`.
 
 > Se o servidor usar mods que você ainda não tem, o tModLoader mostra a lista e pede sua confirmação antes de baixar e recarregar. O **Xablaria Achievement Announcer** (anúncios de conquistas no chat) só aparece ali se o host tiver ativado; ele não está na Oficina Steam e você não precisa compilar nada.

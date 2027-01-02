@@ -23,5 +23,5 @@ Only the [newest release](https://github.com/Taresu/TerraCraft/releases/latest) 
 Each release asset shows its SHA-256 on the release page. With the GitHub CLI you can also check where it was built:
 
 ```
-gh attestation verify TerraCraft-Client-Windows.zip --repo Taresu/TerraCraft
+gh attestation verify Xablaria-Client-Windows.zip --repo Taresu/TerraCraft
 ```

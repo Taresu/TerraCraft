@@ -1,4 +1,4 @@
-# Hosting a TerraCraft Server (Windows)
+# Hosting a Xablaria Server (Windows)
 
 The dedicated server keeps the world running independently from your game client — so friends can play without your client open, and a client crash won't drop everyone from the world.
 
@@ -13,7 +13,7 @@ The dedicated server keeps the world running independently from your game client
 
 ## 2. Extract and run `start-server.bat`
 
-1. Download and extract [**`TerraCraft-Server-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/latest/download/TerraCraft-Server-Windows.zip) (or `git clone` this repository).
+1. Download and extract [**`Xablaria-Server-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/latest/download/Xablaria-Server-Windows.zip) (or `git clone` this repository).
 2. Run **`server/start-server.bat`**.
 3. On the first run, pick your world (3D worlds are listed first) and connection mode; subsequent runs remember them in `preferences.json` (gitignored) for a **one-Enter** startup.
 
@@ -53,7 +53,7 @@ On every launch, `server.ps1`:
 
 ## 3. Playing from the same PC
 
-1. Open tModLoader (or run **`play-terracraft.bat`** from [**`TerraCraft-Client-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/latest/download/TerraCraft-Client-Windows.zip) if you also want live Guide2Achieve trophies).
+1. Open tModLoader (or run **`play-xablaria.bat`** from [**`Xablaria-Client-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/latest/download/Xablaria-Client-Windows.zip) if you also want live Guide2Achieve trophies).
 2. Go to **Multiplayer → Join via IP**.
 3. Enter **`127.0.0.1`** on the first screen (do **not** append `:7777` there), then **`7777`** on the port screen.
 4. **Connection blocked locally?** Third-party firewalls (e.g., Avast) sometimes block local loopback connections for tModLoader's bundled `dotnet.exe` (`steamapps\common\tModLoader\dotnet\dotnet.exe`). Allow `dotnet.exe` in your firewall application rules and verify the server console has printed `Server started`.
@@ -62,7 +62,13 @@ On every launch, `server.ps1`:
 
 Always click **Parar e salvar** on the dashboard, type **`exit`**, or press **`Ctrl+C`** in the server window (`Ctrl+C` is safely intercepted to send `exit` and wait for the save to finish, except with `-NoDashboard`). Closing with the window **`X`** button makes a best-effort `exit` save via Windows' close handler, but Windows enforces a ~5-second timeout before terminating the console, so large 3D worlds should still use **Parar e salvar**, **`exit`**, or **`Ctrl+C`**.
 
-## 5. Worlds, backups, and tuning
+## 5. Coming from a TerraCraft package
+
+Xablaria is the same project under a new name. Worlds and characters live in the Terraria folder and do not change. The ZIP has a new name, so Windows extracts it to a new folder. With the server off, copy whichever of these exist from the old `server` folder to the new one: `backups/`, `config.local.txt`, `password.txt`, and `preferences.json`. Keep the old folder until you have checked the backups.
+
+Players have nothing to copy. An old `play-terracraft.bat` keeps working in its own folder.
+
+## 6. Worlds, backups, and tuning
 
 - **Shared saves and mod configs:** the dedicated server reads and writes directly to `Documents\My Games\Terraria\tModLoader\Worlds\` (`.wld`, `.twld`, and `.terravoxel`) and shares `ModConfigs\` (3D Terraria Gameplay settings: `Enemy Spawn Rate`, `No Respawning During Boss Fights`, `Early Hardmode Calamity Rework`, `Hoiks`, `2D Terraria Movement Speeds`).
   - **Never** open the same world in Singleplayer/Host & Play and the dedicated server at the same time.

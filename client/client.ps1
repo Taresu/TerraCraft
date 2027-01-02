@@ -274,7 +274,7 @@ function Instalar-Guide2Achieve($pastaDestino) {
     }
 }
 
-Write-Host '=== Xablaria (Terraria 3D) — Check-up do Cliente ===' -ForegroundColor Cyan
+Write-Host '=== Xablaria — Check-up do Cliente (Terraria 3D) ===' -ForegroundColor Cyan
 
 # 1. Steam aberta
 if ((-not $Direto) -and (-not $SemIniciarJogo) -and $env:OS -eq 'Windows_NT') {

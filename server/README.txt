@@ -1,4 +1,4 @@
-﻿TERRACRAFT (TERRARIA 3D) — SERVIDOR NO WINDOWS
+﻿XABLARIA: TERRARIA EM 3D COM SEUS AMIGOS — SERVIDOR NO WINDOWS
 
 Este pacote liga o servidor do tModLoader que a Steam já instalou no seu PC,
 com os mesmos mods e mundos do seu jogo. Não precisa copiar nada.
@@ -10,8 +10,15 @@ PREPARAR (UMA VEZ)
 3. Na Steam, instale o tModLoader e inscreva-se no 3D Terraria:
    https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527
 4. No tModLoader: Workshop > Manage Mods > ative o 3D Terraria > Reload Mods.
-5. Crie um mundo com o tamanho "3D World". Pode se chamar TerraCraft.
+5. Crie um mundo com o tamanho "3D World". Pode ter o nome que você quiser.
    Entre nele uma vez, saia e volte ao menu. O servidor não cria mundo 3D sozinho.
+
+SE VOCÊ JÁ USAVA O PACOTE COM O NOME TERRACRAFT
+O Xablaria é o mesmo projeto com outro nome. Seus mundos e personagens ficam
+na pasta do Terraria e não mudam. Como o zip tem outro nome, o Windows extrai
+em uma pasta nova. Com o servidor desligado, copie da pasta server antiga para
+a nova o que existir destes: backups, config.local.txt, password.txt e
+preferences.json. Só apague a pasta antiga depois de conferir os backups.
 
 LIGAR (1 ENTER)
 1. Abra start-server.bat.
@@ -88,13 +95,13 @@ CONQUISTAS (GUIDE2ACHIEVE / STEAM ACHIEVEMENT FIX)
   a data real da Steam automaticamente quando a conquista também está liberada
   lá. Limites: ~115 conquistas na Platina (contra 137 na Steam), fora da Sala
   de Troféus e sem conquistas de mods.
-  Download direto — Cliente (play-terracraft.bat + Guide2Achieve + guia offline):
-  https://github.com/Taresu/TerraCraft/releases/latest/download/TerraCraft-Client-Windows.zip
+  Download direto — Cliente (play-xablaria.bat + Guide2Achieve + guia offline):
+  https://github.com/Taresu/TerraCraft/releases/latest/download/Xablaria-Client-Windows.zip
   Download direto — Servidor (este launcher + dashboard):
-  https://github.com/Taresu/TerraCraft/releases/latest/download/TerraCraft-Server-Windows.zip
+  https://github.com/Taresu/TerraCraft/releases/latest/download/Xablaria-Server-Windows.zip
   Página da Release:
   https://github.com/Taresu/TerraCraft/releases/latest
-  * Dica: o play-terracraft.bat no pacote Cliente checa tModLoader, os mods
+  * Dica: o play-xablaria.bat no pacote Cliente checa tModLoader, os mods
     da Oficina e os controles 3D, e já abre o Guide2Achieve + jogo.
 - Steam Achievement Fix: https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176
   Sincroniza conquistas do tModLoader com o Terraria na Steam (comando atual

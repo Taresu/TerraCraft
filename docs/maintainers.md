@@ -2,7 +2,7 @@
 
 ## Repository structure
 
-- `client/` — guided Windows client launcher (`play-terracraft.bat`, `client.ps1`).
+- `client/` — guided Windows client launcher (`play-xablaria.bat`, `client.ps1`).
 - `server/` — Windows dedicated server launcher, local dashboard (`dashboard.ps1`, `dashboard.html`), defaults (`config.txt`), and PT-BR guides (`README.txt`, `JOIN-GUIDE-PTBR.md`, `JOIN-GUIDE-PTBR.html`).
 - `mods/XablariaAnnouncer/` — lightweight tModLoader 1.4.4 mod that broadcasts unlocked Terraria achievements to multiplayer chat (localized per player) and highlights them in the local dashboard.
 - `site/` — PT-BR friend landing page (`index.html`, `CNAME`) deployed to `https://terracraft.thales-salata.dev/` via GitHub Pages.
@@ -32,7 +32,7 @@ On first run, the script clones `main`, creates branch `tmodloader`, and applies
 
 ## GitHub Actions workflows
 
-- [`.github/workflows/sync-guide2achieve.yml`](../.github/workflows/sync-guide2achieve.yml) — runs every 6h, on manual dispatch, and on pushes to `tmodloader.patch`, `client/**`, `server/**`, `mods/**`, `requirements-build.txt`, or `assets/xablaria-logo.png`. Runs the `test-server.yml` checks, reapplies `tmodloader.patch` against upstream `main`, runs Linux (`xvfb`) + Windows offscreen tests, builds and attests both **`TerraCraft-Client-Windows.zip`** and **`TerraCraft-Server-Windows.zip`**, uploads the 30-day Actions artifact, and publishes a numbered Release (`vYEAR.MONTH.DAY.RUN`) marked as Latest, with the source of the Guide2Achieve build. The same ZIPs also replace the ones on the `terracraft-latest` Release, which older packages still link to: do not delete it. On pull requests it builds the packages as artifacts and publishes nothing. Only after publishing, it commits the new `.guide2achieve-base` and moves the `terracraft-latest` tag to the published commit, so a failed run is retried on the next schedule. Opens a GitHub Issue when any job fails.
+- [`.github/workflows/sync-guide2achieve.yml`](../.github/workflows/sync-guide2achieve.yml) — runs every 6h, on manual dispatch, and on pushes to `tmodloader.patch`, `client/**`, `server/**`, `mods/**`, `requirements-build.txt`, or `assets/xablaria-logo.png`. Runs the `test-server.yml` checks, reapplies `tmodloader.patch` against upstream `main`, runs Linux (`xvfb`) + Windows offscreen tests, builds and attests both **`Xablaria-Client-Windows.zip`** and **`Xablaria-Server-Windows.zip`**, uploads the 30-day Actions artifact, and publishes a numbered Release (`vYEAR.MONTH.DAY.RUN`) marked as Latest, with the source of the Guide2Achieve build. The same ZIPs also replace the ones on the `terracraft-latest` Release, which older packages still link to: do not delete it. On pull requests it builds the packages as artifacts and publishes nothing. Only after publishing, it commits the new `.guide2achieve-base` and moves the `terracraft-latest` tag to the published commit, so a failed run is retried on the next schedule. Opens a GitHub Issue when any job fails.
 - [`.github/workflows/watch-3d-terraria.yml`](../.github/workflows/watch-3d-terraria.yml) — checks Steam Workshop updates 3×/day (`0 */8 * * *`), opens a GitHub Issue with sanitized release notes, host checklist, and a PT-BR notice for friends, and then updates `.3d-terraria-state.json`.
 - [`.github/workflows/test-server.yml`](../.github/workflows/test-server.yml) — runs `tests/test-server.ps1` and `tests/test-client.ps1` on Windows PowerShell 5.1 and PowerShell 7+, compiles `mods/XablariaAnnouncer` against a pinned tModLoader release, and runs Linux checks for Bash syntax, watcher unit tests, workflow YAML, 40-char SHA pinning, and empty `password=`.
 - [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml) — deploys `site/` + `assets/xablaria-logo.png` to GitHub Pages (`terracraft.thales-salata.dev`) on pushes to `site/**` or `assets/xablaria-logo.png`.
@@ -47,6 +47,14 @@ After a quiet period, check the **Actions** tab. If a workflow shows as disabled
 gh workflow enable sync-guide2achieve.yml
 gh workflow enable watch-3d-terraria.yml
 ```
+
+### Old name in use
+
+The project was called TerraCraft until January 2027. These places keep the old name on purpose:
+
+- **`terracraft-latest` release:** `scripts/publish_release.sh` uploads copies of the two ZIPs there as `TerraCraft-Client-Windows.zip` and `TerraCraft-Server-Windows.zip`, because packages from before the rename download from that link. Remove the copies only when nobody uses an old package.
+- **Repository links (`Taresu/TerraCraft`):** GitHub [redirects them](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository) after a rename, as long as nobody creates a new repository with the old name. `client.ps1` accepts downloads from both names.
+- **Site address (`terracraft.thales-salata.dev`):** change it only when the new subdomain works. It appears in `site/CNAME`, `site/index.html`, `site/robots.txt`, `site/sitemap.xml`, `mods/XablariaAnnouncer/build.txt`, `README.md`, `AGENTS.md`, and this file.
 
 ## Local verification before committing
 

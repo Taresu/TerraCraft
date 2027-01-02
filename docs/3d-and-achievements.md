@@ -24,7 +24,7 @@ When entering a 3D world for the first time, these four actions have no key boun
 - **Third Person Camera**
 - **3D Settings**
 
-Go to **Settings → Controls** and click **Default** (or bind them manually). Both `play-terracraft.bat` and `start-server.bat` automatically read `input profiles.json` and warn about whichever of those four controls are still unbound.
+Go to **Settings → Controls** and click **Default** (or bind them manually). Both `play-xablaria.bat` and `start-server.bat` automatically read `input profiles.json` and warn about whichever of those four controls are still unbound.
 
 ### Multiplayer sync behavior
 
@@ -36,10 +36,10 @@ Go to **Settings → Controls** and click **Default** (or bind them manually). B
 
 ## Guide2Achieve + tModLoader (`tmodloader.patch`)
 
-TerraCraft maintains a patch on top of [Taresu/Guide2Achieve](https://github.com/Taresu/Guide2Achieve) by [**Taresu**](https://github.com/Taresu) (`main` branch) that reads tModLoader's own `achievements.dat` (AES-CBC encrypted BSON) directly — showing trophies, the in-game panel, and Platinum **without requiring Steam Achievement Fix**.
+Xablaria maintains a patch on top of [Taresu/Guide2Achieve](https://github.com/Taresu/Guide2Achieve) by [**Taresu**](https://github.com/Taresu) (`main` branch) that reads tModLoader's own `achievements.dat` (AES-CBC encrypted BSON) directly — showing trophies, the in-game panel, and Platinum **without requiring Steam Achievement Fix**.
 
 - **Separate progress + Steam timestamp fallback:** tModLoader stays a separate game ("from scratch" 3D progress). Whenever an achievement is unlocked in **both** tModLoader and vanilla Terraria on Steam (e.g., via Steam Achievement Fix), Guide2Achieve automatically borrows the real Steam unlock date from `UserGameStats_<account_id>_105600.bin` when no local timestamp was recorded — without showing duplicate pop-ups in the same session.
-- **How friends get it:** download [**`TerraCraft-Client-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/latest/download/TerraCraft-Client-Windows.zip) (no GitHub login needed) and run `play-terracraft.bat`, which launches `Guide2Achieve/Guide2Achieve.exe` automatically.
+- **How friends get it:** download [**`Xablaria-Client-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/latest/download/Xablaria-Client-Windows.zip) (no GitHub login needed) and run `play-xablaria.bat`, which launches `Guide2Achieve/Guide2Achieve.exe` automatically.
 - **Known limitations:**
   - Platinum counts **~115 tModLoader achievements** (vs. 137 on Steam).
   - tModLoader itself stays outside the Trophy Room (the Trophy Room tracks Steam games only).
@@ -54,7 +54,7 @@ A tiny, custom tModLoader 1.4.4 mod included in this repository that announces u
 
 - **Safe with 3D Terraria:** listens only to `Main.Achievements.OnAchievementCompleted`, touches zero world generation, rendering, or gameplay hooks.
 - **Input checks & anti-spam:** the server validates every packet against `^[A-Za-z0-9_]{1,64}$`, checks `Language.Exists("Achievements.<Name>_Name")`, and deduplicates per player per session. It confirms that the achievement exists, not that the player really earned it, so a modified client could announce one it doesn't have.
-- **Not enabled by default:** the mod is not on the Workshop, and the release ships only its source code (`mods/XablariaAnnouncer/` in `TerraCraft-Server-Windows.zip`). Chat announcements work only on servers where the host built and enabled it.
+- **Not enabled by default:** the mod is not on the Workshop, and the release ships only its source code (`mods/XablariaAnnouncer/` in `Xablaria-Server-Windows.zip`). Chat announcements work only on servers where the host built and enabled it.
 - **Building it (host):** copy `mods/XablariaAnnouncer` into `Documents\My Games\Terraria\tModLoader\ModSources\`, then open **tModLoader → Workshop → Develop Mods → Build + Reload** (tModLoader may ask for its developer tools first) and keep it enabled. Players get it from the server after confirming the download. CI compiles it against a pinned tModLoader release on every change.
 - **Formerly `TerraCraftAnnouncer`:** to tModLoader the new name is a different mod. If you built the old one, turn it off in **Manage Mods** on the host before enabling this one, or every achievement is announced twice. tModLoader turns the old one off on players' PCs when they join a server without it.
 
