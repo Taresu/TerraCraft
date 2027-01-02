@@ -1,9 +1,9 @@
-﻿# Testes automatizados do iniciador cliente-terraria-3d/ (compativel com Windows PowerShell 5.1 e PowerShell 7+).
+﻿# Testes automatizados do iniciador client/ (compativel com Windows PowerShell 5.1 e PowerShell 7+).
 $ErrorActionPreference = 'Stop'
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-$ClienteSrc = Join-Path $RepoRoot 'cliente-terraria-3d'
-$ScriptCliente = Join-Path $ClienteSrc 'cliente3d.ps1'
+$ClienteSrc = Join-Path $RepoRoot 'client'
+$ScriptCliente = Join-Path $ClienteSrc 'client.ps1'
 $PsExe = (Get-Process -Id $PID).Path
 $Utf8NoBom = New-Object Text.UTF8Encoding $false
 
@@ -27,18 +27,18 @@ function Invoke-PsScript($exe, $scriptPath, $scriptArgs, $stdinText) {
 }
 
 # 0. Checagem de sintaxe (AST parser)
-Write-Host 'Verificando sintaxe de cliente3d.ps1...' -ForegroundColor Cyan
+Write-Host 'Verificando sintaxe de client.ps1...' -ForegroundColor Cyan
 $tokens = $null
 $errors = $null
 [void][System.Management.Automation.Language.Parser]::ParseFile($ScriptCliente, [ref]$tokens, [ref]$errors)
 Assert-Equal $errors.Count 0 "Erros de sintaxe em $ScriptCliente`: $($errors | Out-String)"
-Write-Host '  [OK] Parser limpo para cliente3d.ps1' -ForegroundColor Green
+Write-Host '  [OK] Parser limpo para client.ps1' -ForegroundColor Green
 
 $TempRoot = Join-Path ([IO.Path]::GetTempPath()) ("TerraCraft Cliente Test " + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $Passados = 0
 
 try {
-    $PkgDir = Join-Path $TempRoot 'cliente-terraria-3d'
+    $PkgDir = Join-Path $TempRoot 'client'
     $SteamAppsDir = Join-Path $TempRoot 'Program Files (x86)\Steam\steamapps'
     $TmlDir = Join-Path $SteamAppsDir 'common\tModLoader'
     $WorkshopDir = Join-Path $SteamAppsDir 'workshop'
@@ -47,7 +47,7 @@ try {
     $G2aDir = Join-Path $PkgDir 'Guide2Achieve'
     $G2aExe = Join-Path $G2aDir 'Guide2Achieve.exe'
     $InputProfiles = Join-Path $SavesDir 'input profiles.json'
-    $ClienteCopy = Join-Path $PkgDir 'cliente3d.ps1'
+    $ClienteCopy = Join-Path $PkgDir 'client.ps1'
 
     New-Item -ItemType Directory -Force -Path $PkgDir, $TmlDir, $WorkshopDir, $SavesDir, $G2aDir | Out-Null
     Copy-Item -Path (Join-Path $ClienteSrc '*') -Destination $PkgDir -Recurse -Force
@@ -175,13 +175,13 @@ try {
     $Passados++
     Write-Host '  [OK] Teste 5' -ForegroundColor Green
 
-    # ---- Teste 6: execução real via Jogar-TerraCraft.bat ----
-    Write-Host 'Teste 6: execução real via Jogar-TerraCraft.bat...' -ForegroundColor Cyan
-    $batCmd = "Jogar-TerraCraft.bat -PastaTml `"$TmlDir`" -PastaSaves `"$SavesDir`" -SemChecarMods -SemIniciarJogo -Direto"
+    # ---- Teste 6: execução real via play-terracraft.bat ----
+    Write-Host 'Teste 6: execução real via play-terracraft.bat...' -ForegroundColor Cyan
+    $batCmd = "play-terracraft.bat -PastaTml `"$TmlDir`" -PastaSaves `"$SavesDir`" -SemChecarMods -SemIniciarJogo -Direto"
     Push-Location -LiteralPath $PkgDir
     try {
         & cmd.exe /c $batCmd | Out-Null
-        Assert-Equal $LASTEXITCODE 0 'Jogar-TerraCraft.bat retornou código diferente de 0'
+        Assert-Equal $LASTEXITCODE 0 'play-terracraft.bat retornou código diferente de 0'
     } finally {
         Pop-Location
     }

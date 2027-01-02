@@ -1,14 +1,15 @@
-# Guide2Achieve é gerenciado como clone próprio via atualizar-guide2achieve.{sh,ps1}
+# Guide2Achieve is managed as its own clone via update-guide2achieve.{sh,ps1}
 Guide2Achieve/
 
-# Dados locais e segredos do servidor
-servidor-terraria-3d/backups/
-servidor-terraria-3d/senha.txt
-servidor-terraria-3d/configuracao.local.txt
-servidor-terraria-3d/preferencias.json
-servidor-terraria-3d/serverconfig-3d.txt
+# Local server state, logs, backups, and secrets
+server/backups/
+server/logs/
+server/password.txt
+server/config.local.txt
+server/preferences.json
+server/serverconfig-3d.txt
 
-# Sistema / editor
+# OS / editor
 __pycache__/
 *.py[cod]
 .DS_Store

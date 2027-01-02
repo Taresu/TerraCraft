@@ -81,7 +81,7 @@ jobs:
                   "",
                   "- [ ] Read the release notes below and check multiplayer / server-client compatibility notes.",
                   "- [ ] Check whether any new **Gameplay** setting appeared in `Documents\\My Games\\Terraria\\tModLoader\\ModConfigs\\`.",
-                  "- [ ] Close tModLoader, let Steam finish downloading the update (`steam://open/downloads`), and restart `servidor-terraria-3d\\iniciar-3d.bat`.",
+                  "- [ ] Close tModLoader, let Steam finish downloading the update (`steam://open/downloads`), and restart `server\\start-server.bat`.",
                   "",
                   "## Ready-to-paste notice for friends (PT-BR)",
                   "",

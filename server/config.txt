@@ -1,0 +1,16 @@
+# Default server configuration for TerraCraft (3D Terraria via tModLoader, tracked in Git).
+# For PC-specific overrides (without dirtying Git), create config.local.txt with only the lines to override.
+# Steam mode uses no password by default; IP mode auto-generates one in password.txt (gitignored) — keep password= empty here.
+# upnp is set automatically by the launcher (0 in Steam mode, 1 in IP mode) unless overridden locally.
+maxplayers=8
+port=7777
+password=
+motd=Bem-vindos ao TerraCraft!
+secure=1
+language=pt-BR
+# Windows process priority: 1 High, 2 AboveNormal (ideal when playing on the same PC), 3 Normal
+priority=2
+# NPC/boss sync interval (0 = smoothest for small friend groups; use 30 or 60 on limited bandwidth)
+npcstream=0
+# Number of automatic server-side world rollback copies
+worldrollbackstokeep=2

@@ -5,8 +5,8 @@ on:
     branches: [main]
     paths:
       - tmodloader.patch
-      - cliente-terraria-3d/**
-      - servidor-terraria-3d/**
+      - client/**
+      - server/**
       - assets/terracraft-logo.png
   schedule:
     - cron: '0 */6 * * *'
@@ -238,18 +238,18 @@ jobs:
           if (Test-Path -LiteralPath $stageServer) { Remove-Item -LiteralPath $stageServer -Recurse -Force }
 
           # Client package: guided launcher + Guide2Achieve portable + offline PT-BR friend guide + logo
-          New-Item -ItemType Directory -Force -Path "$stageClient/Guide2Achieve", "$stageClient/guia", "$stageClient/assets" | Out-Null
-          Copy-Item -Path 'cliente-terraria-3d/Jogar-TerraCraft.bat', 'cliente-terraria-3d/cliente3d.ps1' -Destination "$stageClient/" -Force
+          New-Item -ItemType Directory -Force -Path "$stageClient/Guide2Achieve", "$stageClient/guide", "$stageClient/assets" | Out-Null
+          Copy-Item -Path 'client/play-terracraft.bat', 'client/client.ps1' -Destination "$stageClient/" -Force
           Copy-Item -Path '_upstream_g2a/dist/Guide2Achieve/*' -Destination "$stageClient/Guide2Achieve/" -Recurse -Force
-          Copy-Item -Path 'servidor-terraria-3d/COMO-ENTRAR.html', 'servidor-terraria-3d/COMO-ENTRAR.md' -Destination "$stageClient/guia/" -Force
+          Copy-Item -Path 'server/JOIN-GUIDE-PTBR.html', 'server/JOIN-GUIDE-PTBR.md' -Destination "$stageClient/guide/" -Force
           Copy-Item -Path 'assets/terracraft-logo.png' -Destination "$stageClient/assets/" -Force
           Compress-Archive -Path "$stageClient/*" -DestinationPath 'TerraCraft-Client-Windows.zip' -Force
 
-          # Server package: tracked launcher/config/guides only (no backups or local secrets) + logo
-          New-Item -ItemType Directory -Force -Path "$stageServer/servidor-terraria-3d", "$stageServer/assets" | Out-Null
-          $serverFiles = @('iniciar-3d.bat', 'servidor3d.ps1', 'configuracao.txt', 'LEIA-ME.txt', 'COMO-ENTRAR.md', 'COMO-ENTRAR.html')
+          # Server package: tracked launcher/dashboard/config/guides only (no backups, logs, or local secrets) + logo
+          New-Item -ItemType Directory -Force -Path "$stageServer/server", "$stageServer/assets" | Out-Null
+          $serverFiles = @('start-server.bat', 'server.ps1', 'dashboard.ps1', 'dashboard.html', 'config.txt', 'README.txt', 'JOIN-GUIDE-PTBR.md', 'JOIN-GUIDE-PTBR.html')
           foreach ($f in $serverFiles) {
-            Copy-Item -LiteralPath "servidor-terraria-3d/$f" -Destination "$stageServer/servidor-terraria-3d/" -Force
+            Copy-Item -LiteralPath "server/$f" -Destination "$stageServer/server/" -Force
           }
           Copy-Item -Path 'assets/terracraft-logo.png' -Destination "$stageServer/assets/" -Force
           Compress-Archive -Path "$stageServer/*" -DestinationPath 'TerraCraft-Server-Windows.zip' -Force
@@ -294,8 +294,8 @@ jobs:
           $notes = @"
           Two ready-to-use Windows packages synced with Guide2Achieve v$version (``$shortSha``) + ``tmodloader.patch``:
 
-          - **Joining a server (Client):** download ``TerraCraft-Client-Windows.zip`` — extract it and double-click ``Jogar-TerraCraft.bat`` (checks tModLoader, both Workshop mods, and 3D controls, starts ``Guide2Achieve.exe``, and opens tModLoader). Includes the offline PT-BR guide at ``guia/COMO-ENTRAR.html``.
-          - **Hosting a server (Host):** download ``TerraCraft-Server-Windows.zip`` — extract it and run ``servidor-terraria-3d/iniciar-3d.bat``. (Also grab the Client ZIP if you want Guide2Achieve on the same PC.)
+          - **Joining a server (Client):** download ``TerraCraft-Client-Windows.zip`` — extract it and double-click ``play-terracraft.bat`` (checks tModLoader, both Workshop mods, and 3D controls, starts ``Guide2Achieve.exe``, and opens tModLoader). Includes the offline PT-BR guide at ``guide/JOIN-GUIDE-PTBR.html``.
+          - **Hosting a server (Host):** download ``TerraCraft-Server-Windows.zip`` — extract it and run ``server/start-server.bat`` (opens the local control dashboard with live logs at ``http://127.0.0.1``). (Also grab the Client ZIP if you want Guide2Achieve on the same PC.)
           "@
 
           gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null

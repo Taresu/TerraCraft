@@ -1,11 +1,12 @@
-﻿# Testes automatizados do launcher servidor-terraria-3d/ (compativel com Windows PowerShell 5.1 e PowerShell 7+).
+﻿# Testes automatizados do launcher server/ (compativel com Windows PowerShell 5.1 e PowerShell 7+).
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-$ServidorSrc = Join-Path $RepoRoot 'servidor-terraria-3d'
-$ScriptLauncher = Join-Path $ServidorSrc 'servidor3d.ps1'
-$ScriptSync = Join-Path $RepoRoot 'atualizar-guide2achieve.ps1'
+$ServidorSrc = Join-Path $RepoRoot 'server'
+$ScriptLauncher = Join-Path $ServidorSrc 'server.ps1'
+$ScriptDashboard = Join-Path $ServidorSrc 'dashboard.ps1'
+$ScriptSync = Join-Path $RepoRoot 'update-guide2achieve.ps1'
 $PsExe = (Get-Process -Id $PID).Path
 $Utf8Bom = New-Object Text.UTF8Encoding $true
 $Utf8NoBom = New-Object Text.UTF8Encoding $false
@@ -52,20 +53,20 @@ function Invoke-PsScript($exe, $scriptPath, $scriptArgs, $stdinText) {
 
 # 0. Checagem de sintaxe (AST parser) dos scripts PowerShell
 Write-Host 'Verificando sintaxe dos scripts PowerShell...' -ForegroundColor Cyan
-foreach ($scriptPath in @($ScriptLauncher, $ScriptSync)) {
+foreach ($scriptPath in @($ScriptLauncher, $ScriptDashboard, $ScriptSync)) {
     $tokens = $null
     $errors = $null
     [void][System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$tokens, [ref]$errors)
     Assert-Equal $errors.Count 0 "Erros de sintaxe em $scriptPath`: $($errors | Out-String)"
 }
-Write-Host '  [OK] Parser limpo para servidor3d.ps1 e atualizar-guide2achieve.ps1' -ForegroundColor Green
+Write-Host '  [OK] Parser limpo para server.ps1, dashboard.ps1 e update-guide2achieve.ps1' -ForegroundColor Green
 
 $TempRoot = Join-Path ([IO.Path]::GetTempPath()) ("TerraCraft Test " + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $Passados = 0
 
 try {
     # Diretórios temporários com espaços (como C:\Program Files (x86)\Steam\steamapps\common\tModLoader e Documents\My Games\...)
-    $PkgDir = Join-Path $TempRoot 'servidor-terraria-3d'
+    $PkgDir = Join-Path $TempRoot 'server'
     $SteamAppsDir = Join-Path $TempRoot 'Program Files (x86)\Steam\steamapps'
     $TmlDir = Join-Path $SteamAppsDir 'common\tModLoader'
     $WorkshopDir = Join-Path $SteamAppsDir 'workshop'
@@ -79,7 +80,7 @@ try {
     Copy-Item -Path (Join-Path $ServidorSrc '*') -Destination $PkgDir -Recurse -Force
 
     # Garante estado inicial limpo na cópia temporária
-    foreach ($localFile in @('backups', 'senha.txt', 'configuracao.local.txt', 'preferencias.json', 'serverconfig-3d.txt')) {
+    foreach ($localFile in @('backups', 'logs', 'password.txt', 'config.local.txt', 'preferences.json', 'serverconfig-3d.txt')) {
         $p = Join-Path $PkgDir $localFile
         if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force }
     }
@@ -109,24 +110,24 @@ exit /b 0
     (Get-Item -LiteralPath $w3d).LastWriteTime = (Get-Date).AddHours(-2)
     (Get-Item -LiteralPath $w2d).LastWriteTime = (Get-Date)
 
-    $LauncherCopy = Join-Path $PkgDir 'servidor3d.ps1'
-    $CfgBaseCopy = Join-Path $PkgDir 'configuracao.txt'
-    $SenhaCopy = Join-Path $PkgDir 'senha.txt'
-    $PrefsCopy = Join-Path $PkgDir 'preferencias.json'
+    $LauncherCopy = Join-Path $PkgDir 'server.ps1'
+    $CfgBaseCopy = Join-Path $PkgDir 'config.txt'
+    $SenhaCopy = Join-Path $PkgDir 'password.txt'
+    $PrefsCopy = Join-Path $PkgDir 'preferences.json'
     $BackupsDir = Join-Path $PkgDir 'backups'
     $GeneratedCfg = Join-Path $TmlDir 'serverconfig-3d.txt'
 
     # ---- Teste 1: modo Steam, prioridade 3D, sem senha, backup, upnp=0, npcstream=0, Push-Location ----
     Write-Host 'Teste 1: modo Steam, prioridade 3D, backup e serverconfig-3d.txt...' -ForegroundColor Cyan
     Reset-StubLog $StubLog
-    $r1 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-Direto', '-SemChecarMods') 's'
+    $r1 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-Direto', '-SemChecarMods', '-NoDashboard') 's'
     Assert-Equal $r1.Code 0 "Teste 1 saiu com código diferente de 0. Saída:`n$($r1.Output)"
 
-    Assert-True (-not (Test-Path -LiteralPath $SenhaCopy)) 'senha.txt não deve ser criado no modo Steam'
+    Assert-True (-not (Test-Path -LiteralPath $SenhaCopy)) 'password.txt não deve ser criado no modo Steam'
     Assert-True ($r1.Output -notmatch 'Senha:') "Convite Steam não deve conter senha. Saída:`n$($r1.Output)"
 
     $cfgBaseMap = Parse-ServerConfig $CfgBaseCopy
-    Assert-Equal $cfgBaseMap['password'] '' 'configuracao.txt não deve ter password preenchido'
+    Assert-Equal $cfgBaseMap['password'] '' 'config.txt não deve ter password preenchido'
 
     $prefs = Get-Content -LiteralPath $PrefsCopy -Raw -Encoding UTF8 | ConvertFrom-Json
     Assert-Equal $prefs.mundo 'TerraCraft' 'Mundo 3D deveria ter prioridade sobre Mundo2D mais recente'
@@ -165,14 +166,14 @@ exit /b 0
     $Passados++
     Write-Host '  [OK] Teste 1' -ForegroundColor Green
 
-    # ---- Teste 2: modo IP, configuracao.local.txt com BOM, geração de senha, -SemBackup, upnp=1 ----
-    Write-Host 'Teste 2: modo IP, configuracao.local.txt com UTF-8 BOM, -SemBackup e upnp=1...' -ForegroundColor Cyan
+    # ---- Teste 2: modo IP, config.local.txt com BOM, geração de senha, -SemBackup, upnp=1 ----
+    Write-Host 'Teste 2: modo IP, config.local.txt com UTF-8 BOM, -SemBackup e upnp=1...' -ForegroundColor Cyan
     Reset-StubLog $StubLog
-    [IO.File]::WriteAllText((Join-Path $PkgDir 'configuracao.local.txt'), "maxplayers=4`r`nnpcstream=30`r`n", $Utf8Bom)
-    $r2 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto', '-SemChecarMods') $null
+    [IO.File]::WriteAllText((Join-Path $PkgDir 'config.local.txt'), "maxplayers=4`r`nnpcstream=30`r`n", $Utf8Bom)
+    $r2 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto', '-SemChecarMods', '-NoDashboard') $null
     Assert-Equal $r2.Code 0 "Teste 2 saiu com código diferente de 0. Saída:`n$($r2.Output)"
 
-    Assert-True (Test-Path -LiteralPath $SenhaCopy) 'senha.txt não foi criado no modo IP'
+    Assert-True (Test-Path -LiteralPath $SenhaCopy) 'password.txt não foi criado no modo IP'
     $senha = [IO.File]::ReadAllText($SenhaCopy, [Text.Encoding]::UTF8).Trim()
     Assert-Equal $senha.Length 10 'Senha deve ter 10 caracteres'
     Assert-True ($senha -notmatch '[0O1lI]') "Senha contém caractere ambíguo: $senha"
@@ -189,16 +190,16 @@ exit /b 0
     $Passados++
     Write-Host '  [OK] Teste 2' -ForegroundColor Green
 
-    # ---- Teste 3: fluxo interativo de 1 Enter usando preferencias.json ----
+    # ---- Teste 3: fluxo interativo de 1 Enter usando preferences.json ----
     Write-Host 'Teste 3: inicialização interativa com 1 Enter...' -ForegroundColor Cyan
     Reset-StubLog $StubLog
-    $r3 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemBackup', '-SemChecarMods') ''
+    $r3 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemBackup', '-SemChecarMods', '-NoDashboard') ''
     Assert-Equal $r3.Code 0 "Teste 3 (1 Enter) saiu com código diferente de 0. Saída:`n$($r3.Output)"
     Assert-True (Test-Path -LiteralPath $StubLog) 'Stub não foi chamado no fluxo 1 Enter'
     $stubLines3 = [IO.File]::ReadAllLines($StubLog, [Text.Encoding]::UTF8)
     Assert-Equal $stubLines3[1].Trim() '-nosteam -config serverconfig-3d.txt' 'Fluxo 1 Enter deveria usar modo salvo (ip)'
     $gen3 = Parse-ServerConfig $GeneratedCfg
-    Assert-Equal $gen3['password'] $senha 'Senha deveria ser reutilizada de senha.txt no modo IP'
+    Assert-Equal $gen3['password'] $senha 'Senha deveria ser reutilizada de password.txt no modo IP'
     $Passados++
     Write-Host '  [OK] Teste 3' -ForegroundColor Green
 
@@ -209,7 +210,7 @@ exit /b 0
         $stamp = ('20250101-0000{0:D2}' -f $i)
         [IO.File]::WriteAllText((Join-Path $BackupsDir "TerraCraft-$stamp.zip"), "old-$i", $Utf8NoBom)
     }
-    $r4 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-Direto', '-SemChecarMods') $null
+    $r4 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-Direto', '-SemChecarMods', '-NoDashboard') $null
     Assert-Equal $r4.Code 0 "Teste 4 saiu com código diferente de 0. Saída:`n$($r4.Output)"
     $zipsAfter = @(Get-ChildItem -LiteralPath $BackupsDir -Filter 'TerraCraft-*.zip' | Sort-Object Name)
     Assert-Equal $zipsAfter.Count 20 'Rotação deve manter exatamente 20 backups'
@@ -222,27 +223,27 @@ exit /b 0
     Write-Host 'Teste 5: bloqueio quando TerraVoxel está desativado...' -ForegroundColor Cyan
     Reset-StubLog $StubLog
     [IO.File]::WriteAllText((Join-Path $ModsDir 'enabled.json'), '[]', $Utf8NoBom)
-    $r5 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto', '-SemChecarMods') 'n'
+    $r5 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto', '-SemChecarMods', '-NoDashboard') 'n'
     Assert-Equal $r5.Code 1 "Deveria retornar código 1 ao recusar continuar sem TerraVoxel. Saída:`n$($r5.Output)"
     Assert-True (-not (Test-Path -LiteralPath $StubLog)) 'Stub não deveria ser executado sem TerraVoxel'
     [IO.File]::WriteAllText((Join-Path $ModsDir 'enabled.json'), '["TerraVoxel"]', $Utf8NoBom)
     $Passados++
     Write-Host '  [OK] Teste 5' -ForegroundColor Green
 
-    # ---- Teste 6: execução real via iniciar-3d.bat ----
-    Write-Host 'Teste 6: execução real via iniciar-3d.bat...' -ForegroundColor Cyan
+    # ---- Teste 6: execução real via start-server.bat ----
+    Write-Host 'Teste 6: execução real via start-server.bat...' -ForegroundColor Cyan
     Reset-StubLog $StubLog
-    $batCmd = "echo.| iniciar-3d.bat -PastaTml `"$TmlDir`" -PastaSaves `"$SavesDir`" -Modo ip -SemBackup -Direto -SemChecarMods"
+    $batCmd = "echo.| start-server.bat -PastaTml `"$TmlDir`" -PastaSaves `"$SavesDir`" -Modo ip -SemBackup -Direto -SemChecarMods -NoDashboard"
     Push-Location -LiteralPath $PkgDir
     try {
         & cmd.exe /c $batCmd | Out-Null
-        Assert-Equal $LASTEXITCODE 0 'iniciar-3d.bat retornou código diferente de 0'
+        Assert-Equal $LASTEXITCODE 0 'start-server.bat retornou código diferente de 0'
     } finally {
         Pop-Location
     }
     $stubLines6 = [IO.File]::ReadAllLines($StubLog, [Text.Encoding]::UTF8)
-    Assert-Equal $stubLines6[0].Trim() $TmlDir 'CD via iniciar-3d.bat deve ser PastaTml'
-    Assert-Equal $stubLines6[1].Trim() '-nosteam -config serverconfig-3d.txt' 'Argumentos via iniciar-3d.bat incorretos'
+    Assert-Equal $stubLines6[0].Trim() $TmlDir 'CD via start-server.bat deve ser PastaTml'
+    Assert-Equal $stubLines6[1].Trim() '-nosteam -config serverconfig-3d.txt' 'Argumentos via start-server.bat incorretos'
     $Passados++
     Write-Host '  [OK] Teste 6' -ForegroundColor Green
 
@@ -270,7 +271,7 @@ exit /b 0
 }
 "@
     [IO.File]::WriteAllText($AcfPath, $acfDesatualizado, $Utf8NoBom)
-    $r7a = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto') 'n'
+    $r7a = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto', '-NoDashboard') 'n'
     Assert-Equal $r7a.Code 1 "Teste 7a deveria sair com código 1 ao recusar mod desatualizado. Saída:`n$($r7a.Output)"
     Assert-True ($r7a.Output -match 'Atualiza') "Teste 7a deveria avisar sobre atualização disponível. Saída:`n$($r7a.Output)"
     Assert-True ($r7a.Output -match '3D Terraria') "Teste 7a deveria citar 3D Terraria. Saída:`n$($r7a.Output)"
@@ -278,41 +279,41 @@ exit /b 0
 
     $acfAtualizado = $acfDesatualizado.Replace('"1000"', '"2999999999"')
     [IO.File]::WriteAllText($AcfPath, $acfAtualizado, $Utf8NoBom)
-    $r7b = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto') $null
+    $r7b = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto', '-NoDashboard') $null
     Assert-Equal $r7b.Code 0 "Teste 7b deveria sair com código 0 com mod atualizado. Saída:`n$($r7b.Output)"
     Assert-True ($r7b.Output -match 'Mods da Oficina atualizados') "Teste 7b deveria confirmar mod atualizado. Saída:`n$($r7b.Output)"
     Assert-True (Test-Path -LiteralPath $StubLog) 'Stub deveria rodar com mod atualizado'
     $Passados++
     Write-Host '  [OK] Teste 7' -ForegroundColor Green
 
-    # ---- Teste 8: -Lobby private, Steam ignorando senha.txt, injeção bloqueada no IP e override na Steam ----
-    Write-Host 'Teste 8: -Lobby private, Steam sem senha.txt, bloqueio de injeção no IP e override local...' -ForegroundColor Cyan
-    $CfgLocalCopy = Join-Path $PkgDir 'configuracao.local.txt'
+    # ---- Teste 8: -Lobby private, Steam ignorando password.txt, injeção bloqueada no IP e override na Steam ----
+    Write-Host 'Teste 8: -Lobby private, Steam sem password.txt, bloqueio de injeção no IP e override local...' -ForegroundColor Cyan
+    $CfgLocalCopy = Join-Path $PkgDir 'config.local.txt'
     if (Test-Path -LiteralPath $CfgLocalCopy) { Remove-Item -LiteralPath $CfgLocalCopy -Force }
     [IO.File]::WriteAllText($SenhaCopy, "safePass99`r`nsecure=0`r`n", $Utf8NoBom)
 
-    # 8a: Steam ignora senha.txt existente
+    # 8a: Steam ignora password.txt existente
     Reset-StubLog $StubLog
-    $r8a = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-Lobby', 'private', '-SemBackup', '-Direto', '-SemChecarMods') 's'
+    $r8a = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-Lobby', 'private', '-SemBackup', '-Direto', '-SemChecarMods', '-NoDashboard') 's'
     Assert-Equal $r8a.Code 0 "Teste 8a saiu com código diferente de 0. Saída:`n$($r8a.Output)"
     $gen8a = Parse-ServerConfig $GeneratedCfg
-    Assert-Equal $gen8a['password'] '' 'Modo Steam deve ignorar senha.txt existente'
+    Assert-Equal $gen8a['password'] '' 'Modo Steam deve ignorar password.txt existente'
     Assert-Equal $gen8a['secure'] '1' 'secure deve permanecer 1 no modo Steam'
     $stubLines8a = [IO.File]::ReadAllLines($StubLog, [Text.Encoding]::UTF8)
     Assert-Equal $stubLines8a[1].Trim() '-steam -lobby private -config serverconfig-3d.txt' 'Argumentos -Lobby private incorretos'
 
-    # 8b: Modo IP lê senha.txt e bloqueia injeção de nova linha
+    # 8b: Modo IP lê password.txt e bloqueia injeção de nova linha
     Reset-StubLog $StubLog
-    $r8b = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto', '-SemChecarMods') $null
+    $r8b = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto', '-SemChecarMods', '-NoDashboard') $null
     Assert-Equal $r8b.Code 0 "Teste 8b saiu com código diferente de 0. Saída:`n$($r8b.Output)"
     $gen8b = Parse-ServerConfig $GeneratedCfg
-    Assert-Equal $gen8b['secure'] '1' 'Injeção em senha.txt não deve sobrescrever secure=1'
-    Assert-Equal $gen8b['password'] 'safePass99secure=0' 'Quebras de linha em senha.txt devem ser removidas'
+    Assert-Equal $gen8b['secure'] '1' 'Injeção em password.txt não deve sobrescrever secure=1'
+    Assert-Equal $gen8b['password'] 'safePass99secure=0' 'Quebras de linha em password.txt devem ser removidas'
 
-    # 8c: Override explícito password= em configuracao.local.txt funciona no modo Steam
+    # 8c: Override explícito password= em config.local.txt funciona no modo Steam
     Reset-StubLog $StubLog
     [IO.File]::WriteAllText($CfgLocalCopy, "password=custom123`r`n", $Utf8NoBom)
-    $r8c = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-SemBackup', '-Direto', '-SemChecarMods') 's'
+    $r8c = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-SemBackup', '-Direto', '-SemChecarMods', '-NoDashboard') 's'
     Assert-Equal $r8c.Code 0 "Teste 8c saiu com código diferente de 0. Saída:`n$($r8c.Output)"
     $gen8c = Parse-ServerConfig $GeneratedCfg
     Assert-Equal $gen8c['password'] 'custom123' 'Override password= deve funcionar no modo Steam'
@@ -327,7 +328,7 @@ exit /b 0
 
     # 9a: sem input profiles.json -> avisa os 4 controles
     if (Test-Path -LiteralPath $InputProfilesCopy) { Remove-Item -LiteralPath $InputProfilesCopy -Force }
-    $r9a = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-SemBackup', '-Direto', '-SemChecarMods') 's'
+    $r9a = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-SemBackup', '-Direto', '-SemChecarMods', '-NoDashboard') 's'
     Assert-Equal $r9a.Code 0 "Teste 9a saiu com código diferente de 0. Saída:`n$($r9a.Output)"
     foreach ($nomeCtrl in @('Free Cursor', 'Crouch', 'Third Person Camera', '3D Settings', 'Settings > Controls')) {
         Assert-True ($r9a.Output -match [regex]::Escape($nomeCtrl)) "Teste 9a deveria avisar '$nomeCtrl'. Saída:`n$($r9a.Output)"
@@ -347,7 +348,7 @@ exit /b 0
 }
 '@
     [IO.File]::WriteAllText($InputProfilesCopy, $perfilParcial, $Utf8NoBom)
-    $r9b = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-SemBackup', '-Direto', '-SemChecarMods') 's'
+    $r9b = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-SemBackup', '-Direto', '-SemChecarMods', '-NoDashboard') 's'
     Assert-Equal $r9b.Code 0 "Teste 9b saiu com código diferente de 0. Saída:`n$($r9b.Output)"
     Assert-True ($r9b.Output -match 'Third Person Camera') "Teste 9b deveria avisar 'Third Person Camera'. Saída:`n$($r9b.Output)"
     Assert-True ($r9b.Output -match '3D Settings') "Teste 9b deveria avisar '3D Settings'. Saída:`n$($r9b.Output)"
@@ -371,13 +372,77 @@ exit /b 0
 }
 '@
     [IO.File]::WriteAllText($InputProfilesCopy, $perfilCompleto, $Utf8NoBom)
-    $r9c = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-SemBackup', '-Direto', '-SemChecarMods') 's'
+    $r9c = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-SemBackup', '-Direto', '-SemChecarMods', '-NoDashboard') 's'
     Assert-Equal $r9c.Code 0 "Teste 9c saiu com código diferente de 0. Saída:`n$($r9c.Output)"
     Assert-True ($r9c.Output -notmatch 'sem tecla definida') "Teste 9c não deveria exibir aviso de controles. Saída:`n$($r9c.Output)"
     $Passados++
     Write-Host '  [OK] Teste 9' -ForegroundColor Green
 
-    Write-Host "`nResultado: $Passados/9 testes passaram!" -ForegroundColor Green
+    # ---- Teste 10: dashboard HTTP local, auth por token (403), status, command, action e parsing de log ----
+    Write-Host 'Teste 10: dashboard local (auth por token, API, log parsing e backups)...' -ForegroundColor Cyan
+    . $ScriptDashboard
+    $dashPort = Get-FreeLocalPort 17780 30
+    Assert-True ($dashPort -gt 0) 'Não encontrou porta livre para teste do dashboard'
+    $dashToken = New-DashboardToken
+    Assert-Equal $dashToken.Length 32 'Token do dashboard deve ter 32 hex chars'
+    $dashLog = Join-Path $TempRoot 'dash-test.log'
+    $htmlFile = Join-Path $ServidorSrc 'dashboard.html'
+    $logoFile = Join-Path $RepoRoot 'assets\terracraft-logo.png'
+    $dashState = New-DashboardState 'TerraCraft' 'steam' 7777 8 $BackupsDir $dashLog $dashToken $logoFile $htmlFile
+    $dashHandle = Start-DashboardServer $dashState $dashPort
+    try {
+        $baseUrl = "http://127.0.0.1:$dashPort"
+
+        # GET / returns dashboard HTML
+        $htmlResp = Invoke-WebRequest -Uri "$baseUrl/" -UseBasicParsing -TimeoutSec 5
+        Assert-Equal ([int]$htmlResp.StatusCode) 200 'GET / deveria retornar 200'
+        Assert-True ($htmlResp.Content -match 'TerraCraft Server Dashboard') 'HTML do dashboard incorreto'
+
+        # GET /api/status without token returns 403
+        $got403 = $false
+        try {
+            [void](Invoke-WebRequest -Uri "$baseUrl/api/status" -UseBasicParsing -TimeoutSec 5)
+        } catch {
+            if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 403) { $got403 = $true }
+        }
+        Assert-True $got403 'GET /api/status sem token deveria retornar 403'
+
+        # Feed log lines and verify state/players/errorCount parsing
+        Add-DashboardLog $dashState 'Server started'
+        Add-DashboardLog $dashState 'Alice has joined.'
+        Add-DashboardLog $dashState 'Bob has joined.'
+        Add-DashboardLog $dashState 'Alice has left.'
+        Add-DashboardLog $dashState 'Error: sample failure'
+
+        $headers = @{ 'X-TerraCraft-Token' = $dashToken }
+        $st = Invoke-RestMethod -Uri "$baseUrl/api/status?since=0" -Headers $headers -TimeoutSec 5
+        Assert-Equal $st.state 'online' 'Estado deveria mudar para online após Server started'
+        Assert-Equal (@($st.players) -join ',') 'Bob' 'Jogadores online deveria conter apenas Bob'
+        Assert-Equal ([int]$st.errorCount) 1 'errorCount deveria ser 1'
+        Assert-True ($st.logs.Count -ge 5) 'Deveria retornar ao menos 5 linhas de log'
+        Assert-True ($st.backups.Count -ge 1) 'Deveria listar backups existentes'
+
+        # POST /api/command enqueues sanitized command
+        $cmdResp = Invoke-RestMethod -Method Post -Uri "$baseUrl/api/command" -Headers $headers -ContentType 'application/json' -Body '{"command":"say hello\r\nworld"}' -TimeoutSec 5
+        Assert-True $cmdResp.ok 'POST /api/command deveria retornar ok=true'
+        Assert-Equal ($dashState.commandQueue.Dequeue()) 'say helloworld' 'CR/LF deve ser removido de comandos'
+
+        # POST /api/action backup and stop
+        $actResp = Invoke-RestMethod -Method Post -Uri "$baseUrl/api/action" -Headers $headers -ContentType 'application/json' -Body '{"action":"backup"}' -TimeoutSec 5
+        Assert-True $actResp.ok 'POST /api/action backup deveria retornar ok=true'
+        Assert-Equal ($dashState.actionQueue.Dequeue()) 'backup' 'Action backup deveria entrar na fila'
+
+        $stopResp = Invoke-RestMethod -Method Post -Uri "$baseUrl/api/action" -Headers $headers -ContentType 'application/json' -Body '{"action":"stop"}' -TimeoutSec 5
+        Assert-True $stopResp.ok 'POST /api/action stop deveria retornar ok=true'
+        Assert-Equal ($dashState.commandQueue.Dequeue()) 'exit' 'Action stop deveria enfileirar exit'
+        Assert-Equal $dashState.state 'stopping' 'Estado deveria mudar para stopping após action stop'
+    } finally {
+        Stop-DashboardServer $dashHandle
+    }
+    $Passados++
+    Write-Host '  [OK] Teste 10' -ForegroundColor Green
+
+    Write-Host "`nResultado: $Passados/10 testes passaram!" -ForegroundColor Green
 } finally {
     if (Test-Path -LiteralPath $TempRoot) {
         Remove-Item -LiteralPath $TempRoot -Recurse -Force -ErrorAction SilentlyContinue
