@@ -7,15 +7,16 @@
   <link rel="icon" href="/logo.png" type="image/png">
   <style>
     :root {
-      --bg: #0f1715;
-      --card: #162320;
-      --card-border: #26403a;
-      --console-bg: #0b110f;
-      --text: #edf4f1;
-      --muted: #9eb7af;
-      --accent: #4ade80;
-      --accent-soft: rgba(74, 222, 128, 0.14);
-      --accent-dark: #062815;
+      --bg: #10152f;
+      --card: #182643;
+      --card-border: #385480;
+      --console-bg: #0a0f24;
+      --text: #f6f1e4;
+      --muted: #b9c6e0;
+      --accent: #fcbf42;
+      --accent-dark: #2a1503;
+      --ok: #a9c76a;
+      --ok-soft: rgba(169, 199, 106, 0.16);
       --warn: #fbbf24;
       --warn-soft: rgba(251, 191, 36, 0.14);
       --err: #f87171;
@@ -31,7 +32,7 @@
     body {
       margin: 0;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #182a25 0%, var(--bg) 55%);
+      background: radial-gradient(circle at top, #23386c 0%, var(--bg) 55%);
       color: var(--text);
       min-height: 100vh;
       padding: 18px 20px 32px;
@@ -108,8 +109,8 @@
       background: var(--muted);
     }
 
-    .pill.online { background: var(--accent-soft); border-color: rgba(74, 222, 128, 0.4); color: #dcfce7; }
-    .pill.online .dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .pill.online { background: var(--ok-soft); border-color: rgba(169, 199, 106, 0.5); color: #eaf5d3; }
+    .pill.online .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
     .pill.starting { background: var(--warn-soft); border-color: rgba(251, 191, 36, 0.4); color: #fef3c7; }
     .pill.starting .dot { background: var(--warn); }
     .pill.stopping, .pill.stopped { background: var(--err-soft); border-color: rgba(248, 113, 113, 0.4); color: #fee2e2; }
@@ -256,10 +257,10 @@
       border-radius: 4px;
     }
 
-    .log-line .ts { color: #7f978f; margin-right: 8px; user-select: none; }
+    .log-line .ts { color: #8d9cbd; margin-right: 8px; user-select: none; }
     .log-line.info { color: #d6e4df; }
     .log-line.ready { color: var(--cyan); font-weight: 600; }
-    .log-line.join { color: var(--accent); }
+    .log-line.join { color: var(--ok); }
     .log-line.leave { color: var(--warn); }
     .log-line.warn { color: var(--warn); background: rgba(251, 191, 36, 0.06); }
     .log-line.error { color: var(--err); background: rgba(248, 113, 113, 0.08); }
