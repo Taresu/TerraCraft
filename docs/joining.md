@@ -14,7 +14,7 @@ Double-click **`play-terracraft.bat`**. Before opening the game, it automaticall
 
 1. Checks if **Steam** is running.
 2. Checks if **tModLoader** is installed (offers to open it in Steam if missing).
-3. Checks if **3D Terraria** (`3856027527`) and **Steam Achievement Fix** (`3021379176`) are installed and up to date on Steam Workshop (offers one-click links to subscribe or open Steam Downloads).
+3. Checks if **3D Terraria** (`3856027527`, required) is installed and up to date on Steam Workshop (offers one-click links to subscribe or open Steam Downloads), and mentions **Steam Achievement Fix** (`3021379176`, optional) when it is missing.
 4. Checks if **`Guide2Achieve/Guide2Achieve.exe`** is present and starts it automatically so live trophies, the in-game panel, and Platinum work. **No Steam Web API key is required** for live trophies, the tModLoader panel, icons, rarities, or Platinum (the key is optional and only for the Steam Trophy Room).
 5. Checks `input profiles.json` and warns if any essential **3D Terraria** controls are still unbound.
 6. Launches **tModLoader** via Steam (`steam://rungameid/1281930`).
@@ -30,7 +30,7 @@ Double-click **`play-terracraft.bat`**. Before opening the game, it automaticall
 
 ## 3. Connect to the server
 
-- **Via Steam (default, no password):** open your Steam friends list, right-click the host → **Join Game** (or in tModLoader: **Multiplayer → Join via Steam**). Enabled server mods (including `TerraCraft Achievement Announcer`) download and sync automatically — players do not need to install or compile them manually.
+- **Via Steam (default, no password):** open your Steam friends list, right-click the host → **Join Game** (or in tModLoader: **Multiplayer → Join via Steam**). If the server uses mods you don't have, tModLoader lists them and asks you to confirm before it downloads them and reloads. If the host enabled `TerraCraft Achievement Announcer`, it shows up there as a mod from outside the Workshop; players don't need to compile it.
 - **Via IP (only if the host sends IP/port/password):** in tModLoader, open **Multiplayer → Join via IP** and enter the IP, port, and password on each prompt screen separately.
 
 ## 4. Configure 3D controls (first time only)

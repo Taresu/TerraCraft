@@ -20,7 +20,7 @@ See all assets on the [`terracraft-latest` Release](https://github.com/Taresu/Te
 ## Quick Start
 
 - **Players:** extract `TerraCraft-Client-Windows.zip` → run **`play-terracraft.bat`** → join the host via Steam (**Join Game**, no password / no VPN).
-- **Hosts:** create a `3D World` once in-game → extract `TerraCraft-Server-Windows.zip` → run **`server/start-server.bat`** → press **Enter** → monitor/control at the auto-opened dashboard → shut down with **Stop & Save** (or **`exit`**).
+- **Hosts:** create a `3D World` once in-game → extract `TerraCraft-Server-Windows.zip` → run **`server/start-server.bat`** → press **Enter** → open the dashboard link printed in the window → shut down with **Parar e salvar** (or **`exit`**).
 
 ## Documentation
 

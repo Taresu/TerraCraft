@@ -53,8 +53,9 @@ TerraCraft maintains a patch on top of [Taresu/Guide2Achieve](https://github.com
 A tiny, custom tModLoader 1.4.4 mod included in this repository that announces unlocked Terraria achievements in real time to multiplayer chat (localized per player: `[Conquista]` / `[Achievement]`) and highlights them in gold inside the local Server Dashboard (`server/dashboard.html`).
 
 - **Safe with 3D Terraria:** listens only to `Main.Achievements.OnAchievementCompleted`, touches zero world generation, rendering, or gameplay hooks.
-- **Anti-spoof & anti-spam:** the server validates every packet against `^[A-Za-z0-9_]{1,64}$`, checks `Language.Exists("Achievements.<Name>_Name")`, and deduplicates per player per session.
-- **Building locally:** copy `mods/TerraCraftAnnouncer` into `Documents\My Games\Terraria\tModLoader\ModSources\`, then open **tModLoader → Workshop → Develop Mods → Build + Reload**. Enable it on both server and clients.
+- **Input checks & anti-spam:** the server validates every packet against `^[A-Za-z0-9_]{1,64}$`, checks `Language.Exists("Achievements.<Name>_Name")`, and deduplicates per player per session. It confirms that the achievement exists, not that the player really earned it, so a modified client could announce one it doesn't have.
+- **Not enabled by default:** the mod is not on the Workshop, and the release ships only its source code (`mods/TerraCraftAnnouncer/` in `TerraCraft-Server-Windows.zip`). Chat announcements work only on servers where the host built and enabled it.
+- **Building it (host):** copy `mods/TerraCraftAnnouncer` into `Documents\My Games\Terraria\tModLoader\ModSources\`, then open **tModLoader → Workshop → Develop Mods → Build + Reload** (tModLoader may ask for its developer tools first) and keep it enabled. Players get it from the server after confirming the download. CI compiles it against a pinned tModLoader release on every change.
 
 ---
 
