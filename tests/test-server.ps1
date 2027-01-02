@@ -61,7 +61,7 @@ foreach ($scriptPath in @($ScriptLauncher, $ScriptDashboard, $ScriptSync)) {
 }
 Write-Host '  [OK] Parser limpo para server.ps1, dashboard.ps1 e update-guide2achieve.ps1' -ForegroundColor Green
 
-$TempRoot = Join-Path ([IO.Path]::GetTempPath()) ("TerraCraft Test " + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$TempRoot = Join-Path ([IO.Path]::GetTempPath()) ("Xablaria Test " + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $Passados = 0
 
 try {
@@ -97,7 +97,8 @@ exit /b 0
     # Mods ativos: TerraVoxel
     [IO.File]::WriteAllText((Join-Path $ModsDir 'enabled.json'), '["TerraVoxel"]', $Utf8NoBom)
 
-    # Mundos: Mundo2D mais recente e TerraCraft (3D) mais antigo
+    # Mundos: Mundo2D mais recente e TerraCraft (3D) mais antigo. O mundo mantém o nome antigo do projeto de propósito:
+    # quem já joga tem mundos e backups com esse nome, e eles precisam continuar sendo encontrados.
     $w3d = Join-Path $WorldsDir 'TerraCraft.wld'
     $tw3d = Join-Path $WorldsDir 'TerraCraft.twld'
     $voxelDir = Join-Path $WorldsDir 'TerraCraft.terravoxel'
@@ -151,7 +152,7 @@ exit /b 0
     Assert-Equal $gen['maxplayers'] '8' 'maxplayers padrão'
     Assert-Equal $gen['port'] '7777' 'port padrão'
     Assert-Equal $gen['password'] '' 'password deve ser vazia no modo Steam'
-    Assert-Equal $gen['motd'] 'Bem-vindos ao TerraCraft!' 'motd padrão'
+    Assert-Equal $gen['motd'] 'Bem-vindos ao Xablaria!' 'motd padrão'
     Assert-Equal $gen['secure'] '1' 'secure padrão'
     Assert-Equal $gen['language'] 'pt-BR' 'language padrão'
     Assert-Equal $gen['priority'] '2' 'priority padrão'
@@ -216,6 +217,21 @@ exit /b 0
     Assert-Equal $zipsAfter.Count 20 'Rotação deve manter exatamente 20 backups'
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $BackupsDir 'TerraCraft-20250101-000001.zip'))) 'Backup mais antigo deveria ter sido removido'
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $BackupsDir 'TerraCraft-20250101-000002.zip'))) 'Segundo backup mais antigo deveria ter sido removido'
+
+    # 4b: mundos com prefixo em comum ("TerraCraft" e "TerraCraft-Amigos") não apagam backups um do outro
+    for ($i = 1; $i -le 20; $i++) {
+        $stamp = ('20300101-0000{0:D2}' -f $i)
+        [IO.File]::WriteAllText((Join-Path $BackupsDir "TerraCraft-Amigos-$stamp.zip"), "amigos-$i", $Utf8NoBom)
+    }
+    $antes4b = @(Get-ChildItem -LiteralPath $BackupsDir -Filter '*.zip' | Where-Object { $_.Name -match '^TerraCraft-\d{8}-\d{6}\.zip$' } | ForEach-Object { $_.Name })
+    Start-Sleep -Milliseconds 1100 # o nome do backup tem precisão de segundos
+    $r4b = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-Direto', '-SemChecarMods', '-NoDashboard') $null
+    Assert-Equal $r4b.Code 0 "Teste 4b saiu com código diferente de 0. Saída:`n$($r4b.Output)"
+    $depois4b = @(Get-ChildItem -LiteralPath $BackupsDir -Filter '*.zip' | Where-Object { $_.Name -match '^TerraCraft-\d{8}-\d{6}\.zip$' } | ForEach-Object { $_.Name })
+    Assert-Equal $depois4b.Count 20 'Backups de TerraCraft-Amigos não podem ocupar as 20 vagas de TerraCraft'
+    Assert-Equal @($depois4b | Where-Object { $antes4b -notcontains $_ }).Count 1 'O backup novo de TerraCraft deveria continuar na pasta'
+    Assert-Equal @(Get-ChildItem -LiteralPath $BackupsDir -Filter 'TerraCraft-Amigos-*.zip').Count 20 'Backups de TerraCraft-Amigos deveriam ficar intactos'
+    Get-ChildItem -LiteralPath $BackupsDir -Filter 'TerraCraft-Amigos-*.zip' | Remove-Item -Force
     $Passados++
     Write-Host '  [OK] Teste 4' -ForegroundColor Green
 
@@ -387,7 +403,7 @@ exit /b 0
     Assert-Equal $dashToken.Length 32 'Token do dashboard deve ter 32 hex chars'
     $dashLog = Join-Path $TempRoot 'dash-test.log'
     $htmlFile = Join-Path $ServidorSrc 'dashboard.html'
-    $logoFile = Join-Path $RepoRoot 'assets\terracraft-logo.png'
+    $logoFile = Join-Path $RepoRoot 'assets\xablaria-icon.png'
     $dashState = New-DashboardState 'TerraCraft' 'steam' 7777 8 $BackupsDir $dashLog $dashToken $logoFile $htmlFile
     $dashHandle = Start-DashboardServer $dashState $dashPort
     try {
@@ -396,7 +412,7 @@ exit /b 0
         # GET / returns dashboard HTML
         $htmlResp = Invoke-WebRequest -Uri "$baseUrl/" -UseBasicParsing -TimeoutSec 5
         Assert-Equal ([int]$htmlResp.StatusCode) 200 'GET / deveria retornar 200'
-        Assert-True ($htmlResp.Content -match 'TerraCraft Server Dashboard') 'HTML do dashboard incorreto'
+        Assert-True ($htmlResp.Content -match 'Painel do servidor Xablaria') 'HTML do dashboard incorreto'
 
         # GET /api/status without token returns 403
         $got403 = $false
@@ -418,8 +434,15 @@ exit /b 0
         Add-DashboardLog $dashState 'Servidor inicializado.'
         Add-DashboardLog $dashState 'Thales entrou.'
         Add-DashboardLog $dashState 'Thales saiu.'
+        # Chat text must never become a player, an error, or a state change
+        $dashState.state = 'starting'
+        Add-DashboardLog $dashState '<Bob> Server started'
+        Assert-Equal $dashState.state 'starting' 'Chat com "Server started" não pode mudar o estado'
+        $dashState.state = 'online'
+        Add-DashboardLog $dashState '<Bob> Ana entrou.'
+        Add-DashboardLog $dashState '<Bob> fatal error'
 
-        $headers = @{ 'X-TerraCraft-Token' = $dashToken }
+        $headers = @{ 'X-Xablaria-Token' = $dashToken }
         $st = Invoke-RestMethod -Uri "$baseUrl/api/status?since=0" -Headers $headers -TimeoutSec 5
         Assert-Equal $st.state 'online' 'Estado deveria mudar para online após Server started'
         $readyLog = $st.logs | Where-Object { $_.level -eq 'ready' } | Select-Object -First 1
@@ -435,6 +458,10 @@ exit /b 0
         Assert-True ($st.logs.Count -ge 6) 'Deveria retornar ao menos 6 linhas de log'
         $achLog = $st.logs | Where-Object { $_.text -match '^\[Conquista\]' } | Select-Object -First 1
         Assert-True ($null -ne $achLog -and $achLog.level -eq 'achievement') 'Linha [Conquista] deveria ter level=achievement'
+        foreach ($chatLine in @('<Bob> Server started', '<Bob> Ana entrou.', '<Bob> fatal error')) {
+            $chatLog = $st.logs | Where-Object { $_.text -eq $chatLine } | Select-Object -First 1
+            Assert-True ($null -ne $chatLog -and $chatLog.level -eq 'chat') "Linha '$chatLine' deveria ter level=chat"
+        }
         Assert-True ($st.backups.Count -ge 1) 'Deveria listar backups existentes'
 
         # POST /api/command enqueues sanitized command
@@ -540,7 +567,7 @@ while (`$true) {
         $uriObj = [Uri]$liveDashUrl
         $liveBase = "http://127.0.0.1:$($uriObj.Port)"
         $liveToken = $uriObj.Query.TrimStart('?').Replace('token=', '')
-        $liveHeaders = @{ 'X-TerraCraft-Token' = $liveToken }
+        $liveHeaders = @{ 'X-Xablaria-Token' = $liveToken }
 
         $online = $false
         $pollEnd = (Get-Date).AddSeconds(10)
@@ -589,7 +616,39 @@ while (`$true) {
     $Passados++
     Write-Host '  [OK] Teste 11' -ForegroundColor Green
 
-    Write-Host "`nResultado: $Passados/11 testes passaram!" -ForegroundColor Green
+    # ---- Teste 12: backup do painel espera o mundo terminar de salvar ----
+    Write-Host 'Teste 12: espera do save antes do backup do painel...' -ForegroundColor Cyan
+    $astTokens = $null; $astErrors = $null
+    $ast = [System.Management.Automation.Language.Parser]::ParseFile($ScriptLauncher, [ref]$astTokens, [ref]$astErrors)
+    foreach ($nomeFn in @('Obter-AssinaturaMundo', 'Testar-MundoSalvo', 'Eh-IpPrivado')) {
+        $fn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $nomeFn }, $true)
+        Assert-True ($null -ne $fn) "Função $nomeFn não encontrada"
+        . ([scriptblock]::Create($fn.Extent.Text))
+    }
+
+    $sig1 = Obter-AssinaturaMundo $WorldsDir 'TerraCraft'
+    Assert-Equal (Obter-AssinaturaMundo $WorldsDir 'TerraCraft') $sig1 'Assinatura deveria ser estável sem mudanças'
+    [IO.File]::WriteAllText((Join-Path $voxelDir 'chunk1.bin'), 'novo-voxel', $Utf8NoBom)
+    Assert-True ((Obter-AssinaturaMundo $WorldsDir 'TerraCraft') -ne $sig1) 'Arquivo novo em .terravoxel deveria mudar a assinatura'
+
+    $t0 = Get-Date
+    $pend = @{ Inicio = $t0; Ultima = 'a'; UltimaMudanca = $t0; Mudou = $false }
+    Assert-True (-not (Testar-MundoSalvo $pend 'a' $t0.AddSeconds(5))) 'Sem mudança ainda: deveria esperar'
+    Assert-True (-not (Testar-MundoSalvo $pend 'b' $t0.AddSeconds(6))) 'Mundo acabou de mudar: deveria esperar'
+    Assert-True (-not (Testar-MundoSalvo $pend 'c' $t0.AddSeconds(8))) 'Mundo ainda mudando: deveria esperar'
+    Assert-True (-not (Testar-MundoSalvo $pend 'c' $t0.AddSeconds(10))) 'Parado há 2 s: deveria esperar'
+    Assert-True (Testar-MundoSalvo $pend 'c' $t0.AddSeconds(11)) 'Parado há 3 s após mudar: deveria estar pronto'
+    $pendIgual = @{ Inicio = $t0; Ultima = 'a'; UltimaMudanca = $t0; Mudou = $false }
+    Assert-True (Testar-MundoSalvo $pendIgual 'a' $t0.AddSeconds(15)) 'Sem nenhuma mudança em 15 s: deveria seguir'
+    $pendMax = @{ Inicio = $t0; Ultima = 'a'; UltimaMudanca = $t0; Mudou = $false }
+    Assert-True (Testar-MundoSalvo $pendMax 'z' $t0.AddSeconds(120)) 'Limite de 120 s deveria liberar o backup'
+
+    foreach ($ipPriv in @('10.0.0.5', '192.168.0.9', '172.16.1.1', '172.31.9.9')) { Assert-True (Eh-IpPrivado $ipPriv) "$ipPriv deveria ser privado" }
+    foreach ($ipPub in @('8.8.8.8', '172.32.0.1', '100.100.1.1', '<seu-ip>')) { Assert-True (-not (Eh-IpPrivado $ipPub)) "$ipPub não deveria ser privado" }
+    $Passados++
+    Write-Host '  [OK] Teste 12' -ForegroundColor Green
+
+    Write-Host "`nResultado: $Passados/12 testes passaram!" -ForegroundColor Green
 } finally {
     if (Test-Path -LiteralPath $TempRoot) {
         Remove-Item -LiteralPath $TempRoot -Recurse -Force -ErrorAction SilentlyContinue

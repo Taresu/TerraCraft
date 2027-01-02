@@ -34,7 +34,7 @@ $errors = $null
 Assert-Equal $errors.Count 0 "Erros de sintaxe em $ScriptCliente`: $($errors | Out-String)"
 Write-Host '  [OK] Parser limpo para client.ps1' -ForegroundColor Green
 
-$TempRoot = Join-Path ([IO.Path]::GetTempPath()) ("TerraCraft Cliente Test " + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$TempRoot = Join-Path ([IO.Path]::GetTempPath()) ("Xablaria Cliente Test " + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $Passados = 0
 
 try {
@@ -109,8 +109,8 @@ try {
     $Passados++
     Write-Host '  [OK] Teste 2' -ForegroundColor Green
 
-    # ---- Teste 3: mod faltando (3a bloqueia em -Direto, 3b permite pular com 'p') ----
-    Write-Host 'Teste 3: mod obrigatório faltando...' -ForegroundColor Cyan
+    # ---- Teste 3: mod opcional ausente só avisa; mod obrigatório faltando bloqueia (3a) ou permite pular (3b) ----
+    Write-Host 'Teste 3: mod opcional ausente e mod obrigatório faltando...' -ForegroundColor Cyan
     $acfSemSaf = @"
 "AppWorkshop"
 {
@@ -125,9 +125,15 @@ try {
 }
 "@
     [IO.File]::WriteAllText($AcfPath, $acfSemSaf, $Utf8NoBom)
+    $r3 = Invoke-PsScript $PsExe $ClienteCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemChecarMods', '-SemIniciarJogo', '-Direto') $null
+    Assert-Equal $r3.Code 0 "Teste 3: Steam Achievement Fix é opcional e não deveria bloquear. Saída:`n$($r3.Output)"
+    Assert-True ($r3.Output -match '\[OPCIONAL\] Steam Achievement Fix') "Teste 3 deveria avisar do mod opcional. Saída:`n$($r3.Output)"
+    Assert-True ($r3.Output -match '\[OK\] Mods instalados: 3D Terraria\s') "Teste 3 deveria confirmar 3D Terraria. Saída:`n$($r3.Output)"
+
+    [IO.File]::WriteAllText($AcfPath, $acfSemSaf.Replace('3856027527', '3021379176'), $Utf8NoBom)
     $r3a = Invoke-PsScript $PsExe $ClienteCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemChecarMods', '-SemIniciarJogo', '-Direto') $null
     Assert-Equal $r3a.Code 1 "Teste 3a deveria sair com código 1. Saída:`n$($r3a.Output)"
-    Assert-True ($r3a.Output -match 'Steam Achievement Fix') "Teste 3a deveria citar Steam Achievement Fix. Saída:`n$($r3a.Output)"
+    Assert-True ($r3a.Output -match '3D Terraria: https') "Teste 3a deveria citar 3D Terraria. Saída:`n$($r3a.Output)"
 
     $r3b = Invoke-PsScript $PsExe $ClienteCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemChecarMods', '-SemIniciarJogo') 'p'
     Assert-Equal $r3b.Code 0 "Teste 3b deveria permitir pular com 'p'. Saída:`n$($r3b.Output)"
@@ -142,7 +148,7 @@ try {
     $r4a = Invoke-PsScript $PsExe $ClienteCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemChecarMods', '-SemIniciarJogo', '-Direto') $null
     Assert-Equal $r4a.Code 1 "Teste 4a deveria sair com código 1. Saída:`n$($r4a.Output)"
     Assert-True ($r4a.Output -match 'Guide2Achieve\.exe') "Teste 4a deveria citar Guide2Achieve.exe. Saída:`n$($r4a.Output)"
-    Assert-True ($r4a.Output -match 'terracraft-latest') "Teste 4a deveria incluir link da Release. Saída:`n$($r4a.Output)"
+    Assert-True ($r4a.Output -match 'releases/latest') "Teste 4a deveria incluir link da Release. Saída:`n$($r4a.Output)"
 
     $r4b = Invoke-PsScript $PsExe $ClienteCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemChecarMods', '-SemIniciarJogo') 'p'
     Assert-Equal $r4b.Code 0 "Teste 4b deveria permitir continuar com 'p'. Saída:`n$($r4b.Output)"
@@ -177,13 +183,13 @@ try {
     $Passados++
     Write-Host '  [OK] Teste 5' -ForegroundColor Green
 
-    # ---- Teste 6: execução real via play-terracraft.bat ----
-    Write-Host 'Teste 6: execução real via play-terracraft.bat...' -ForegroundColor Cyan
-    $batCmd = "play-terracraft.bat -PastaTml `"$TmlDir`" -PastaSaves `"$SavesDir`" -SemChecarMods -SemIniciarJogo -Direto"
+    # ---- Teste 6: execução real via play-xablaria.bat ----
+    Write-Host 'Teste 6: execução real via play-xablaria.bat...' -ForegroundColor Cyan
+    $batCmd = "play-xablaria.bat -PastaTml `"$TmlDir`" -PastaSaves `"$SavesDir`" -SemChecarMods -SemIniciarJogo -Direto"
     Push-Location -LiteralPath $PkgDir
     try {
         & cmd.exe /c $batCmd | Out-Null
-        Assert-Equal $LASTEXITCODE 0 'play-terracraft.bat retornou código diferente de 0'
+        Assert-Equal $LASTEXITCODE 0 'play-xablaria.bat retornou código diferente de 0'
     } finally {
         Pop-Location
     }
@@ -245,6 +251,22 @@ try {
     Assert-True ($null -ne $fnLer -and $null -ne $fnFmt) 'Funções Ler-WorkshopInstalados/Formatar-Epoch não encontradas'
     . ([scriptblock]::Create($fnLer.Extent.Text))
     . ([scriptblock]::Create($fnFmt.Extent.Text))
+    $fnPacote = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Obter-PacoteRelease' }, $true)
+    Assert-True ($null -ne $fnPacote) 'Função Obter-PacoteRelease não encontrada'
+    . ([scriptblock]::Create($fnPacote.Extent.Text))
+    $hashExemplo = ('AB' * 32)
+    $baseExemplo = 'https://github.com/Taresu/TerraCraft/releases/download/v1/'
+    $relExemplo = ('{"assets":[{"name":"c.zip","digest":"sha256:' + $hashExemplo + '","browser_download_url":"' + $baseExemplo + 'c.zip"},{"name":"sem.zip","digest":null,"browser_download_url":"' + $baseExemplo + 'sem.zip"},{"name":"fora.zip","digest":"sha256:' + $hashExemplo + '","browser_download_url":"https://example.com/fora.zip"}]}') | ConvertFrom-Json
+    $pacoteOk = Obter-PacoteRelease $relExemplo 'c.zip'
+    Assert-Equal $pacoteOk.Hash $hashExemplo.ToLowerInvariant() 'Hash da Release incorreto'
+    Assert-Equal $pacoteOk.Url ($baseExemplo + 'c.zip') 'Link da Release incorreto'
+    $relRenomeado = ($relExemplo | ConvertTo-Json -Depth 5).Replace('/Taresu/TerraCraft/', '/Taresu/Xablaria/') | ConvertFrom-Json
+    Assert-Equal (Obter-PacoteRelease $relRenomeado 'c.zip').Url ($baseExemplo.Replace('/TerraCraft/', '/Xablaria/') + 'c.zip') 'Link da Release com o repositório renomeado deveria valer'
+    $relOutroDono = ($relExemplo | ConvertTo-Json -Depth 5).Replace('/Taresu/TerraCraft/', '/Taresu-x/Xablaria/') | ConvertFrom-Json
+    Assert-True ($null -eq (Obter-PacoteRelease $relOutroDono 'c.zip')) 'Obter-PacoteRelease deveria recusar outro dono'
+    foreach ($ruim in @('sem.zip', 'fora.zip', 'nao-existe.zip')) {
+        Assert-True ($null -eq (Obter-PacoteRelease $relExemplo $ruim)) "Obter-PacoteRelease deveria recusar $ruim"
+    }
     $parsedAcf = Ler-WorkshopInstalados $AcfPath
     Assert-Equal $parsedAcf['3856027527'].NeedsUpdate '0' 'NeedsUpdate deveria ser 0'
     Assert-Equal $parsedAcf['3856027527'].NeedsDownload '0' 'NeedsDownload deveria ser 0'

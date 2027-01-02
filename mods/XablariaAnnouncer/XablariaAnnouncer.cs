@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -8,9 +9,9 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 
-namespace TerraCraftAnnouncer;
+namespace XablariaAnnouncer;
 
-public sealed class TerraCraftAnnouncer : Mod
+public sealed class XablariaAnnouncer : Mod
 {
     internal enum PacketType : byte
     {
@@ -97,7 +98,9 @@ public sealed class TerraCraftAnnouncer : Mod
         }
 
         NetworkText achievementText = NetworkText.FromKey(localizationKey);
-        NetworkText message = NetworkText.FromKey("Mods.TerraCraftAnnouncer.Announcement", player.name, achievementText);
+        NetworkText message = NetworkText.FromKey("Mods.XablariaAnnouncer.Announcement", player.name, achievementText);
         ChatHelper.BroadcastChatMessage(message, AnnouncementColor);
+        // The broadcast only reaches players; the dashboard reads the server console.
+        Console.WriteLine(message.ToString());
     }
 }

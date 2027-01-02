@@ -1,11 +1,12 @@
 using System;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Achievements;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace TerraCraftAnnouncer;
+namespace XablariaAnnouncer;
 
 public sealed class AchievementAnnouncerSystem : ModSystem
 {
@@ -24,7 +25,7 @@ public sealed class AchievementAnnouncerSystem : ModSystem
     private static int pendingSafPushTicks = -1;
     private static int safPushCooldownTicks;
 
-    public override void OnLoad()
+    public override void OnModLoad()
     {
         if (Main.dedServ || Main.Achievements is null)
         {
@@ -34,7 +35,7 @@ public sealed class AchievementAnnouncerSystem : ModSystem
         Main.Achievements.OnAchievementCompleted += HandleAchievementCompleted;
     }
 
-    public override void OnUnload()
+    public override void OnModUnload()
     {
         pendingSafPushTicks = -1;
         safPushCooldownTicks = 0;
@@ -51,7 +52,7 @@ public sealed class AchievementAnnouncerSystem : ModSystem
     {
         pendingSafPushTicks = -1;
         safPushCooldownTicks = 0;
-        TerraCraftAnnouncer.ClearAnnounced();
+        XablariaAnnouncer.ClearAnnounced();
     }
 
     internal static void ScheduleSafPush(int delayTicks)
@@ -95,17 +96,17 @@ public sealed class AchievementAnnouncerSystem : ModSystem
 
     private void TryRunSafPush()
     {
-        if (!ModLoader.HasMod("FixedAchievements"))
+        if (!ModLoader.TryGetMod("FixedAchievements", out Mod fixedAchievements))
         {
             return;
         }
 
         try
         {
-            if (CommandLoader.GetCommand(SafCaller, "saf", out ModCommand safCommand) && safCommand is not null)
-            {
-                safCommand.Action(SafCaller, "/saf push", new[] { "push" });
-            }
+            // CommandLoader.GetCommand is internal to tModLoader, so look the command up through the public API.
+            ModCommand safCommand = fixedAchievements.GetContent<ModCommand>()
+                .FirstOrDefault(command => string.Equals(command.Command, "saf", StringComparison.OrdinalIgnoreCase));
+            safCommand?.Action(SafCaller, "/saf push", new[] { "push" });
         }
         catch (Exception ex)
         {
@@ -122,7 +123,7 @@ public sealed class AchievementAnnouncerSystem : ModSystem
 
         ScheduleSafPush(SafPushDebounceTicks);
 
-        if (Main.netMode == NetmodeID.MultiplayerClient && Mod is TerraCraftAnnouncer announcer)
+        if (Main.netMode == NetmodeID.MultiplayerClient && Mod is XablariaAnnouncer announcer)
         {
             announcer.SendAchievementUnlocked(achievement.Name);
         }
@@ -143,7 +144,7 @@ public sealed class AchievementAnnouncerPlayer : ModPlayer
     {
         if (Main.netMode == NetmodeID.Server)
         {
-            TerraCraftAnnouncer.ClearPlayer(Player.whoAmI);
+            XablariaAnnouncer.ClearPlayer(Player.whoAmI);
         }
     }
 }

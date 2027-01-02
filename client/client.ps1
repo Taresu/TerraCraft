@@ -1,4 +1,4 @@
-﻿# Iniciador guiado do cliente TerraCraft (Terraria 3D) no Windows.
+﻿# Iniciador guiado do cliente Xablaria (Terraria 3D) no Windows.
 # Verifica Steam, tModLoader, mods obrigatórios, Guide2Achieve e controles 3D antes de abrir o jogo.
 # Compativel com Windows PowerShell 5.1+ e PowerShell 7+.
 param(
@@ -17,12 +17,12 @@ $ProgressPreference = 'SilentlyContinue'
 $UrlTmlWeb = 'https://store.steampowered.com/app/1281930/tModLoader/'
 $UriTmlSteam = 'steam://store/1281930'
 $UriJogarTml = 'steam://rungameid/1281930'
-$UrlRelease = 'https://github.com/Taresu/TerraCraft/releases/tag/terracraft-latest'
-$UrlClientZip = 'https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip'
+$UrlRelease = 'https://github.com/Taresu/TerraCraft/releases/latest'
+$UrlReleaseApi = 'https://api.github.com/repos/Taresu/TerraCraft/releases/latest'
 
-$ModsObrigatorios = @(
-    @{ Id = '3856027527'; Nome = '3D Terraria'; Url = 'https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527' },
-    @{ Id = '3021379176'; Nome = 'Steam Achievement Fix'; Url = 'https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176' }
+$ModsConhecidos = @(
+    @{ Id = '3856027527'; Nome = '3D Terraria'; Url = 'https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527'; Obrigatorio = $true },
+    @{ Id = '3021379176'; Nome = 'Steam Achievement Fix'; Url = 'https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176'; Obrigatorio = $false }
 )
 
 function Parar($msg) {
@@ -227,13 +227,34 @@ function Obter-CaminhoAcf($pastaTmlAlvo) {
     return (Join-Path $pastaSteamapps 'workshop\appworkshop_1281930.acf')
 }
 
-function Instalar-Guide2Achieve($pastaDestino, $urlZip) {
-    $tmpZip = Join-Path ([IO.Path]::GetTempPath()) ("terracraft-g2a-" + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.zip')
-    $tmpDir = Join-Path ([IO.Path]::GetTempPath()) ("terracraft-g2a-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+function Obter-PacoteRelease($infoRelease, $nomeArquivo) {
+    # O GitHub publica o SHA-256 de cada arquivo da Release no campo "digest" (sha256:<hex>).
+    $ativo = @($infoRelease.assets | Where-Object { $_.name -eq $nomeArquivo }) | Select-Object -First 1
+    # Link e hash vêm da mesma resposta: uma release nova no meio do download não mistura versões.
+    if (-not $ativo -or [string]$ativo.digest -notmatch '^sha256:([0-9a-fA-F]{64})$') { return $null }
+    $hash = $Matches[1].ToLowerInvariant()
+    # A API responde com o nome atual do repositório: os dois valem, para o download continuar funcionando se ele for renomeado.
+    if ([string]$ativo.browser_download_url -cnotmatch '^https://github\.com/Taresu/(TerraCraft|Xablaria)/releases/download/') { return $null }
+    return @{ Url = [string]$ativo.browser_download_url; Hash = $hash }
+}
+
+function Instalar-Guide2Achieve($pastaDestino) {
+    $tmpZip = Join-Path ([IO.Path]::GetTempPath()) ("xablaria-g2a-" + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.zip')
+    $tmpDir = Join-Path ([IO.Path]::GetTempPath()) ("xablaria-g2a-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         Write-Host 'Baixando Guide2Achieve da Release oficial (pode levar alguns segundos)...' -ForegroundColor Cyan
-        Invoke-WebRequest -Uri $urlZip -OutFile $tmpZip -UseBasicParsing -TimeoutSec 120 -ErrorAction Stop
+        $pacote = Obter-PacoteRelease (Invoke-RestMethod -Uri $UrlReleaseApi -TimeoutSec 15 -ErrorAction Stop) 'Xablaria-Client-Windows.zip'
+        if (-not $pacote) {
+            Write-Warning 'A Release não informou o link e o SHA-256 do pacote, então nada foi instalado. Baixe pelo navegador.'
+            return $false
+        }
+        Invoke-WebRequest -Uri $pacote.Url -OutFile $tmpZip -UseBasicParsing -TimeoutSec 120 -ErrorAction Stop
+        $obtido = (Get-FileHash -LiteralPath $tmpZip -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($obtido -ne $pacote.Hash) {
+            Write-Warning 'O arquivo baixado não confere com o SHA-256 publicado na Release e não foi instalado. Tente de novo ou baixe pelo navegador.'
+            return $false
+        }
         Write-Host 'Extraindo Guide2Achieve...' -ForegroundColor Cyan
         Expand-Archive -LiteralPath $tmpZip -DestinationPath $tmpDir -Force -ErrorAction Stop
         $origem = Join-Path $tmpDir 'Guide2Achieve'
@@ -253,7 +274,8 @@ function Instalar-Guide2Achieve($pastaDestino, $urlZip) {
     }
 }
 
-Write-Host '=== TerraCraft (Terraria 3D) — Check-up do Cliente ===' -ForegroundColor Cyan
+Write-Host '=== Xablaria - Xablau Experience ===' -ForegroundColor Cyan
+Write-Host 'Check-up do cliente (Terraria em 3D)' -ForegroundColor Cyan
 
 # 1. Steam aberta
 if ((-not $Direto) -and (-not $SemIniciarJogo) -and $env:OS -eq 'Windows_NT') {
@@ -315,8 +337,8 @@ $pularMods = $false
 while ($true) {
     $instalados = if ($caminhoAcf) { Ler-WorkshopInstalados $caminhoAcf } else { @{} }
     $faltandoMods = @()
-    foreach ($mod in $ModsObrigatorios) {
-        if (-not $instalados.ContainsKey($mod.Id)) {
+    foreach ($mod in $ModsConhecidos) {
+        if ($mod.Obrigatorio -and -not $instalados.ContainsKey($mod.Id)) {
             $faltandoMods += $mod
         }
     }
@@ -346,12 +368,16 @@ while ($true) {
     }
 }
 
+foreach ($mod in @($ModsConhecidos | Where-Object { -not $_.Obrigatorio -and -not $instalados.ContainsKey($_.Id) })) {
+    Write-Host ("[OPCIONAL] {0} não instalado: só é preciso se o host usar esse mod no servidor. {1}" -f $mod.Nome, $mod.Url) -ForegroundColor Gray
+}
+
 if (-not $pularMods) {
-    $presentes = @($ModsObrigatorios | Where-Object { $instalados.ContainsKey($_.Id) })
+    $presentes = @($ModsConhecidos | Where-Object { $instalados.ContainsKey($_.Id) })
     if ((-not $SemChecarMods) -and $presentes.Count -gt 0) {
         while ($true) {
             $instalados = if ($caminhoAcf) { Ler-WorkshopInstalados $caminhoAcf } else { @{} }
-            $presentes = @($ModsObrigatorios | Where-Object { $instalados.ContainsKey($_.Id) })
+            $presentes = @($ModsConhecidos | Where-Object { $instalados.ContainsKey($_.Id) })
             $body = @{ itemcount = $presentes.Count }
             for ($i = 0; $i -lt $presentes.Count; $i++) {
                 $body["publishedfileids[$i]"] = $presentes[$i].Id
@@ -376,7 +402,7 @@ if (-not $pularMods) {
             foreach ($item in $detalhes) {
                 if (-not $item -or $item.result -ne 1) { continue }
                 $id = [string]$item.publishedfileid
-                $modInfo = $ModsObrigatorios | Where-Object { $_.Id -eq $id } | Select-Object -First 1
+                $modInfo = $ModsConhecidos | Where-Object { $_.Id -eq $id } | Select-Object -First 1
                 if (-not $modInfo -or -not $instalados.ContainsKey($id)) { continue }
                 $remoto = [long]$item.time_updated
                 $remotoManifest = if ($item.hcontent_file) { [string]$item.hcontent_file } else { '' }
@@ -448,7 +474,7 @@ if (-not $SemGuide2Achieve) {
 
     while (-not (Test-Path -LiteralPath $exeG2a)) {
         Write-Host '[FALTANDO] Guide2Achieve.exe não encontrado.' -ForegroundColor Red
-        Write-Host '  Extraia o pacote completo TerraCraft-Client-Windows.zip (com a pasta Guide2Achieve).' -ForegroundColor Yellow
+        Write-Host '  Extraia o pacote completo Xablaria-Client-Windows.zip (com a pasta Guide2Achieve).' -ForegroundColor Yellow
         Write-Host ("  Download: {0}" -f $UrlRelease) -ForegroundColor Yellow
         if ($Direto) { exit 1 }
 
@@ -460,7 +486,7 @@ if (-not $SemGuide2Achieve) {
                 $pularG2a = $true
                 break
             }
-            if (Instalar-Guide2Achieve $dirG2a $UrlClientZip) {
+            if (Instalar-Guide2Achieve $dirG2a) {
                 Write-Host '[OK] Guide2Achieve instalado com sucesso!' -ForegroundColor Green
                 break
             }

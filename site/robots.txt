@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://terracraft.thales-salata.dev/sitemap.xml

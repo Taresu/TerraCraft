@@ -96,7 +96,7 @@ def fetch_published_details(mod_ids: list[str], timeout: int = 15) -> dict[str, 
     req = urllib.request.Request(
         API_URL,
         data=data,
-        headers={"User-Agent": "TerraCraft-Workshop-Watcher/1.0"},
+        headers={"User-Agent": "Xablaria-Workshop-Watcher/1.0"},
         method="POST",
     )
     with _OPENER.open(req, timeout=timeout) as resp:
@@ -132,7 +132,7 @@ def fetch_latest_changelog(mod_id: str, timeout: int = 15) -> str:
     url = CHANGELOG_URL.format(mod_id=safe_id)
     req = urllib.request.Request(
         url,
-        headers={"User-Agent": "Mozilla/5.0 (compatible; TerraCraft-Workshop-Watcher/1.0)"},
+        headers={"User-Agent": "Mozilla/5.0 (compatible; Xablaria-Workshop-Watcher/1.0)"},
     )
     with _OPENER.open(req, timeout=timeout) as resp:
         page_html = _read_bounded(resp, MAX_HTML_BYTES).decode("utf-8", errors="replace")
@@ -150,7 +150,7 @@ def save_state(state_path: Path, state: dict[str, dict]) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Check Steam Workshop updates for TerraCraft mods.")
+    parser = argparse.ArgumentParser(description="Check Steam Workshop updates for Xablaria mods.")
     parser.add_argument(
         "--state-file",
         type=Path,

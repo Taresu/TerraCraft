@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="../assets/terracraft-logo.png" alt="TerraCraft" width="360">
+  <img src="../assets/xablaria-logo.png" alt="Xablaria: cinco amigos comemoram numa ilha flutuante de blocos, com fogueiras e floresta à noite" width="360">
 </p>
 
-# Como entrar no TerraCraft (Terraria 3D)
+# Como entrar no Xablaria
 
-Guia rápido para amigos (somente PC / Steam — celular e consoles não entram; no Switch, a alternativa é jogar via Moonlight).
+**Xablau Experience:** Terraria em 3D com seus amigos. Guia rápido (somente PC / Steam — celular e consoles não entram; no Switch, a alternativa é jogar via Moonlight).
 
 > **Dica:** o GitHub bloqueia links `steam://` em arquivos `.md`. Para ter botões **Abrir na Steam** com 1 clique, abra `server/JOIN-GUIDE-PTBR.html` (ou `guide/JOIN-GUIDE-PTBR.html` no pacote Cliente) no seu navegador no Windows — ou copie os comandos `steam://` abaixo em `Win + R`.
 
@@ -16,16 +16,16 @@ Guia rápido para amigos (somente PC / Steam — celular e consoles não entram;
 2. Inscreva-se no mod **3D Terraria** (por [Jacob1Jacob2](https://steamcommunity.com/profiles/76561198047493431)):
    - Web: https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527
    - Steam nativo (`Win + R`): `steam://url/CommunityFilePage/3856027527`
-3. **Steam Achievement Fix** (por [K0bus](https://steamcommunity.com/id/ik0bus) e [creosote bush](https://steamcommunity.com/id/oli_h) — para enviar suas conquistas do tModLoader para a Steam e para a Sala de Troféus; se o servidor estiver com ele ativo, todos precisam ativar; comando atual no chat: `/saf push`, além de sincronizar ao fechar o jogo):
+3. *(Opcional)* **Steam Achievement Fix** (por [K0bus](https://steamcommunity.com/id/ik0bus) e [creosote bush](https://steamcommunity.com/id/oli_h) — para enviar suas conquistas do tModLoader para a Steam e para a Sala de Troféus; se o servidor estiver com ele ativo, todos precisam ativar; comando atual no chat: `/saf push`, além de sincronizar ao fechar o jogo):
    - Web: https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176
    - Steam nativo (`Win + R`): `steam://url/CommunityFilePage/3021379176`
 4. **Guide2Achieve** (por [Taresu](https://github.com/Taresu)) e iniciador guiado (troféus, painel in-game e Platina no 3D Terraria — download direto, sem precisar de conta no GitHub):
-   - Baixar pacote **Cliente** (`.zip`): https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip
-   - Página da Release (Cliente e Servidor): https://github.com/Taresu/TerraCraft/releases/tag/terracraft-latest
-   - Extraia o `.zip` inteiro e abra **`play-terracraft.bat`**! Ele verifica automaticamente se a **Steam**, o **tModLoader**, o **3D Terraria**, o **Steam Achievement Fix** e os **controles 3D** estão instalados/configurados, abre o **`Guide2Achieve.exe`** e inicia o jogo. *(Se o Windows mostrar o aviso azul do SmartScreen na 1ª vez, clique em **Mais informações → Executar assim mesmo**.)*
+   - Baixar pacote **Cliente** (`.zip`): https://github.com/Taresu/TerraCraft/releases/latest/download/Xablaria-Client-Windows.zip
+   - Página da Release (Cliente e Servidor): https://github.com/Taresu/TerraCraft/releases/latest
+   - Extraia o `.zip` inteiro e abra **`play-xablaria.bat`**! Ele verifica automaticamente se a **Steam**, o **tModLoader**, o **3D Terraria**, o **Steam Achievement Fix** e os **controles 3D** estão instalados/configurados, abre o **`Guide2Achieve.exe`** e inicia o jogo. *(Se o Windows mostrar o aviso azul do SmartScreen na 1ª vez, clique em **Mais informações → Executar assim mesmo**.)*
    - O `Guide2Achieve` acompanha o 3D Terraria separadamente (progresso "do zero") e, assim que uma conquista também for liberada na Steam, passa a mostrar a data real da Steam sem repetir o pop-up. **Não precisa configurar chave da API da Steam:** troféus, painel do tModLoader, ícones, raridades e Platina funcionam direto (a chave é opcional e serve apenas para a Sala de Troféus dos jogos da Steam). Este guia offline também vai junto em `guide/JOIN-GUIDE-PTBR.html`.
 
-> Ao entrar no servidor pela Steam, o tModLoader baixa e ativa automaticamente os mods do servidor (incluindo o **TerraCraft Achievement Announcer**, sem precisar instalar nem compilar manualmente).
+> Se o servidor usar mods que você ainda não tem, o tModLoader mostra a lista e pede sua confirmação antes de baixar e recarregar. O **Xablaria Achievement Announcer** (anúncios de conquistas no chat) só aparece ali se o host tiver ativado; ele não está na Oficina Steam e você não precisa compilar nada.
 
 ## Como entrar
 

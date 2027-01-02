@@ -1,4 +1,4 @@
-﻿TERRACRAFT (TERRARIA 3D) — SERVIDOR NO WINDOWS
+﻿XABLARIA: TERRARIA EM 3D COM SEUS AMIGOS — SERVIDOR NO WINDOWS
 
 Este pacote liga o servidor do tModLoader que a Steam já instalou no seu PC,
 com os mesmos mods e mundos do seu jogo. Não precisa copiar nada.
@@ -10,8 +10,15 @@ PREPARAR (UMA VEZ)
 3. Na Steam, instale o tModLoader e inscreva-se no 3D Terraria:
    https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527
 4. No tModLoader: Workshop > Manage Mods > ative o 3D Terraria > Reload Mods.
-5. Crie um mundo com o tamanho "3D World". Pode se chamar TerraCraft.
+5. Crie um mundo com o tamanho "3D World". Pode ter o nome que você quiser.
    Entre nele uma vez, saia e volte ao menu. O servidor não cria mundo 3D sozinho.
+
+SE VOCÊ JÁ USAVA O PACOTE COM O NOME TERRACRAFT
+O Xablaria é o mesmo projeto com outro nome. Seus mundos e personagens ficam
+na pasta do Terraria e não mudam. Como o zip tem outro nome, o Windows extrai
+em uma pasta nova. Com o servidor desligado, copie da pasta server antiga para
+a nova o que existir destes: backups, config.local.txt, password.txt e
+preferences.json. Só apague a pasta antiga depois de conferir os backups.
 
 LIGAR (1 ENTER)
 1. Abra start-server.bat.
@@ -21,7 +28,7 @@ LIGAR (1 ENTER)
        Enter = iniciar | m = trocar mundo | c = trocar modo
    - Para pular até esse resumo (ex.: atalho), use: start-server.bat -Direto
    - Um painel local com log ao vivo, jogadores online, backups e botões de
-     controle (Save/Dawn/Noon/Backup/Stop) inicia no mesmo terminal e exibe um
+     controle (salvar, hora do dia, backup, parar) inicia no mesmo terminal e exibe um
      link clicável em http://127.0.0.1:<porta>/ quando o servidor fica pronto
      (não abre aba automaticamente; use -AbrirNavegador para abrir ou -NoDashboard para desativar).
    - Modo Steam (recomendado): desliga UPnP automaticamente e não exige abrir porta.
@@ -33,7 +40,7 @@ LIGAR (1 ENTER)
      instalado/ativo, Steam Achievement Fix), porta TCP em uso e Steam aberta
      (no modo Steam). Use -SemChecarMods para pular a checagem da Oficina.
    - O convite pronto (sem senha no modo Steam; com senha no modo IP) é copiado para a área de transferência (Ctrl+V).
-2. Para desligar salvando o mundo, clique em "Stop & Save" no dashboard, digite: exit ou aperte Ctrl+C (interceptado com segurança para salvar antes de fechar). Fechar no X tenta enviar exit automaticamente, mas o Windows só espera ~5s antes de encerrar — para mundos grandes, prefira exit, Ctrl+C ou Stop & Save.
+2. Para desligar salvando o mundo, clique em "Parar e salvar" no painel, digite: exit ou aperte Ctrl+C (interceptado com segurança para salvar antes de fechar). Fechar no X tenta enviar exit automaticamente, mas o Windows só espera ~5s antes de encerrar — para mundos grandes, prefira exit, Ctrl+C ou Parar e salvar. Com -NoDashboard, use sempre exit: Ctrl+C e o X não são interceptados.
 
 CONFIGURAÇÃO E GIT
 - config.txt: ajustes padrão versionados no Git (não altere a senha ali).
@@ -56,6 +63,8 @@ Cada vez que liga, o mundo vai para a pasta backups (20 cópias por mundo): os
 arquivos .wld e .twld e a pasta .terravoxel. Os três andam sempre juntos; sem a
 .terravoxel, as construções se perdem. Para restaurar, desligue o servidor e
 extraia o zip em Documentos\My Games\Terraria\tModLoader\Worlds.
+Se algum arquivo do mundo tiver 2 GB ou mais, o backup automático não funciona:
+copie a pasta Worlds manualmente.
 Para pular o backup numa execução, rode: start-server.bat -SemBackup
 
 LIMITES
@@ -86,14 +95,14 @@ CONQUISTAS (GUIDE2ACHIEVE / STEAM ACHIEVEMENT FIX)
   a data real da Steam automaticamente quando a conquista também está liberada
   lá. Limites: ~115 conquistas na Platina (contra 137 na Steam), fora da Sala
   de Troféus e sem conquistas de mods.
-  Download direto — Cliente (play-terracraft.bat + Guide2Achieve + guia offline):
-  https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip
+  Download direto — Cliente (play-xablaria.bat + Guide2Achieve + guia offline):
+  https://github.com/Taresu/TerraCraft/releases/latest/download/Xablaria-Client-Windows.zip
   Download direto — Servidor (este launcher + dashboard):
-  https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Server-Windows.zip
+  https://github.com/Taresu/TerraCraft/releases/latest/download/Xablaria-Server-Windows.zip
   Página da Release:
-  https://github.com/Taresu/TerraCraft/releases/tag/terracraft-latest
-  * Dica: o play-terracraft.bat no pacote Cliente checa tModLoader, os dois
-    mods obrigatórios e os controles 3D, e já abre o Guide2Achieve + jogo.
+  https://github.com/Taresu/TerraCraft/releases/latest
+  * Dica: o play-xablaria.bat no pacote Cliente checa tModLoader, os mods
+    da Oficina e os controles 3D, e já abre o Guide2Achieve + jogo.
 - Steam Achievement Fix: https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176
   Sincroniza conquistas do tModLoader com o Terraria na Steam (comando atual
   no chat: /saf push, e ao fechar o jogo), fazendo-as aparecer na Steam e na
