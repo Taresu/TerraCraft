@@ -1,6 +1,6 @@
 # Default server configuration for TerraCraft (3D Terraria via tModLoader, tracked in Git).
 # For PC-specific overrides (without dirtying Git), create configuracao.local.txt with only the lines to override.
-# The auto-generated password is stored in senha.txt (gitignored) — keep password= empty here.
+# Steam mode uses no password by default; IP mode auto-generates one in senha.txt (gitignored) — keep password= empty here.
 # upnp is set automatically by the launcher (0 in Steam mode, 1 in IP mode) unless overridden locally.
 maxplayers=8
 port=7777

@@ -215,6 +215,66 @@ function Checar-AtualizacoesWorkshop($pastaTmlAlvo, $listaModsAtivos) {
     }
 }
 
+function Checar-Controles3D($pastaSavesAlvo) {
+    $arqPerfis = Join-Path $pastaSavesAlvo 'input profiles.json'
+    $controles = @(
+        @{ Nome = 'Free Cursor'; Chaves = @('TerraVoxel/ToggleCursor', 'TerraVoxel: ToggleCursor', 'TerraVoxel: Free Cursor') },
+        @{ Nome = 'Crouch'; Chaves = @('TerraVoxel/Crouch', 'TerraVoxel: Crouch') },
+        @{ Nome = 'Third Person Camera'; Chaves = @('TerraVoxel/ThirdPerson', 'TerraVoxel: ThirdPerson', 'TerraVoxel: Third Person Camera') },
+        @{ Nome = '3D Settings'; Chaves = @('TerraVoxel/OpenSettings', 'TerraVoxel: OpenSettings', 'TerraVoxel: 3D Settings') }
+    )
+    $faltando = @()
+
+    if (-not (Test-Path -LiteralPath $arqPerfis)) {
+        $faltando = @($controles | ForEach-Object { $_.Nome })
+    } else {
+        try {
+            $json = Get-Content -LiteralPath $arqPerfis -Raw -Encoding UTF8 | ConvertFrom-Json
+            $nomePerfil = 'Custom'
+            if ($json -and $json.PSObject.Properties['Selected Profile'] -and $json.PSObject.Properties['Selected Profile'].Value) {
+                $nomePerfil = [string]$json.PSObject.Properties['Selected Profile'].Value
+            }
+            $perfilProp = if ($json) { $json.PSObject.Properties[$nomePerfil] } else { $null }
+            if (-not $perfilProp -and $json -and $nomePerfil -ne 'Custom') {
+                $perfilProp = $json.PSObject.Properties['Custom']
+            }
+            $perfil = if ($perfilProp) { $perfilProp.Value } else { $null }
+            $secoes = @()
+            if ($perfil) {
+                foreach ($nomeSecao in @('Mouse And Keyboard', 'Gamepad')) {
+                    $secProp = $perfil.PSObject.Properties[$nomeSecao]
+                    if ($secProp -and $secProp.Value) { $secoes += $secProp.Value }
+                }
+            }
+            foreach ($ctrl in $controles) {
+                $configurado = $false
+                foreach ($sec in $secoes) {
+                    foreach ($chave in $ctrl.Chaves) {
+                        $prop = $sec.PSObject.Properties[$chave]
+                        if ($prop -and $prop.Value) {
+                            $teclas = @($prop.Value | Where-Object { $_ -and ([string]$_).Trim() -ne '' -and ([string]$_).Trim() -ne 'None' })
+                            if ($teclas.Count -gt 0) {
+                                $configurado = $true
+                                break
+                            }
+                        }
+                    }
+                    if ($configurado) { break }
+                }
+                if (-not $configurado) { $faltando += $ctrl.Nome }
+            }
+        } catch {
+            # Não bloqueia o servidor se input profiles.json estiver corrompido ou ilegível.
+            return
+        }
+    }
+
+    if ($faltando.Count -gt 0) {
+        Write-Host ("Aviso: controles do 3D Terraria ainda sem tecla definida: {0}." -f ($faltando -join ', ')) -ForegroundColor Yellow
+        Write-Host '  No tModLoader, abra Settings > Controls e clique em Default (ou defina manualmente).' -ForegroundColor Gray
+    }
+}
+
 function Selecionar-Mundo($listaMundos, $pasta, $nomePreferido) {
     $padraoIdx = 1
     Write-Host "`nMundos:"
@@ -275,6 +335,8 @@ if ($modsAtivos.Count -gt 0) {
 if ($modsAtivos -notcontains 'TerraVoxel') {
     Write-Warning 'O 3D Terraria (TerraVoxel) não parece ativado. No tModLoader: Workshop > Manage Mods > ative 3D Terraria > Reload.'
     if ((Read-Host 'Continuar mesmo assim? (s/n)') -ne 's') { exit 1 }
+} else {
+    Checar-Controles3D $PastaSaves
 }
 if ($modsAtivos -contains 'SteamAchievementFix') {
     Write-Host 'Steam Achievement Fix detectado: todos os jogadores também devem ativá-lo.' -ForegroundColor Gray
@@ -294,22 +356,6 @@ if (Test-Path -LiteralPath $cfgLocal) {
         $cfg[$chave] = $local[$chave]
     }
 }
-
-# Resolve senha sem alterar configuracao.txt
-$arqSenha = Join-Path $PSScriptRoot 'senha.txt'
-$senha = ''
-if ($cfg.Contains('password') -and $cfg['password']) {
-    $senha = Limpar-ValorConfig $cfg['password']
-} elseif (Test-Path -LiteralPath $arqSenha) {
-    $lida = Limpar-ValorConfig ([IO.File]::ReadAllText($arqSenha, [Text.Encoding]::UTF8))
-    if ($lida) { $senha = $lida }
-}
-if (-not $senha) {
-    $senha = Nova-Senha
-    [IO.File]::WriteAllText($arqSenha, $senha, $Utf8NoBom)
-    Write-Host 'Nova senha criada e salva em senha.txt.' -ForegroundColor Gray
-}
-$cfg['password'] = $senha
 
 # Porta e limite de jogadores para validação e resumo
 $porta = 7777
@@ -411,6 +457,24 @@ if (-not $cfg.Contains('upnp')) {
     $cfg['upnp'] = if ($modoEscolhido -eq 'steam') { '0' } else { '1' }
 }
 
+# Resolve senha sem alterar configuracao.txt (automática apenas no modo IP; no modo Steam só se definida localmente)
+$arqSenha = Join-Path $PSScriptRoot 'senha.txt'
+$senha = ''
+if ($cfg.Contains('password') -and $cfg['password']) {
+    $senha = Limpar-ValorConfig $cfg['password']
+} elseif ($modoEscolhido -eq 'ip') {
+    if (Test-Path -LiteralPath $arqSenha) {
+        $lida = Limpar-ValorConfig ([IO.File]::ReadAllText($arqSenha, [Text.Encoding]::UTF8))
+        if ($lida) { $senha = $lida }
+    }
+    if (-not $senha) {
+        $senha = Nova-Senha
+        [IO.File]::WriteAllText($arqSenha, $senha, $Utf8NoBom)
+        Write-Host 'Nova senha criada e salva em senha.txt.' -ForegroundColor Gray
+    }
+}
+$cfg['password'] = $senha
+
 # Backup rápido do mundo (Fastest acelera bastante com a pasta .terravoxel)
 if (-not $SemBackup) {
     $backups = Join-Path $PSScriptRoot 'backups'
@@ -438,7 +502,8 @@ $conteudoFinal = ($linhasFinal -join "`r`n") + "`r`n"
 # Convite pronto para colar
 if ($modoEscolhido -eq 'steam') {
     $opcoes = @('-steam', '-lobby', $Lobby)
-    $convite = "$nome (3D Terraria) ON! Entre pela Steam: clique direito no meu nome > Entrar no jogo | Senha: $senha"
+    $convite = "$nome (3D Terraria) ON! Entre pela Steam: clique direito no meu nome > Entrar no jogo"
+    if ($senha) { $convite += " | Senha: $senha" }
 } else {
     $opcoes = @('-nosteam')
     $ipConvite = Obter-IpConvite

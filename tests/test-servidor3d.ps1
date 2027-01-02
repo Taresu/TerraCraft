@@ -116,16 +116,14 @@ exit /b 0
     $BackupsDir = Join-Path $PkgDir 'backups'
     $GeneratedCfg = Join-Path $TmlDir 'serverconfig-3d.txt'
 
-    # ---- Teste 1: modo Steam, prioridade 3D, senha, backup, upnp=0, npcstream=0, Push-Location ----
+    # ---- Teste 1: modo Steam, prioridade 3D, sem senha, backup, upnp=0, npcstream=0, Push-Location ----
     Write-Host 'Teste 1: modo Steam, prioridade 3D, backup e serverconfig-3d.txt...' -ForegroundColor Cyan
     Reset-StubLog $StubLog
     $r1 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-Direto', '-SemChecarMods') 's'
     Assert-Equal $r1.Code 0 "Teste 1 saiu com código diferente de 0. Saída:`n$($r1.Output)"
 
-    Assert-True (Test-Path -LiteralPath $SenhaCopy) 'senha.txt não foi criado'
-    $senha = [IO.File]::ReadAllText($SenhaCopy, [Text.Encoding]::UTF8).Trim()
-    Assert-Equal $senha.Length 10 'Senha deve ter 10 caracteres'
-    Assert-True ($senha -notmatch '[0O1lI]') "Senha contém caractere ambíguo: $senha"
+    Assert-True (-not (Test-Path -LiteralPath $SenhaCopy)) 'senha.txt não deve ser criado no modo Steam'
+    Assert-True ($r1.Output -notmatch 'Senha:') "Convite Steam não deve conter senha. Saída:`n$($r1.Output)"
 
     $cfgBaseMap = Parse-ServerConfig $CfgBaseCopy
     Assert-Equal $cfgBaseMap['password'] '' 'configuracao.txt não deve ter password preenchido'
@@ -151,7 +149,7 @@ exit /b 0
     $gen = Parse-ServerConfig $GeneratedCfg
     Assert-Equal $gen['maxplayers'] '8' 'maxplayers padrão'
     Assert-Equal $gen['port'] '7777' 'port padrão'
-    Assert-Equal $gen['password'] $senha 'password gerada'
+    Assert-Equal $gen['password'] '' 'password deve ser vazia no modo Steam'
     Assert-Equal $gen['motd'] 'Bem-vindos ao TerraCraft!' 'motd padrão'
     Assert-Equal $gen['secure'] '1' 'secure padrão'
     Assert-Equal $gen['language'] 'pt-BR' 'language padrão'
@@ -167,15 +165,21 @@ exit /b 0
     $Passados++
     Write-Host '  [OK] Teste 1' -ForegroundColor Green
 
-    # ---- Teste 2: modo IP, configuracao.local.txt com BOM, reuso de senha, -SemBackup, upnp=1 ----
+    # ---- Teste 2: modo IP, configuracao.local.txt com BOM, geração de senha, -SemBackup, upnp=1 ----
     Write-Host 'Teste 2: modo IP, configuracao.local.txt com UTF-8 BOM, -SemBackup e upnp=1...' -ForegroundColor Cyan
     Reset-StubLog $StubLog
     [IO.File]::WriteAllText((Join-Path $PkgDir 'configuracao.local.txt'), "maxplayers=4`r`nnpcstream=30`r`n", $Utf8Bom)
     $r2 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto', '-SemChecarMods') $null
     Assert-Equal $r2.Code 0 "Teste 2 saiu com código diferente de 0. Saída:`n$($r2.Output)"
 
+    Assert-True (Test-Path -LiteralPath $SenhaCopy) 'senha.txt não foi criado no modo IP'
+    $senha = [IO.File]::ReadAllText($SenhaCopy, [Text.Encoding]::UTF8).Trim()
+    Assert-Equal $senha.Length 10 'Senha deve ter 10 caracteres'
+    Assert-True ($senha -notmatch '[0O1lI]') "Senha contém caractere ambíguo: $senha"
+
     $gen2 = Parse-ServerConfig $GeneratedCfg
-    Assert-Equal $gen2['password'] $senha 'Senha deveria ser reutilizada de senha.txt'
+    Assert-Equal $gen2['password'] $senha 'password gerada no modo IP'
+    Assert-True ($r2.Output -match [regex]::Escape("Senha: $senha")) "Convite IP deve conter senha. Saída:`n$($r2.Output)"
     Assert-Equal $gen2['maxplayers'] '4' 'Override maxplayers (com BOM) não foi aplicado'
     Assert-Equal $gen2['npcstream'] '30' 'Override npcstream não foi aplicado'
     Assert-Equal $gen2['upnp'] '1' 'upnp deve ser 1 no modo IP'
@@ -193,6 +197,8 @@ exit /b 0
     Assert-True (Test-Path -LiteralPath $StubLog) 'Stub não foi chamado no fluxo 1 Enter'
     $stubLines3 = [IO.File]::ReadAllLines($StubLog, [Text.Encoding]::UTF8)
     Assert-Equal $stubLines3[1].Trim() '-nosteam -config serverconfig-3d.txt' 'Fluxo 1 Enter deveria usar modo salvo (ip)'
+    $gen3 = Parse-ServerConfig $GeneratedCfg
+    Assert-Equal $gen3['password'] $senha 'Senha deveria ser reutilizada de senha.txt no modo IP'
     $Passados++
     Write-Host '  [OK] Teste 3' -ForegroundColor Green
 
@@ -279,21 +285,99 @@ exit /b 0
     $Passados++
     Write-Host '  [OK] Teste 7' -ForegroundColor Green
 
-    # ---- Teste 8: -Lobby private e bloqueio de injeção de linha no serverconfig ----
-    Write-Host 'Teste 8: -Lobby private e bloqueio de injeção em senha.txt...' -ForegroundColor Cyan
-    Reset-StubLog $StubLog
+    # ---- Teste 8: -Lobby private, Steam ignorando senha.txt, injeção bloqueada no IP e override na Steam ----
+    Write-Host 'Teste 8: -Lobby private, Steam sem senha.txt, bloqueio de injeção no IP e override local...' -ForegroundColor Cyan
+    $CfgLocalCopy = Join-Path $PkgDir 'configuracao.local.txt'
+    if (Test-Path -LiteralPath $CfgLocalCopy) { Remove-Item -LiteralPath $CfgLocalCopy -Force }
     [IO.File]::WriteAllText($SenhaCopy, "safePass99`r`nsecure=0`r`n", $Utf8NoBom)
-    $r8 = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-Lobby', 'private', '-SemBackup', '-Direto', '-SemChecarMods') 's'
-    Assert-Equal $r8.Code 0 "Teste 8 saiu com código diferente de 0. Saída:`n$($r8.Output)"
-    $gen8 = Parse-ServerConfig $GeneratedCfg
-    Assert-Equal $gen8['secure'] '1' 'Injeção em senha.txt não deve sobrescrever secure=1'
-    Assert-Equal $gen8['password'] 'safePass99secure=0' 'Quebras de linha em senha.txt devem ser removidas'
-    $stubLines8 = [IO.File]::ReadAllLines($StubLog, [Text.Encoding]::UTF8)
-    Assert-Equal $stubLines8[1].Trim() '-steam -lobby private -config serverconfig-3d.txt' 'Argumentos -Lobby private incorretos'
+
+    # 8a: Steam ignora senha.txt existente
+    Reset-StubLog $StubLog
+    $r8a = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-Lobby', 'private', '-SemBackup', '-Direto', '-SemChecarMods') 's'
+    Assert-Equal $r8a.Code 0 "Teste 8a saiu com código diferente de 0. Saída:`n$($r8a.Output)"
+    $gen8a = Parse-ServerConfig $GeneratedCfg
+    Assert-Equal $gen8a['password'] '' 'Modo Steam deve ignorar senha.txt existente'
+    Assert-Equal $gen8a['secure'] '1' 'secure deve permanecer 1 no modo Steam'
+    $stubLines8a = [IO.File]::ReadAllLines($StubLog, [Text.Encoding]::UTF8)
+    Assert-Equal $stubLines8a[1].Trim() '-steam -lobby private -config serverconfig-3d.txt' 'Argumentos -Lobby private incorretos'
+
+    # 8b: Modo IP lê senha.txt e bloqueia injeção de nova linha
+    Reset-StubLog $StubLog
+    $r8b = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'ip', '-SemBackup', '-Direto', '-SemChecarMods') $null
+    Assert-Equal $r8b.Code 0 "Teste 8b saiu com código diferente de 0. Saída:`n$($r8b.Output)"
+    $gen8b = Parse-ServerConfig $GeneratedCfg
+    Assert-Equal $gen8b['secure'] '1' 'Injeção em senha.txt não deve sobrescrever secure=1'
+    Assert-Equal $gen8b['password'] 'safePass99secure=0' 'Quebras de linha em senha.txt devem ser removidas'
+
+    # 8c: Override explícito password= em configuracao.local.txt funciona no modo Steam
+    Reset-StubLog $StubLog
+    [IO.File]::WriteAllText($CfgLocalCopy, "password=custom123`r`n", $Utf8NoBom)
+    $r8c = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-SemBackup', '-Direto', '-SemChecarMods') 's'
+    Assert-Equal $r8c.Code 0 "Teste 8c saiu com código diferente de 0. Saída:`n$($r8c.Output)"
+    $gen8c = Parse-ServerConfig $GeneratedCfg
+    Assert-Equal $gen8c['password'] 'custom123' 'Override password= deve funcionar no modo Steam'
+    Assert-True ($r8c.Output -match 'Senha: custom123') "Convite Steam com override deve incluir senha. Saída:`n$($r8c.Output)"
     $Passados++
     Write-Host '  [OK] Teste 8' -ForegroundColor Green
 
-    Write-Host "`nResultado: $Passados/8 testes passaram!" -ForegroundColor Green
+    # ---- Teste 9: checagem automática de controles 3D (input profiles.json) ----
+    Write-Host 'Teste 9: checagem de controles 3D em input profiles.json...' -ForegroundColor Cyan
+    if (Test-Path -LiteralPath $CfgLocalCopy) { Remove-Item -LiteralPath $CfgLocalCopy -Force }
+    $InputProfilesCopy = Join-Path $SavesDir 'input profiles.json'
+
+    # 9a: sem input profiles.json -> avisa os 4 controles
+    if (Test-Path -LiteralPath $InputProfilesCopy) { Remove-Item -LiteralPath $InputProfilesCopy -Force }
+    $r9a = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-SemBackup', '-Direto', '-SemChecarMods') 's'
+    Assert-Equal $r9a.Code 0 "Teste 9a saiu com código diferente de 0. Saída:`n$($r9a.Output)"
+    foreach ($nomeCtrl in @('Free Cursor', 'Crouch', 'Third Person Camera', '3D Settings', 'Settings > Controls')) {
+        Assert-True ($r9a.Output -match [regex]::Escape($nomeCtrl)) "Teste 9a deveria avisar '$nomeCtrl'. Saída:`n$($r9a.Output)"
+    }
+
+    # 9b: parcialmente configurado -> avisa só os faltantes
+    $perfilParcial = @'
+{
+  "Selected Profile": "Custom",
+  "Custom": {
+    "Mouse And Keyboard": {
+      "TerraVoxel/ToggleCursor": ["LeftAlt"],
+      "TerraVoxel: Crouch": ["LeftControl"],
+      "TerraVoxel/ThirdPerson": []
+    }
+  }
+}
+'@
+    [IO.File]::WriteAllText($InputProfilesCopy, $perfilParcial, $Utf8NoBom)
+    $r9b = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-SemBackup', '-Direto', '-SemChecarMods') 's'
+    Assert-Equal $r9b.Code 0 "Teste 9b saiu com código diferente de 0. Saída:`n$($r9b.Output)"
+    Assert-True ($r9b.Output -match 'Third Person Camera') "Teste 9b deveria avisar 'Third Person Camera'. Saída:`n$($r9b.Output)"
+    Assert-True ($r9b.Output -match '3D Settings') "Teste 9b deveria avisar '3D Settings'. Saída:`n$($r9b.Output)"
+    Assert-True ($r9b.Output -notmatch 'Free Cursor') "Teste 9b não deveria avisar 'Free Cursor'. Saída:`n$($r9b.Output)"
+    Assert-True ($r9b.Output -notmatch 'Crouch') "Teste 9b não deveria avisar 'Crouch'. Saída:`n$($r9b.Output)"
+
+    # 9c: todos configurados (incluindo um em Gamepad) -> sem aviso
+    $perfilCompleto = @'
+{
+  "Selected Profile": "Custom",
+  "Custom": {
+    "Mouse And Keyboard": {
+      "TerraVoxel/ToggleCursor": ["LeftAlt"],
+      "TerraVoxel: Crouch": ["LeftControl"],
+      "TerraVoxel/ThirdPerson": ["V"]
+    },
+    "Gamepad": {
+      "TerraVoxel: 3D Settings": ["LeftStick"]
+    }
+  }
+}
+'@
+    [IO.File]::WriteAllText($InputProfilesCopy, $perfilCompleto, $Utf8NoBom)
+    $r9c = Invoke-PsScript $PsExe $LauncherCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-Modo', 'steam', '-SemBackup', '-Direto', '-SemChecarMods') 's'
+    Assert-Equal $r9c.Code 0 "Teste 9c saiu com código diferente de 0. Saída:`n$($r9c.Output)"
+    Assert-True ($r9c.Output -notmatch 'sem tecla definida') "Teste 9c não deveria exibir aviso de controles. Saída:`n$($r9c.Output)"
+    $Passados++
+    Write-Host '  [OK] Teste 9' -ForegroundColor Green
+
+    Write-Host "`nResultado: $Passados/9 testes passaram!" -ForegroundColor Green
 } finally {
     if (Test-Path -LiteralPath $TempRoot) {
         Remove-Item -LiteralPath $TempRoot -Recurse -Force -ErrorAction SilentlyContinue
