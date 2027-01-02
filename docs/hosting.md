@@ -19,7 +19,7 @@ The dedicated server keeps the world running independently from your game client
 
 ### Local Server Dashboard
 
-When the server starts, `server/dashboard.ps1` starts a local web control panel bound strictly to **`http://127.0.0.1:<port>/`** (first free port from `7778..7797`, no admin/firewall changes needed) protected by a random 32-char session token, and opens it automatically in your browser:
+When the server starts, `server/dashboard.ps1` starts a local web control panel bound strictly to **`http://127.0.0.1:<port>/`** (first free port from `7778..7797`, no admin/firewall changes needed) protected by a random 32-char session token. It does not auto-open a browser tab by default; once the server finishes loading, it prints a Ctrl+clickable link right in the terminal (pass `-AbrirNavegador` to open it automatically when ready):
 
 - **Live console log:** color-coded streaming log (joins/leaves, chat, warnings, errors, server ready), text/level filters, auto-scroll toggle, copy view, and persistent log files in `server/logs/` (retains 20 newest).
 - **Live status cards:** server state (`Starting` / `Online` / `Stopping` / `Stopped`), online players count and list, uptime, error count, local address (`127.0.0.1:7777` + copy button), and recent backups.
@@ -48,7 +48,8 @@ On every launch, `server.ps1`:
 - `-SemChecarMods` — skips the Steam Workshop update check.
 - `-Lobby private` — uses a private Steam lobby instead of `friends`.
 - `-NoDashboard` — disables the local web dashboard and runs directly in the console.
-- `-NoBrowser` — starts the local web dashboard without auto-opening a browser tab.
+- `-AbrirNavegador` — automatically opens the dashboard in the browser once the server is ready.
+- `-NoBrowser` — legacy flag kept for compatibility (browser auto-open is now off by default).
 
 ## 3. Playing from the same PC
 

@@ -10,7 +10,8 @@ param(
     [switch]$Direto,
     [switch]$SemChecarMods,
     [switch]$NoDashboard,
-    [switch]$NoBrowser
+    [switch]$NoBrowser,
+    [switch]$AbrirNavegador
 )
 
 $ErrorActionPreference = 'Stop'
@@ -555,6 +556,18 @@ if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
     }
 } else {
     . $dashScript
+    function Send-ServerStdin($Process, [string]$Text) {
+        if ($null -eq $Process) { return }
+        try {
+            if ($Process.HasExited) { return }
+            $bytes = $Utf8NoBom.GetBytes($Text + "`r`n")
+            $Process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+            $Process.StandardInput.BaseStream.Flush()
+        } catch {
+            # Process may have closed stdin between the HasExited check and Write.
+        }
+    }
+
     $logsDir = Join-Path $PSScriptRoot 'logs'
     New-Item -ItemType Directory -Force -Path $logsDir | Out-Null
     $logPath = Join-Path $logsDir ("server-{0:yyyyMMdd-HHmmss}.log" -f (Get-Date))
@@ -572,9 +585,6 @@ if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
             $dashHandle = Start-DashboardServer $dashState $dashPort
             Write-Host ("Dashboard local: {0}" -f $dashHandle.Url) -ForegroundColor Cyan
             Add-DashboardLog $dashState "Dashboard started on http://127.0.0.1:$dashPort/" 'ready'
-            if (-not $NoBrowser) {
-                try { Start-Process $dashHandle.Url | Out-Null } catch {}
-            }
         } catch {
             Write-Warning ("Não foi possível iniciar o dashboard local: {0}" -f $_.Exception.Message)
             $dashHandle = $null
@@ -583,25 +593,30 @@ if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
         Write-Warning 'Nenhuma porta livre encontrada entre 7778 e 7797 para o dashboard local.'
     }
 
+    $launchSpec = Get-ServerLaunchSpec $PastaTml $opcoes ($env:OS -eq 'Windows_NT')
     $psi = New-Object Diagnostics.ProcessStartInfo
-    if ($env:OS -eq 'Windows_NT') {
-        $psi.FileName = 'cmd.exe'
-        $psi.Arguments = "/c `"`"$iniciar`" $($opcoes -join ' ') -config serverconfig-3d.txt`""
-    } else {
-        $psi.FileName = '/usr/bin/env'
-        $psi.Arguments = "bash ./$iniciar $($opcoes -join ' ') -config serverconfig-3d.txt"
-    }
+    $psi.FileName = $launchSpec.FileName
+    $psi.Arguments = $launchSpec.Arguments
     $psi.WorkingDirectory = $PastaTml
     $psi.UseShellExecute = $false
     $psi.RedirectStandardInput = $true
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError = $true
+    $psi.StandardOutputEncoding = [Text.Encoding]::UTF8
+    $psi.StandardErrorEncoding = [Text.Encoding]::UTF8
     $psi.CreateNoWindow = $true
+    foreach ($envKey in $launchSpec.Env.Keys) {
+        $psi.EnvironmentVariables[$envKey] = [string]$launchSpec.Env[$envKey]
+    }
 
     $proc = New-Object Diagnostics.Process
     $proc.StartInfo = $psi
     $consoleBuf = ''
     $pendingBackupAt = $null
+    $serverExitCode = 0
+    $dashReadyShown = $false
+    $outTask = $null
+    $errTask = $null
 
     Push-Location -LiteralPath $PastaTml
     try {
@@ -616,7 +631,19 @@ if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
                 $line = $outTask.Result
                 if ($null -ne $line) {
                     Write-Host $line
-                    if ($dashHandle) { Add-DashboardLog $dashHandle.State $line }
+                    if ($dashHandle) {
+                        Add-DashboardLog $dashHandle.State $line
+                        if (-not $dashReadyShown -and $line -match 'Server started|Servidor inicializado\.?') {
+                            $dashReadyShown = $true
+                            Write-Host ''
+                            Write-Host 'Dashboard local pronto (Ctrl+clique para abrir):' -ForegroundColor Green
+                            Write-Host ("  {0}" -f $dashHandle.Url) -ForegroundColor Cyan
+                            Write-Host ''
+                            if ($AbrirNavegador -and -not $NoBrowser) {
+                                try { Start-Process $dashHandle.Url | Out-Null } catch {}
+                            }
+                        }
+                    }
                     $outTask = $proc.StandardOutput.ReadLineAsync()
                 } else {
                     $outTask = $null
@@ -639,20 +666,14 @@ if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
             if ($dashHandle) {
                 while ($dashHandle.State.commandQueue.Count -gt 0) {
                     $cmd = [string]$dashHandle.State.commandQueue.Dequeue()
-                    try {
-                        $proc.StandardInput.WriteLine($cmd)
-                        $proc.StandardInput.Flush()
-                    } catch {}
+                    Send-ServerStdin $proc $cmd
                     $didWork = $true
                 }
 
                 while ($dashHandle.State.actionQueue.Count -gt 0) {
                     $act = [string]$dashHandle.State.actionQueue.Dequeue()
                     if ($act -eq 'backup') {
-                        try {
-                            $proc.StandardInput.WriteLine('save')
-                            $proc.StandardInput.Flush()
-                        } catch {}
+                        Send-ServerStdin $proc 'save'
                         $pendingBackupAt = (Get-Date).AddSeconds(2)
                     }
                     $didWork = $true
@@ -679,8 +700,7 @@ if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
                     $key = [Console]::ReadKey($true)
                     if ($key.Key -eq 'Enter') {
                         Write-Host ''
-                        $proc.StandardInput.WriteLine($consoleBuf)
-                        $proc.StandardInput.Flush()
+                        Send-ServerStdin $proc $consoleBuf
                         if ($dashHandle -and $consoleBuf) {
                             Add-DashboardLog $dashHandle.State ("> $consoleBuf") 'cmd'
                             if ($consoleBuf.Trim().ToLowerInvariant() -eq 'exit') {
@@ -708,21 +728,46 @@ if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
             }
         }
 
-        # Drain remaining output after process exit
-        while (-not $proc.StandardOutput.EndOfStream) {
-            $rem = $proc.StandardOutput.ReadLine()
-            if ($null -ne $rem) {
-                Write-Host $rem
-                if ($dashHandle) { Add-DashboardLog $dashHandle.State $rem }
-            }
+        # Drain remaining output without colliding with pending ReadLineAsync tasks
+        if ($outTask) {
+            try {
+                [void]$outTask.Wait(2000)
+                if ($outTask.IsCompleted -and -not $outTask.IsFaulted) {
+                    $firstRem = $outTask.Result
+                    if ($null -ne $firstRem) {
+                        Write-Host $firstRem
+                        if ($dashHandle) { Add-DashboardLog $dashHandle.State $firstRem }
+                        while (-not $proc.StandardOutput.EndOfStream) {
+                            $rem = $proc.StandardOutput.ReadLine()
+                            if ($null -ne $rem) {
+                                Write-Host $rem
+                                if ($dashHandle) { Add-DashboardLog $dashHandle.State $rem }
+                            }
+                        }
+                    }
+                }
+            } catch {}
         }
-        while (-not $proc.StandardError.EndOfStream) {
-            $erem = $proc.StandardError.ReadLine()
-            if ($null -ne $erem) {
-                Write-Host $erem -ForegroundColor Red
-                if ($dashHandle) { Add-DashboardLog $dashHandle.State $erem 'error' }
-            }
+        if ($errTask) {
+            try {
+                [void]$errTask.Wait(2000)
+                if ($errTask.IsCompleted -and -not $errTask.IsFaulted) {
+                    $firstErem = $errTask.Result
+                    if ($null -ne $firstErem) {
+                        Write-Host $firstErem -ForegroundColor Red
+                        if ($dashHandle) { Add-DashboardLog $dashHandle.State $firstErem 'error' }
+                        while (-not $proc.StandardError.EndOfStream) {
+                            $erem = $proc.StandardError.ReadLine()
+                            if ($null -ne $erem) {
+                                Write-Host $erem -ForegroundColor Red
+                                if ($dashHandle) { Add-DashboardLog $dashHandle.State $erem 'error' }
+                            }
+                        }
+                    }
+                }
+            } catch {}
         }
+        try { $serverExitCode = $proc.ExitCode } catch {}
     } finally {
         if ($dashHandle) {
             $dashHandle.State.state = 'stopped'
@@ -730,13 +775,19 @@ if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
         }
         try {
             if ($proc -and -not $proc.HasExited) {
-                $proc.StandardInput.WriteLine('exit')
-                $proc.StandardInput.Flush()
+                Send-ServerStdin $proc 'exit'
                 [void]$proc.WaitForExit(10000)
             }
         } catch {}
         try { if ($proc) { $proc.Dispose() } } catch {}
+        if ($dashHandle) {
+            Start-Sleep -Milliseconds 1200
+        }
         Stop-DashboardServer $dashHandle
         Pop-Location
+    }
+    if ($serverExitCode -ne 0) {
+        Write-Host "Servidor encerrou com código de saída $serverExitCode." -ForegroundColor Red
+        exit $serverExitCode
     }
 }

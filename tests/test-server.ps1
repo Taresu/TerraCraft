@@ -407,18 +407,30 @@ exit /b 0
         }
         Assert-True $got403 'GET /api/status sem token deveria retornar 403'
 
-        # Feed log lines and verify state/players/errorCount parsing
-        Add-DashboardLog $dashState 'Server started'
+        # Feed log lines and verify state/players/errorCount parsing (including ANSI stripping)
+        $ansiReady = ([char]27) + '[H' + ([char]27) + '[2JServer started'
+        Add-DashboardLog $dashState $ansiReady
         Add-DashboardLog $dashState 'Alice has joined.'
         Add-DashboardLog $dashState 'Bob has joined.'
         Add-DashboardLog $dashState 'Alice has left.'
         Add-DashboardLog $dashState 'Error: sample failure'
         Add-DashboardLog $dashState '[Conquista] Bob desbloqueou: Madeira!!'
+        Add-DashboardLog $dashState 'Servidor inicializado.'
+        Add-DashboardLog $dashState 'Thales entrou.'
+        Add-DashboardLog $dashState 'Thales saiu.'
 
         $headers = @{ 'X-TerraCraft-Token' = $dashToken }
         $st = Invoke-RestMethod -Uri "$baseUrl/api/status?since=0" -Headers $headers -TimeoutSec 5
         Assert-Equal $st.state 'online' 'Estado deveria mudar para online após Server started'
-        Assert-Equal (@($st.players) -join ',') 'Bob' 'Jogadores online deveria conter apenas Bob'
+        $readyLog = $st.logs | Where-Object { $_.level -eq 'ready' } | Select-Object -First 1
+        Assert-True ($null -ne $readyLog -and $readyLog.text -eq 'Server started') 'Códigos ANSI deveriam ser removidos de Server started'
+        $ptReadyLog = $st.logs | Where-Object { $_.text -eq 'Servidor inicializado.' } | Select-Object -First 1
+        Assert-True ($null -ne $ptReadyLog -and $ptReadyLog.level -eq 'ready') 'Linha PT-BR Servidor inicializado. deveria ter level=ready'
+        $ptJoinLog = $st.logs | Where-Object { $_.text -eq 'Thales entrou.' } | Select-Object -First 1
+        Assert-True ($null -ne $ptJoinLog -and $ptJoinLog.level -eq 'join') 'Linha PT-BR entrou. deveria ter level=join'
+        $ptLeaveLog = $st.logs | Where-Object { $_.text -eq 'Thales saiu.' } | Select-Object -First 1
+        Assert-True ($null -ne $ptLeaveLog -and $ptLeaveLog.level -eq 'leave') 'Linha PT-BR saiu. deveria ter level=leave'
+        Assert-Equal (@($st.players) -join ',') 'Bob' 'Jogadores online deveria conter apenas Bob após Alice e Thales saírem'
         Assert-Equal ([int]$st.errorCount) 1 'errorCount deveria ser 1'
         Assert-True ($st.logs.Count -ge 6) 'Deveria retornar ao menos 6 linhas de log'
         $achLog = $st.logs | Where-Object { $_.text -match '^\[Conquista\]' } | Select-Object -First 1
@@ -445,7 +457,139 @@ exit /b 0
     $Passados++
     Write-Host '  [OK] Teste 10' -ForegroundColor Green
 
-    Write-Host "`nResultado: $Passados/10 testes passaram!" -ForegroundColor Green
+    # ---- Teste 11: Get-ServerLaunchSpec (busybox64.exe) e integração ao vivo launcher + dashboard ----
+    Write-Host 'Teste 11: launch spec (busybox64.exe) e integração ao vivo server.ps1 + dashboard...' -ForegroundColor Cyan
+
+    # 11a: Get-ServerLaunchSpec com e sem LaunchUtils\busybox64.exe
+    $bbDir = Join-Path $TempRoot 'tml-busybox'
+    $bbUtils = Join-Path $bbDir 'LaunchUtils'
+    New-Item -ItemType Directory -Force -Path $bbUtils | Out-Null
+    [IO.File]::WriteAllText((Join-Path $bbUtils 'busybox64.exe'), 'stub', $Utf8NoBom)
+    [IO.File]::WriteAllText((Join-Path $bbDir 'start-tModLoaderServer.sh'), '#!/bin/sh', $Utf8NoBom)
+
+    $specBb = Get-ServerLaunchSpec $bbDir @('-steam', '-lobby', 'friends') $true
+    Assert-True ($specBb.FileName.EndsWith('LaunchUtils\busybox64.exe')) "FileName deveria apontar para busybox64.exe: $($specBb.FileName)"
+    Assert-Equal $specBb.Arguments 'bash ./start-tModLoaderServer.sh -steam -lobby friends -config serverconfig-3d.txt' 'Arguments busybox64 incorretos'
+    Assert-True ([string]$specBb.Env['WINDOWS_MAJOR'] -ne '') 'WINDOWS_MAJOR deveria estar definido no Env'
+
+    $specFallback = Get-ServerLaunchSpec $TmlDir @('-nosteam') $true
+    Assert-Equal $specFallback.FileName 'cmd.exe' 'Sem busybox64.exe deveria usar cmd.exe'
+    Assert-True ($specFallback.Arguments -match 'start-tModLoaderServer\.bat') "Fallback deveria chamar start-tModLoaderServer.bat: $($specFallback.Arguments)"
+
+    # 11b: execução real de server.ps1 COM dashboard (sem -NoDashboard, usando -NoBrowser)
+    $liveStdinLog = Join-Path $TempRoot 'live-stdin.txt'
+    $liveStubPs1 = Join-Path $TmlDir 'stub-server.ps1'
+    $stubPs1Body = @"
+`$logFile = '$($liveStdinLog.Replace("'", "''"))'
+`$utf8NoBom = New-Object Text.UTF8Encoding `$false
+Write-Output 'Servidor inicializado.'
+[Console]::Out.Flush()
+while (`$true) {
+    `$line = [Console]::ReadLine()
+    if (`$null -eq `$line) { break }
+    `$hasBom = (`$line.Length -gt 0 -and [int][char]`$line[0] -eq 0xFEFF)
+    [IO.File]::AppendAllText(`$logFile, ("BOM={0}|LINE={1}``r``n" -f `$hasBom, `$line), `$utf8NoBom)
+    Write-Output ("ECHO:" + `$line)
+    [Console]::Out.Flush()
+    if (`$line.Trim().ToLowerInvariant() -eq 'exit') { break }
+}
+"@
+    [IO.File]::WriteAllText($liveStubPs1, $stubPs1Body, $Utf8NoBom)
+    $liveStubBat = "@echo off`r`n`"$PsExe`" -NoProfile -ExecutionPolicy Bypass -File `"$liveStubPs1`"`r`n"
+    [IO.File]::WriteAllText((Join-Path $TmlDir 'start-tModLoaderServer.bat'), $liveStubBat, $Utf8NoBom)
+    [IO.File]::WriteAllText((Join-Path $PkgDir 'config.local.txt'), "port=17777`r`n", $Utf8NoBom)
+
+    $livePsi = New-Object Diagnostics.ProcessStartInfo
+    $livePsi.FileName = $PsExe
+    $livePsi.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$LauncherCopy`" -PastaTml `"$TmlDir`" -PastaSaves `"$SavesDir`" -Modo ip -SemBackup -Direto -SemChecarMods -NoBrowser"
+    $livePsi.WorkingDirectory = $PkgDir
+    $livePsi.UseShellExecute = $false
+    $livePsi.RedirectStandardInput = $true
+    $livePsi.RedirectStandardOutput = $true
+    $livePsi.RedirectStandardError = $true
+    $livePsi.CreateNoWindow = $true
+
+    $liveProc = New-Object Diagnostics.Process
+    $liveProc.StartInfo = $livePsi
+    $liveDashUrl = $null
+    $readyBannerFound = $false
+    $liveOut = New-Object System.Collections.Generic.List[string]
+    try {
+        [void]$liveProc.Start()
+        $outReadTask = $liveProc.StandardOutput.ReadLineAsync()
+        $deadline = (Get-Date).AddSeconds(15)
+        while ((Get-Date) -lt $deadline -and (-not $liveDashUrl -or -not $readyBannerFound)) {
+            if ($outReadTask -and $outReadTask.Wait(200)) {
+                $ln = $outReadTask.Result
+                if ($null -eq $ln) { break }
+                $liveOut.Add($ln)
+                if ($ln -match 'Dashboard local:\s*(http://127\.0\.0\.1:\d+/\?token=[0-9a-f]+)') {
+                    $liveDashUrl = $Matches[1]
+                }
+                if ($ln -match 'Dashboard local pronto') {
+                    $readyBannerFound = $true
+                }
+                $outReadTask = $liveProc.StandardOutput.ReadLineAsync()
+            } elseif ($liveProc.HasExited) {
+                break
+            }
+        }
+        Assert-True ($null -ne $liveDashUrl) "Não encontrou URL do dashboard na saída. Linhas:`n$($liveOut -join "`n")"
+        Assert-True $readyBannerFound "Não exibiu 'Dashboard local pronto' após Servidor inicializado. Linhas:`n$($liveOut -join "`n")"
+
+        $uriObj = [Uri]$liveDashUrl
+        $liveBase = "http://127.0.0.1:$($uriObj.Port)"
+        $liveToken = $uriObj.Query.TrimStart('?').Replace('token=', '')
+        $liveHeaders = @{ 'X-TerraCraft-Token' = $liveToken }
+
+        $online = $false
+        $pollEnd = (Get-Date).AddSeconds(10)
+        while ((Get-Date) -lt $pollEnd -and -not $online) {
+            try {
+                $lst = Invoke-RestMethod -Uri "$liveBase/api/status?since=0" -Headers $liveHeaders -TimeoutSec 3
+                if ($lst.state -eq 'online') { $online = $true }
+            } catch {}
+            if (-not $online) { Start-Sleep -Milliseconds 200 }
+        }
+        Assert-True $online 'Dashboard ao vivo não chegou ao estado online'
+
+        $cmdR = Invoke-RestMethod -Method Post -Uri "$liveBase/api/command" -Headers $liveHeaders -ContentType 'application/json' -Body '{"command":"say teste"}' -TimeoutSec 5
+        Assert-True $cmdR.ok 'POST /api/command falhou no teste ao vivo'
+
+        $echoFound = $false
+        $echoEnd = (Get-Date).AddSeconds(10)
+        while ((Get-Date) -lt $echoEnd -and -not $echoFound) {
+            try {
+                $lst2 = Invoke-RestMethod -Uri "$liveBase/api/status?since=0" -Headers $liveHeaders -TimeoutSec 3
+                if (@($lst2.logs | Where-Object { $_.text -eq 'ECHO:say teste' }).Count -ge 1) { $echoFound = $true }
+            } catch {}
+            if (-not $echoFound) { Start-Sleep -Milliseconds 200 }
+        }
+        Assert-True $echoFound 'Stub não ecoou ECHO:say teste via dashboard ao vivo'
+
+        $stdinLines = [IO.File]::ReadAllLines($liveStdinLog, [Text.Encoding]::UTF8)
+        Assert-True ($stdinLines.Count -ge 1) 'Stub não registrou comando recebido em stdin'
+        Assert-True ($stdinLines[0] -eq 'BOM=False|LINE=say teste') "Primeiro comando em stdin tinha BOM ou valor inesperado: $($stdinLines[0])"
+
+        $stopR = Invoke-RestMethod -Method Post -Uri "$liveBase/api/action" -Headers $liveHeaders -ContentType 'application/json' -Body '{"action":"stop"}' -TimeoutSec 5
+        Assert-True $stopR.ok 'POST /api/action stop falhou no teste ao vivo'
+
+        $exited = $liveProc.WaitForExit(15000)
+        Assert-True $exited 'server.ps1 não encerrou em até 15s após action stop'
+        Assert-Equal $liveProc.ExitCode 0 "server.ps1 saiu com código inesperado: $($liveProc.ExitCode)"
+    } finally {
+        try {
+            if ($liveProc -and -not $liveProc.HasExited) {
+                $liveProc.Kill()
+                [void]$liveProc.WaitForExit(5000)
+            }
+        } catch {}
+        try { if ($liveProc) { $liveProc.Dispose() } } catch {}
+    }
+    $Passados++
+    Write-Host '  [OK] Teste 11' -ForegroundColor Green
+
+    Write-Host "`nResultado: $Passados/11 testes passaram!" -ForegroundColor Green
 } finally {
     if (Test-Path -LiteralPath $TempRoot) {
         Remove-Item -LiteralPath $TempRoot -Recurse -Force -ErrorAction SilentlyContinue

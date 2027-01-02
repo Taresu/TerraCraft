@@ -43,9 +43,9 @@ function Get-LogLevel([string]$Line) {
     if (-not $Line) { return 'info' }
     if ($Line -match '(?i)\b(error|exception|fatal|crash|failed)\b') { return 'error' }
     if ($Line -match '(?i)\b(warn|warning|aviso)\b') { return 'warn' }
-    if ($Line -match 'has joined\.$') { return 'join' }
-    if ($Line -match 'has left\.$') { return 'leave' }
-    if ($Line -match 'Server started') { return 'ready' }
+    if ($Line -match '(has joined|entrou)\.$') { return 'join' }
+    if ($Line -match '(has left|saiu)\.$') { return 'leave' }
+    if ($Line -match 'Server started|Servidor inicializado\.?') { return 'ready' }
     if ($Line -match '^\[(Conquista|Achievement)\]') { return 'achievement' }
     if ($Line -match '^<[^>]+>\s') { return 'chat' }
     return 'info'
@@ -78,7 +78,7 @@ function New-DashboardState($World, $Mode, $Port, $MaxPlayers, $BackupsDir, $Log
 
 function Add-DashboardLog($State, [string]$Line, [string]$ForcedLevel = '') {
     if ($null -eq $State -or $null -eq $Line) { return }
-    $clean = $Line -replace '\r', ''
+    $clean = ($Line -replace '\x1b\[[0-9;?]*[ -/]*[@-~]', '') -replace '\r', ''
     if ($clean -eq '') { return }
 
     $level = if ($ForcedLevel) { $ForcedLevel } else { Get-LogLevel $clean }
@@ -101,14 +101,14 @@ function Add-DashboardLog($State, [string]$Line, [string]$ForcedLevel = '') {
         if ($level -eq 'error') {
             $State.errorCount = [int]$State.errorCount + 1
         }
-        if ($clean -match 'Server started') {
+        if ($clean -match 'Server started|Servidor inicializado\.?') {
             $State.state = 'online'
-        } elseif ($clean -match '^(.+?)\s+has joined\.$') {
+        } elseif ($clean -match '^(.+?)\s+(has joined|entrou)\.$') {
             $player = $Matches[1].Trim()
             if ($player -and -not $State.players.Contains($player)) {
                 [void]$State.players.Add($player)
             }
-        } elseif ($clean -match '^(.+?)\s+has left\.$') {
+        } elseif ($clean -match '^(.+?)\s+(has left|saiu)\.$') {
             $player = $Matches[1].Trim()
             if ($player -and $State.players.Contains($player)) {
                 $State.players.Remove($player)
@@ -378,6 +378,35 @@ function Start-DashboardServer($State, [int]$Port) {
         PowerShell  = $ps
         AsyncResult = $ar
         State       = $State
+    }
+}
+
+function Get-ServerLaunchSpec([string]$DirTml, [string[]]$Opcoes, [bool]$IsWin) {
+    $argsStr = ($Opcoes -join ' ')
+    if ($IsWin) {
+        $busybox = Join-Path $DirTml 'LaunchUtils\busybox64.exe'
+        $shScript = Join-Path $DirTml 'start-tModLoaderServer.sh'
+        if ((Test-Path -LiteralPath $busybox) -and (Test-Path -LiteralPath $shScript)) {
+            $ver = [Environment]::OSVersion.Version
+            return @{
+                FileName  = $busybox
+                Arguments = "bash ./start-tModLoaderServer.sh $argsStr -config serverconfig-3d.txt"
+                Env       = @{
+                    'WINDOWS_MAJOR' = [string]$ver.Major
+                    'WINDOWS_MINOR' = [string]$ver.Minor
+                }
+            }
+        }
+        return @{
+            FileName  = 'cmd.exe'
+            Arguments = "/c `"`"start-tModLoaderServer.bat`" $argsStr -config serverconfig-3d.txt`""
+            Env       = @{}
+        }
+    }
+    return @{
+        FileName  = '/usr/bin/env'
+        Arguments = "bash ./start-tModLoaderServer.sh $argsStr -config serverconfig-3d.txt"
+        Env       = @{}
     }
 }
 

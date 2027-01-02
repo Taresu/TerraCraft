@@ -21,8 +21,9 @@ LIGAR (1 ENTER)
        Enter = iniciar | m = trocar mundo | c = trocar modo
    - Para pular até esse resumo (ex.: atalho), use: start-server.bat -Direto
    - Um painel local com log ao vivo, jogadores online, backups e botões de
-     controle (Save/Dawn/Noon/Backup/Stop) abre automaticamente no navegador
-     em http://127.0.0.1:<porta>/ (use -NoDashboard ou -NoBrowser para desativar).
+     controle (Save/Dawn/Noon/Backup/Stop) inicia no mesmo terminal e exibe um
+     link clicável em http://127.0.0.1:<porta>/ quando o servidor fica pronto
+     (não abre aba automaticamente; use -AbrirNavegador para abrir ou -NoDashboard para desativar).
    - Modo Steam (recomendado): desliga UPnP automaticamente e não exige abrir porta.
    - Modo IP: ativa UPnP automaticamente (mesma rede, Tailscale ou porta TCP 7777).
    - O padrão usa npcstream=0 (mais suave para inimigos/chefes com poucos amigos);
