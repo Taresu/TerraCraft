@@ -8,6 +8,8 @@ on:
       - client/**
       - server/**
       - assets/terracraft-logo.png
+      - mods/**
+      - requirements-build.txt
   schedule:
     - cron: '0 */6 * * *'
   workflow_dispatch:
@@ -71,21 +73,26 @@ jobs:
           echo "should_sync=$should_sync" >> "$GITHUB_OUTPUT"
           echo "Upstream main: $upstream_sha | Current base: ${base_sha:-<empty>} | changed=$changed | should_sync=$should_sync"
 
+  tests:
+    needs: check
+    if: needs.check.outputs.should_sync == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test-server.yml
+
   sync:
     needs: check
     if: needs.check.outputs.should_sync == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write
-      issues: write
+      contents: read
     env:
       UPSTREAM_SHA: ${{ needs.check.outputs.upstream_sha }}
-      UPSTREAM_SHORT: ${{ needs.check.outputs.upstream_short }}
-      UPSTREAM_CHANGED: ${{ needs.check.outputs.changed }}
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.13'
@@ -120,7 +127,7 @@ jobs:
           uv --directory _upstream_g2a sync --locked
       - name: Run full test suite with virtual X11 display
         run: xvfb-run -a env QT_QPA_PLATFORM=offscreen uv --directory _upstream_g2a run --locked pytest
-      - name: Regenerate patch and push if upstream changed
+      - name: Regenerate patch
         run: |
           git -C _upstream_g2a config user.name "github-actions[bot]"
           git -C _upstream_g2a config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -130,41 +137,15 @@ jobs:
             -m "tModLoader doesn't report achievements to Steam, so Steam's files never change. Read its own achievements file and treat it as a separate game that borrows names, icons and percentages from Terraria." \
             -m "Co-authored-by: Antigravity <antigravity@google.com>"
           git -C _upstream_g2a format-patch "${UPSTREAM_SHA}..HEAD" --stdout > tmodloader.patch
-          if [[ "$UPSTREAM_CHANGED" == "true" ]]; then
-            printf '%s\n' "$UPSTREAM_SHA" > .guide2achieve-base
-            version="$(grep -m1 '^version = ' _upstream_g2a/pyproject.toml | sed -E 's/version = "([^"]+)"/\1/')"
-            if [[ ! "$version" =~ ^[0-9A-Za-z._-]+$ ]]; then
-              echo "Unexpected version format in pyproject.toml." >&2
-              exit 1
-            fi
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add tmodloader.patch .guide2achieve-base
-            git commit -m "chore: sync Guide2Achieve tModLoader patch with upstream ${version} (${UPSTREAM_SHORT})"
-            git push origin HEAD:main
-          else
-            echo "Upstream main unchanged ($UPSTREAM_SHORT); skipping commit to TerraCraft."
-          fi
-      - name: Open issue on sync failure
-        if: failure()
-        run: |
-          title="Guide2Achieve sync failed (${UPSTREAM_SHORT})"
-          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$title in:title" --json number --jq 'length')"
-          if [[ "$existing" -eq 0 ]]; then
-            run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-            commit_url="https://github.com/Taresu/Guide2Achieve/commit/${UPSTREAM_SHA}"
-            gh issue create \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "$title" \
-              --body "Automatic sync with ${commit_url} failed (possible merge conflict or test failure).
-
-          Workflow run: ${run_url}"
-          else
-            echo "An open issue already exists for ${UPSTREAM_SHORT}."
-          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: tmodloader-patch
+          path: tmodloader.patch
+          if-no-files-found: error
+          retention-days: 7
 
   windows-portable:
-    needs: [check, sync]
+    needs: [check, tests, sync]
     if: needs.check.outputs.should_sync == 'true'
     runs-on: windows-latest
     timeout-minutes: 20
@@ -177,8 +158,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: main
           persist-credentials: false
+      # The exact patch that passed the Linux tests, on top of the commit recorded in the provenance attestation.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: tmodloader-patch
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.13'
@@ -202,11 +186,15 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: uv --directory _upstream_g2a run --locked pytest
+      - name: Install hash-pinned build tools
+        shell: pwsh
+        working-directory: _upstream_g2a
+        run: uv pip install --require-hashes -r ../requirements-build.txt
       - name: Build portable Windows package
         shell: pwsh
         working-directory: _upstream_g2a
         run: >-
-          uv run --locked --with pyinstaller==6.22.3 pyinstaller
+          uv run --no-sync pyinstaller
           --noconfirm --onedir --windowed --name Guide2Achieve
           --paths src --add-data "src/guide2achieve/assets;guide2achieve/assets"
           --collect-submodules guide2achieve
@@ -245,13 +233,15 @@ jobs:
           Copy-Item -Path 'assets/terracraft-logo.png' -Destination "$stageClient/assets/" -Force
           Compress-Archive -Path "$stageClient/*" -DestinationPath 'TerraCraft-Client-Windows.zip' -Force
 
-          # Server package: tracked launcher/dashboard/config/guides only (no backups, logs, or local secrets) + logo
+          # Server package: tracked launcher/dashboard/config/guides only (no backups, logs, or local secrets) + logo + announcer mod source
           New-Item -ItemType Directory -Force -Path "$stageServer/server", "$stageServer/assets" | Out-Null
           $serverFiles = @('start-server.bat', 'server.ps1', 'dashboard.ps1', 'dashboard.html', 'config.txt', 'README.txt', 'JOIN-GUIDE-PTBR.md', 'JOIN-GUIDE-PTBR.html')
           foreach ($f in $serverFiles) {
             Copy-Item -LiteralPath "server/$f" -Destination "$stageServer/server/" -Force
           }
           Copy-Item -Path 'assets/terracraft-logo.png' -Destination "$stageServer/assets/" -Force
+          New-Item -ItemType Directory -Force -Path "$stageServer/mods" | Out-Null
+          Copy-Item -Path 'mods/TerraCraftAnnouncer' -Destination "$stageServer/mods/" -Recurse -Force
           Compress-Archive -Path "$stageServer/*" -DestinationPath 'TerraCraft-Server-Windows.zip' -Force
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         id: upload-portable
@@ -294,8 +284,8 @@ jobs:
           $notes = @"
           Two ready-to-use Windows packages synced with Guide2Achieve v$version (``$shortSha``) + ``tmodloader.patch``:
 
-          - **Joining a server (Client):** download ``TerraCraft-Client-Windows.zip`` — extract it and double-click ``play-terracraft.bat`` (checks tModLoader, both Workshop mods, and 3D controls, starts ``Guide2Achieve.exe``, and opens tModLoader). Includes the offline PT-BR guide at ``guide/JOIN-GUIDE-PTBR.html``.
-          - **Hosting a server (Host):** download ``TerraCraft-Server-Windows.zip`` — extract it and run ``server/start-server.bat`` (opens the local control dashboard with live logs at ``http://127.0.0.1``). (Also grab the Client ZIP if you want Guide2Achieve on the same PC.)
+          - **Joining a server (Client):** download ``TerraCraft-Client-Windows.zip`` — extract it and double-click ``play-terracraft.bat`` (checks tModLoader, Workshop mods, and 3D controls, starts ``Guide2Achieve.exe``, and opens tModLoader). Includes the offline PT-BR guide at ``guide/JOIN-GUIDE-PTBR.html``.
+          - **Hosting a server (Host):** download ``TerraCraft-Server-Windows.zip`` — extract it and run ``server/start-server.bat`` (prints the link to the local control dashboard with live logs at ``http://127.0.0.1``). (Also grab the Client ZIP if you want Guide2Achieve on the same PC.)
           "@
 
           gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
@@ -308,3 +298,71 @@ jobs:
             gh release create $tag $clientZip $serverZip --title $title --notes $notes --latest --repo $env:GITHUB_REPOSITORY
             if ($LASTEXITCODE -ne 0) { throw 'Failed to create TerraCraft release.' }
           }
+
+  record:
+    # Runs only after a successful publish, so a failed build is retried on the next schedule.
+    needs: [check, windows-portable]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      UPSTREAM_SHA: ${{ needs.check.outputs.upstream_sha }}
+      UPSTREAM_SHORT: ${{ needs.check.outputs.upstream_short }}
+      UPSTREAM_CHANGED: ${{ needs.check.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: tmodloader-patch
+          path: _patch
+      - name: Record the published upstream commit and move the release tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [[ "$UPSTREAM_CHANGED" == "true" ]]; then
+            cp _patch/tmodloader.patch tmodloader.patch
+            printf '%s\n' "$UPSTREAM_SHA" > .guide2achieve-base
+            git add tmodloader.patch .guide2achieve-base
+            git commit -m "chore: sync Guide2Achieve tModLoader patch with upstream (${UPSTREAM_SHORT})"
+          fi
+          published="$(git rev-parse HEAD)"
+          if [[ "$UPSTREAM_CHANGED" == "true" ]]; then
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
+          fi
+          # Keeps "Source code" on the release page in step with the published ZIPs.
+          git push --force origin "${published}:refs/tags/terracraft-latest"
+
+  notify-failure:
+    needs: [check, tests, sync, windows-portable, record]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPSTREAM_SHA: ${{ needs.check.outputs.upstream_sha }}
+      UPSTREAM_SHORT: ${{ needs.check.outputs.upstream_short || 'unknown' }}
+      JOB_RESULTS: "check=${{ needs.check.result }}, tests=${{ needs.tests.result }}, sync=${{ needs.sync.result }}, windows-portable=${{ needs.windows-portable.result }}, record=${{ needs.record.result }}"
+    steps:
+      - name: Open issue on failure
+        run: |
+          title="Guide2Achieve sync failed (${UPSTREAM_SHORT})"
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$title in:title" --json number --jq 'length')"
+          if [[ "$existing" -eq 0 ]]; then
+            run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            gh issue create \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$title" \
+              --body "The release was not updated. Job results: ${JOB_RESULTS}.
+
+          Upstream commit: https://github.com/Taresu/Guide2Achieve/commit/${UPSTREAM_SHA}
+          Workflow run: ${run_url}"
+          else
+            echo "An open issue already exists for ${UPSTREAM_SHORT}."
+          fi
