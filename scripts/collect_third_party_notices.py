@@ -89,15 +89,26 @@ def normalize(name):
 
 def bundled_distributions(sources):
     wanted = {key(source) for source in sources}
-    found = {}
+    installed = {}
+    owners = {}
     for dist in metadata.distributions():
         name = normalize(dist.metadata["Name"] or "")
-        if not name or name in OWN_PACKAGES or name in found:
+        if not name or name in OWN_PACKAGES or name in installed:
             continue
-        # The PyInstaller bootloader is always inside the .exe, whatever the .toc files say.
-        if name == "pyinstaller" or any(key(dist.locate_file(item)) in wanted for item in dist.files or []):
-            found[name] = dist
-    return found
+        installed[name] = dist
+        for item in dist.files or []:
+            path = key(dist.locate_file(item))
+            if path in wanted:
+                owners.setdefault(path, set()).add(name)
+    # Every PySide6 wheel ships the same PySide6/__init__.py. A shared file does not prove that all its
+    # packages were bundled, so it only counts when no owner has a file of its own in the build.
+    found = {name for names in owners.values() if len(names) == 1 for name in names}
+    for names in owners.values():
+        if not names & found:
+            found |= names
+    # The PyInstaller bootloader is always inside the .exe, whatever the .toc files say.
+    found |= {"pyinstaller"} & set(installed)
+    return {name: installed[name] for name in found}
 
 
 def license_name(dist):

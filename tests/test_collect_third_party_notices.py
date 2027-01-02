@@ -73,6 +73,13 @@ class NoticesTest(unittest.TestCase):
         self.assertTrue({"LGPL-3.0.txt", "LGPL-2.1.txt", "GPL-3.0.txt", "python-LICENSE.txt", "vdf-LICENSE"} <= names)
         self.assertFalse([name for name in names if "Commercial" in name])
 
+    def test_file_shared_by_wheels_does_not_add_the_ones_left_out(self):
+        self.dists[1].files.append("PySide6/__init__.py")
+        self.dists.append(FakeDist(self.site, "PySide6_WebEngine", "6.12.0", "", ["PySide6/__init__.py", "PySide6/QtWebEngineCore.pyd"]))
+        self.write_toc(["PySide6/__init__.py", "PySide6/QtCore.pyd"])
+        packages, _, _ = self.collect()
+        self.assertEqual(packages, ["pyinstaller", "pyside6-essentials"])
+
     def test_package_without_license_stops_the_build(self):
         self.dists.append(FakeDist(self.site, "mystery", "1", "", ["mystery/__init__.py"]))
         self.write_toc(["mystery/__init__.py"])
