@@ -48,6 +48,16 @@ TerraCraft maintains a patch on top of [Taresu/Guide2Achieve](https://github.com
 
 ---
 
+## TerraCraft Achievement Announcer (`mods/TerraCraftAnnouncer/`)
+
+A tiny, custom tModLoader 1.4.4 mod included in this repository that announces unlocked Terraria achievements in real time to multiplayer chat (localized per player: `[Conquista]` / `[Achievement]`) and highlights them in gold inside the local Server Dashboard (`server/dashboard.html`).
+
+- **Safe with 3D Terraria:** listens only to `Main.Achievements.OnAchievementCompleted`, touches zero world generation, rendering, or gameplay hooks.
+- **Anti-spoof & anti-spam:** the server validates every packet against `^[A-Za-z0-9_]{1,64}$`, checks `Language.Exists("Achievements.<Name>_Name")`, and deduplicates per player per session.
+- **Building locally:** copy `mods/TerraCraftAnnouncer` into `Documents\My Games\Terraria\tModLoader\ModSources\`, then open **tModLoader → Workshop → Develop Mods → Build + Reload**. Enable it on both server and clients.
+
+---
+
 ## Steam Achievement Fix (Workshop ID `3021379176`)
 
 Created by [**K0bus**](https://steamcommunity.com/id/ik0bus) and [**creosote bush**](https://steamcommunity.com/id/oli_h) ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176)).

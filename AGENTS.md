@@ -11,6 +11,8 @@ Shared instructions for AI coding agents (Antigravity, Codex, Claude Code) worki
 
 - `client/` — guided Windows client launcher (`play-terracraft.bat`, `client.ps1`) that checks tModLoader, required Workshop mods (`3856027527` and `3021379176`), `Guide2Achieve.exe`, and 3D controls before launching the game.
 - `server/` — Windows dedicated server launcher, local dashboard (`dashboard.ps1`, `dashboard.html`), and configuration (`start-server.bat`, `server.ps1`, `config.txt`, `README.txt`, `JOIN-GUIDE-PTBR.md`, `JOIN-GUIDE-PTBR.html`).
+- `mods/TerraCraftAnnouncer/` — lightweight tModLoader 1.4.4 mod broadcasting unlocked Terraria achievements to multiplayer chat (localized per player) and the local dashboard.
+- `site/` — PT-BR friend landing page (`index.html`, `CNAME`) deployed to `terracraft.thales-salata.dev` via GitHub Pages.
 - `docs/` — modular English documentation (`joining.md`, `hosting.md`, `3d-and-achievements.md`, `maintainers.md`).
 - `tmodloader.patch` — patch implementing tModLoader achievement tracking on top of `Guide2Achieve`.
 - `.guide2achieve-base` — full commit SHA of `Taresu/Guide2Achieve` `main` currently synced with `tmodloader.patch`.
@@ -19,6 +21,7 @@ Shared instructions for AI coding agents (Antigravity, Codex, Claude Code) worki
 - `.github/workflows/watch-3d-terraria.yml` — checks Workshop updates 3×/day (`0 */8 * * *`), updates `.3d-terraria-state.json`, and opens a GitHub Issue with release notes + host checklist + PT-BR friend notice.
 - `.github/workflows/sync-guide2achieve.yml` — automatic upstream sync (every 6h, `workflow_dispatch`, `repository_dispatch`, and pushes to `tmodloader.patch`, `client/**`, `server/**`, or `assets/terracraft-logo.png`), Linux + Windows tests, portable Windows builds, and public rolling GitHub Release (`terracraft-latest`) publishing both `TerraCraft-Client-Windows.zip` and `TerraCraft-Server-Windows.zip`.
 - `.github/workflows/test-server.yml`, `tests/test-server.ps1`, and `tests/test-client.ps1` — automated launcher and dashboard test suites on Windows PowerShell 5.1, PowerShell 7+, and Linux checks.
+- `.github/workflows/deploy-pages.yml` — deploys `site/` + `assets/terracraft-logo.png` to GitHub Pages (`terracraft.thales-salata.dev`).
 - `assets/terracraft-logo.png` — project logo used in `README.md`, `JOIN-GUIDE-PTBR.md`, `JOIN-GUIDE-PTBR.html`, and `dashboard.html`.
 - `AGENTS.md` and `CLAUDE.md` — shared agent instructions (`CLAUDE.md` imports `@AGENTS.md`).
 

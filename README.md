@@ -6,7 +6,7 @@
 
 Everything to play and host **3D Terraria (`TerraVoxel`)** on Windows, with automatic **tModLoader** achievement tracking via [Guide2Achieve](https://github.com/Taresu/Guide2Achieve) and a local live **Server Dashboard**.
 
-> **Em português (guia para amigos):** [server/JOIN-GUIDE-PTBR.md](server/JOIN-GUIDE-PTBR.md)
+> **Em português (amigos):** [terracraft.thales-salata.dev](https://terracraft.thales-salata.dev/) · [server/JOIN-GUIDE-PTBR.md](server/JOIN-GUIDE-PTBR.md)
 
 ## Download (Windows, no GitHub login)
 

@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TerraCraft (Terraria 3D)</title>
+  <meta name="description" content="Entre no servidor TerraCraft (Terraria 3D via tModLoader) direto pela Steam, com troféus no Guide2Achieve e anúncios de conquistas em tempo real.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cavern: #101b15;
+      --canopy: #16261d;
+      --basalt: #202d27;
+      --stone-line: #354b40;
+      --grass: #56be44;
+      --grass-hover: #64ce52;
+      --grass-ink: #0f240e;
+      --gold: #f2c14e;
+      --gold-soft: rgba(242, 193, 78, 0.12);
+      --sky: #7dd3fc;
+      --ink: #eef4ef;
+      --moss: #a8bdb1;
+      --console: #0b140f;
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(920px 500px at 50% -10%, rgba(86, 190, 68, 0.16), transparent 65%),
+        radial-gradient(700px 420px at 90% 35%, rgba(242, 193, 78, 0.06), transparent 70%),
+        var(--cavern);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--sky);
+      text-decoration: none;
+    }
+
+    a:hover, a:focus-visible {
+      text-decoration: underline;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 3px;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+
+    /* Top navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(16, 27, 21, 0.84);
+      border-bottom: 1px solid rgba(53, 75, 64, 0.65);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 62px;
+    }
+
+    .brand-link {
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      text-decoration: none;
+    }
+
+    .brand-cube {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, var(--grass) 0 42%, #7a5438 42% 100%);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    nav a {
+      color: var(--moss);
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    nav a:hover {
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 58px 0 48px;
+      text-align: center;
+    }
+
+    .hero-logo {
+      width: min(440px, 86vw);
+      height: auto;
+      display: block;
+      margin: 0 auto 22px;
+      filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.5));
+      animation: settleIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes settleIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    h1 {
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-size: clamp(2rem, 5vw, 3.35rem);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      max-width: 18ch;
+      margin: 0 auto 16px;
+    }
+
+    .hero-copy {
+      max-width: 58ch;
+      margin: 0 auto 28px;
+      color: var(--moss);
+      font-size: clamp(1rem, 2vw, 1.12rem);
+    }
+
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 0.96rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn:hover { text-decoration: none; }
+
+    .btn-primary {
+      background: var(--grass);
+      color: var(--grass-ink);
+      box-shadow: 0 3px 0 #347a27;
+    }
+
+    .btn-primary:hover { background: var(--grass-hover); }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink);
+      border-color: var(--stone-line);
+    }
+
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.09); }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .hero-note {
+      color: var(--moss);
+      font-size: 0.88rem;
+      margin: 0;
+    }
+
+    /* Section spacing */
+    section {
+      padding: 46px 0;
+      border-top: 1px solid rgba(53, 75, 64, 0.55);
+    }
+
+    h2 {
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-size: clamp(1.45rem, 3vw, 2rem);
+      letter-spacing: -0.025em;
+      margin: 0 0 10px;
+    }
+
+    .section-lead {
+      color: var(--moss);
+      max-width: 62ch;
+      margin: 0 0 28px;
+      font-size: 0.98rem;
+    }
+
+    code {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.87em;
+      background: var(--console);
+      border: 1px solid rgba(53, 75, 64, 0.8);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #d8ebe0;
+    }
+
+    /* Stepped vertical rail (genuine 4-step sequence) */
+    .rail {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      padding-left: 44px;
+    }
+
+    .rail::before {
+      content: "";
+      position: absolute;
+      left: 14px;
+      top: 12px;
+      bottom: 12px;
+      width: 2px;
+      background: var(--stone-line);
+    }
+
+    .step {
+      position: relative;
+      max-width: 760px;
+    }
+
+    .step-num {
+      position: absolute;
+      left: -44px;
+      top: 2px;
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      background: var(--canopy);
+      border: 1px solid var(--grass);
+      color: var(--grass);
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-weight: 700;
+      font-size: 0.92rem;
+      display: grid;
+      place-items: center;
+    }
+
+    .step h3 {
+      margin: 0 0 6px;
+      font-size: 1.12rem;
+      font-family: "Space Grotesk", system-ui, sans-serif;
+    }
+
+    .step p {
+      margin: 0 0 10px;
+      color: var(--moss);
+      max-width: 68ch;
+    }
+
+    .hint-box {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 9px 12px;
+      border-left: 3px solid var(--gold);
+      background: var(--gold-soft);
+      color: #f6e7bb;
+      font-size: 0.88rem;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+
+    /* Manual links drawer */
+    details.manual {
+      margin-top: 12px;
+      background: var(--canopy);
+      border: 1px solid var(--stone-line);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+    }
+
+    details.manual summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--ink);
+    }
+
+    .manual-list {
+      list-style: none;
+      margin: 12px 0 4px;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .manual-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(53, 75, 64, 0.55);
+      font-size: 0.9rem;
+    }
+
+    .manual-row:first-child {
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .manual-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Asymmetric achievements + sync band */
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    .game-preview {
+      background: var(--console);
+      border: 1px solid var(--stone-line);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .chat-log {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+      line-height: 1.65;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 16px;
+    }
+
+    .chat-join { color: var(--grass); }
+    .chat-ach { color: var(--gold); font-weight: 600; }
+    .chat-sys { color: var(--moss); }
+
+    .trophy-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(242, 193, 78, 0.16), rgba(32, 45, 39, 0.95));
+      border: 1px solid rgba(242, 193, 78, 0.45);
+    }
+
+    .trophy-mark {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      border-radius: 7px;
+      background: rgba(242, 193, 78, 0.18);
+      border: 1px solid rgba(242, 193, 78, 0.6);
+      display: grid;
+      place-items: center;
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .trophy-title {
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: var(--ink);
+    }
+
+    .trophy-sub {
+      font-size: 0.82rem;
+      color: #dfd0a1;
+    }
+
+    .ach-notes {
+      margin: 16px 0 0;
+      padding-left: 18px;
+      color: var(--moss);
+      font-size: 0.93rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sync-panel {
+      background: var(--canopy);
+      border: 1px solid var(--stone-line);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sync-panel h3 {
+      margin: 0;
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-size: 1.08rem;
+    }
+
+    .sync-group {
+      font-size: 0.9rem;
+      color: var(--moss);
+    }
+
+    .sync-group strong {
+      display: block;
+      margin-bottom: 2px;
+      font-size: 0.92rem;
+    }
+
+    .sync-shared strong { color: var(--grass); }
+    .sync-exp strong { color: var(--gold); }
+    .sync-local strong { color: var(--ink); }
+
+    .update-tip {
+      padding-top: 12px;
+      border-top: 1px solid rgba(53, 75, 64, 0.65);
+      font-size: 0.88rem;
+      color: var(--moss);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    /* Host band */
+    .host-band {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      background: var(--canopy);
+      border: 1px solid var(--stone-line);
+      border-radius: var(--radius-lg);
+      padding: 24px 26px;
+    }
+
+    .host-band p {
+      margin: 6px 0 0;
+      color: var(--moss);
+      max-width: 58ch;
+      font-size: 0.95rem;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid rgba(53, 75, 64, 0.55);
+      padding: 28px 0 42px;
+      color: var(--moss);
+      font-size: 0.88rem;
+    }
+
+    .credits-line {
+      margin: 0 0 8px;
+      line-height: 1.75;
+    }
+
+    .footer-meta {
+      margin: 0;
+      color: #829c8e;
+      font-size: 0.82rem;
+    }
+
+    #toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--basalt);
+      border: 1px solid var(--grass);
+      color: var(--ink);
+      font-size: 0.86rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+    }
+
+    #toast.show { opacity: 1; }
+
+    @media (max-width: 820px) {
+      .split { grid-template-columns: 1fr; }
+      nav { gap: 12px; }
+    }
+
+    @media (max-width: 540px) {
+      .hero { padding-top: 40px; }
+      .topbar-inner { padding: 8px 0; }
+      .host-band { padding: 18px; }
+      .rail { padding-left: 38px; }
+      .step-num { left: -38px; width: 26px; height: 26px; font-size: 0.84rem; }
+      .rail::before { left: 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .hero-logo { animation: none; }
+      .btn, #toast { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand-link" href="#topo">
+        <span class="brand-cube" aria-hidden="true"></span>
+        TerraCraft
+      </a>
+      <nav aria-label="Navegação principal">
+        <a href="#como-entrar">Como entrar</a>
+        <a href="#conquistas">Conquistas e 3D</a>
+        <a href="#hospedar">Hospedar</a>
+        <a href="https://github.com/Taresu/TerraCraft" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="topo">
+    <div class="hero">
+      <div class="wrap">
+        <img class="hero-logo" src="assets/terracraft-logo.png" alt="TerraCraft" onerror="if (!this.dataset.fallback) { this.dataset.fallback = '1'; this.src = '../assets/terracraft-logo.png'; }">
+        <h1>Terraria em 3D com a galera, sem complicação.</h1>
+        <p class="hero-copy">
+          Pacote pronto para PC / Steam com tModLoader, checagem automática de mods, troféus ao vivo no Guide2Achieve e anúncios de conquistas direto no chat. Sem Hamachi, sem VPN e sem senha no modo Steam.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip">Baixar Pacote Cliente (.zip)</a>
+          <a class="btn btn-ghost" href="https://github.com/Taresu/TerraCraft" target="_blank" rel="noopener noreferrer">Ver no GitHub</a>
+        </div>
+        <p class="hero-note">Somente PC (Windows / Steam). Celular e consoles não entram (no Switch, a alternativa é jogar via Moonlight).</p>
+      </div>
+    </div>
+
+    <section id="como-entrar">
+      <div class="wrap">
+        <h2>Como entrar em 4 passos</h2>
+        <p class="section-lead">Você só precisa fazer o preparo uma vez. O iniciador confere tudo automaticamente antes de abrir o jogo.</p>
+
+        <div class="rail">
+          <div class="step">
+            <span class="step-num" aria-hidden="true">1</span>
+            <h3>Baixe e extraia o Pacote Cliente</h3>
+            <p>Clique no botão acima para baixar <code>TerraCraft-Client-Windows.zip</code> (não precisa de conta no GitHub) e extraia a pasta inteira no seu PC.</p>
+            <div class="hint-box">Se o Windows mostrar o aviso azul do SmartScreen na primeira vez, clique em <strong>Mais informações &gt; Executar assim mesmo</strong>.</div>
+          </div>
+
+          <div class="step">
+            <span class="step-num" aria-hidden="true">2</span>
+            <h3>Abra <code>play-terracraft.bat</code></h3>
+            <p>Ele verifica se a Steam está aberta, se o tModLoader, o <strong>3D Terraria</strong> e o <strong>Steam Achievement Fix</strong> estão instalados e atualizados, abre o <code>Guide2Achieve.exe</code> e inicia o jogo automaticamente.</p>
+
+            <details class="manual">
+              <summary>Links manuais da Steam (se preferir instalar na mão)</summary>
+              <ul class="manual-list">
+                <li class="manual-row">
+                  <span><strong>tModLoader</strong> (grátis para quem tem Terraria)</span>
+                  <div class="manual-actions">
+                    <a class="btn btn-primary btn-sm" href="steam://store/1281930">Abrir na Steam</a>
+                    <a class="btn btn-ghost btn-sm" href="https://store.steampowered.com/app/1281930/tModLoader/" target="_blank" rel="noopener noreferrer">Navegador</a>
+                    <button class="btn btn-ghost btn-sm" type="button" data-copy="steam://store/1281930">Copiar Win + R</button>
+                  </div>
+                </li>
+                <li class="manual-row">
+                  <span><strong>3D Terraria</strong> (por Jacob1Jacob2)</span>
+                  <div class="manual-actions">
+                    <a class="btn btn-primary btn-sm" href="steam://url/CommunityFilePage/3856027527">Abrir na Steam</a>
+                    <a class="btn btn-ghost btn-sm" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527" target="_blank" rel="noopener noreferrer">Navegador</a>
+                    <button class="btn btn-ghost btn-sm" type="button" data-copy="steam://url/CommunityFilePage/3856027527">Copiar Win + R</button>
+                  </div>
+                </li>
+                <li class="manual-row">
+                  <span><strong>Steam Achievement Fix</strong> (por K0bus e creosote bush)</span>
+                  <div class="manual-actions">
+                    <a class="btn btn-primary btn-sm" href="steam://url/CommunityFilePage/3021379176">Abrir na Steam</a>
+                    <a class="btn btn-ghost btn-sm" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176" target="_blank" rel="noopener noreferrer">Navegador</a>
+                    <button class="btn btn-ghost btn-sm" type="button" data-copy="steam://url/CommunityFilePage/3021379176">Copiar Win + R</button>
+                  </div>
+                </li>
+              </ul>
+            </details>
+          </div>
+
+          <div class="step">
+            <span class="step-num" aria-hidden="true">3</span>
+            <h3>Entre pela lista de amigos da Steam</h3>
+            <p>Clique com o botão direito no nome do host na Steam e escolha <strong>Entrar no jogo</strong> (ou no tModLoader em <strong>Multiplayer &gt; Join via Steam</strong>). Não pede senha no modo Steam, e o jogo sincroniza os mods automaticamente.</p>
+          </div>
+
+          <div class="step">
+            <span class="step-num" aria-hidden="true">4</span>
+            <h3>Configure as teclas 3D na primeira visita</h3>
+            <p>Ao entrar pela primeira vez, quatro atalhos começam sem tecla: <code>Free Cursor</code>, <code>Crouch</code>, <code>Third Person Camera</code> e <code>3D Settings</code>. Abra <strong>Settings &gt; Controls</strong> e clique em <strong>Default</strong> (ou escolha suas teclas).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="conquistas">
+      <div class="wrap">
+        <h2>Conquistas em tempo real e o que sincroniza no 3D</h2>
+        <p class="section-lead">Todos acompanham as conquistas no chat e no Guide2Achieve enquanto exploram o mundo em 3D.</p>
+
+        <div class="split">
+          <div>
+            <div class="game-preview" aria-label="Prévia do chat multiplayer e do troféu no Guide2Achieve">
+              <div class="chat-log">
+                <div class="chat-join">Alice has joined.</div>
+                <div class="chat-sys">[3D Terraria] TerraCraft world loaded.</div>
+                <div class="chat-ach">[Conquista] Alice desbloqueou: Madeira!!</div>
+                <div class="chat-ach">[Conquista] Bob desbloqueou: Você pode fazer isso!</div>
+              </div>
+              <div class="trophy-banner">
+                <div class="trophy-mark" aria-hidden="true">★</div>
+                <div>
+                  <div class="trophy-title">Guide2Achieve: Madeira!!</div>
+                  <div class="trophy-sub">Troféu ao vivo no tModLoader, com data real da Steam quando sincronizado</div>
+                </div>
+              </div>
+            </div>
+
+            <ul class="ach-notes">
+              <li><strong>Guide2Achieve (por Taresu):</strong> já vem no Pacote Cliente. Lê o progresso do tModLoader separado (do zero no 3D) e puxa a data real da Steam quando a conquista também estiver liberada lá, sem repetir pop-up.</li>
+              <li><strong>Steam Achievement Fix:</strong> envia conquistas para a Steam ao fechar o jogo (ou via <code>/saf push</code>). Precisa estar ativo no servidor e nos clientes quando o host ativa.</li>
+              <li><strong>TerraCraft Achievement Announcer:</strong> mini-mod próprio (em <code>mods/TerraCraftAnnouncer/</code>) que anuncia conquistas no chat para todos e destaca em dourado no Dashboard local do host.</li>
+            </ul>
+          </div>
+
+          <aside class="sync-panel">
+            <h3>Multiplayer 3D: o que esperar</h3>
+            <div class="sync-group sync-shared">
+              <strong>Sincronizado pelo servidor</strong>
+              Terreno, blocos, portas, fios colocados, jogadores, criaturas, drops (um por mundo), baús (um por vez), NPCs da vila, Eventos Lunares e Magic Storage.
+            </div>
+            <div class="sync-group sync-exp">
+              <strong>Experimental</strong>
+              Invocações (summons) compartilhadas e invasões.
+            </div>
+            <div class="sync-group sync-local">
+              <strong>Apenas local</strong>
+              Simulação de líquidos (água/lava), sinais de fio e máquinas de outros mods.
+            </div>
+            <div class="update-tip">
+              <span><strong>Deu erro de versão do mod?</strong> O 3D Terraria atualiza com frequência. Feche o jogo e atualize pela Steam.</span>
+              <a class="btn btn-ghost btn-sm" href="steam://open/downloads">Abrir Downloads na Steam</a>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="hospedar">
+      <div class="wrap">
+        <div class="host-band">
+          <div>
+            <h2>Quer abrir seu próprio servidor?</h2>
+            <p>Baixe <code>TerraCraft-Server-Windows.zip</code>, extraia e execute <code>server/start-server.bat</code>. Ele faz backup automático com a pasta <code>.terravoxel</code>, checa atualizações na Oficina Steam e abre o Dashboard local com log ao vivo em <code>127.0.0.1</code>. Para desligar salvando o mundo, clique em <strong>Stop &amp; Save</strong> ou digite <code>exit</code>.</p>
+          </div>
+          <div class="manual-actions">
+            <a class="btn btn-primary" href="https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Server-Windows.zip">Baixar Pacote Servidor (.zip)</a>
+            <a class="btn btn-ghost" href="https://github.com/Taresu/TerraCraft/blob/main/docs/hosting.md" target="_blank" rel="noopener noreferrer">Guia do host</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p class="credits-line">
+        Créditos:
+        <strong>3D Terraria</strong> por <a href="https://steamcommunity.com/profiles/76561198047493431" target="_blank" rel="noopener noreferrer">Jacob1Jacob2</a> (<a href="https://steamcommunity.com/sharedfiles/filedetails/changelog/3856027527" target="_blank" rel="noopener noreferrer">changelog</a>) ·
+        <strong>Steam Achievement Fix</strong> por <a href="https://steamcommunity.com/id/ik0bus" target="_blank" rel="noopener noreferrer">K0bus</a> e <a href="https://steamcommunity.com/id/oli_h" target="_blank" rel="noopener noreferrer">creosote bush</a> ·
+        <strong>Guide2Achieve</strong> por <a href="https://github.com/Taresu/Guide2Achieve" target="_blank" rel="noopener noreferrer">Taresu</a> ·
+        <strong>tModLoader</strong> (tModLoader Team) e <strong>Terraria</strong> (Re-Logic).
+      </p>
+      <p class="footer-meta">TerraCraft · Publicado em terracraft.thales-salata.dev</p>
+    </div>
+  </footer>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const toast = document.getElementById('toast');
+      let timer = null;
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(timer);
+        timer = setTimeout(function () { toast.classList.remove('show'); }, 2000);
+      }
+
+      document.querySelectorAll('button[data-copy]').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+          const val = btn.getAttribute('data-copy');
+          try {
+            await navigator.clipboard.writeText(val);
+            showToast('Copiado! Cole em Win + R.');
+          } catch (err) {
+            showToast(val);
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
