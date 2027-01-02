@@ -120,48 +120,89 @@ function Ler-WorkshopInstalados($caminhoAcf) {
     $instalados = @{}
     if (-not (Test-Path -LiteralPath $caminhoAcf)) { return $instalados }
     $linhas = [IO.File]::ReadAllLines($caminhoAcf, [Text.Encoding]::UTF8)
-    $noBloco = $false
+    $needsUpdate = '0'
+    $needsDownload = '0'
+    $lastFullCheck = [long]0
+    $detalhes = @{}
+    $secao = ''
     $profundidade = 0
     $idAtual = ''
     foreach ($linha in $linhas) {
         $t = $linha.Trim()
-        if (-not $noBloco) {
-            if ($t -eq '"WorkshopItemsInstalled"') {
-                $noBloco = $true
-            }
-            continue
-        }
         if ($t -eq '{') {
             $profundidade++
             continue
         }
         if ($t -eq '}') {
             $profundidade--
-            if ($profundidade -eq 1) {
+            if ($profundidade -le 2) {
                 $idAtual = ''
-            } elseif ($profundidade -le 0) {
-                break
+            }
+            if ($profundidade -le 1) {
+                $secao = ''
             }
             continue
         }
-        if ($profundidade -eq 1 -and $t -match '^"(\d+)"$') {
+        if ($profundidade -eq 1) {
+            if ($t -eq '"WorkshopItemsInstalled"') {
+                $secao = 'installed'
+            } elseif ($t -eq '"WorkshopItemDetails"') {
+                $secao = 'details'
+            } elseif ($t -match '^"NeedsUpdate"\s+"(\d+)"$') {
+                $needsUpdate = $Matches[1]
+            } elseif ($t -match '^"NeedsDownload"\s+"(\d+)"$') {
+                $needsDownload = $Matches[1]
+            } elseif ($t -match '^"TimeLastFullCheck"\s+"(\d+)"$') {
+                $lastFullCheck = [long]$Matches[1]
+            }
+        } elseif ($profundidade -eq 2 -and $secao -and $t -match '^"(\d+)"$') {
             $idAtual = $Matches[1]
-            if (-not $instalados.ContainsKey($idAtual)) {
-                $instalados[$idAtual] = @{ TimeUpdated = [long]0; Manifest = '' }
+            if ($secao -eq 'installed' -and -not $instalados.ContainsKey($idAtual)) {
+                $instalados[$idAtual] = @{
+                    TimeUpdated       = [long]0
+                    Manifest          = ''
+                    LatestTimeUpdated = [long]0
+                    LatestManifest    = ''
+                    NeedsUpdate       = '0'
+                    NeedsDownload     = '0'
+                    TimeLastFullCheck = [long]0
+                }
+            } elseif ($secao -eq 'details' -and -not $detalhes.ContainsKey($idAtual)) {
+                $detalhes[$idAtual] = @{
+                    LatestTimeUpdated = [long]0
+                    LatestManifest    = ''
+                }
             }
-        } elseif ($profundidade -eq 2 -and $idAtual) {
-            if ($t -match '^"timeupdated"\s+"(\d+)"$') {
-                $instalados[$idAtual].TimeUpdated = [long]$Matches[1]
-            } elseif ($t -match '^"manifest"\s+"(\d+)"$') {
-                $instalados[$idAtual].Manifest = $Matches[1]
+        } elseif ($profundidade -eq 3 -and $idAtual) {
+            if ($secao -eq 'installed') {
+                if ($t -match '^"timeupdated"\s+"(\d+)"$') {
+                    $instalados[$idAtual].TimeUpdated = [long]$Matches[1]
+                } elseif ($t -match '^"manifest"\s+"(\d+)"$') {
+                    $instalados[$idAtual].Manifest = $Matches[1]
+                }
+            } elseif ($secao -eq 'details') {
+                if ($t -match '^"latest_timeupdated"\s+"(\d+)"$') {
+                    $detalhes[$idAtual].LatestTimeUpdated = [long]$Matches[1]
+                } elseif ($t -match '^"latest_manifest"\s+"(\d+)"$') {
+                    $detalhes[$idAtual].LatestManifest = $Matches[1]
+                }
             }
+        }
+    }
+    foreach ($id in @($instalados.Keys)) {
+        $instalados[$id].NeedsUpdate = $needsUpdate
+        $instalados[$id].NeedsDownload = $needsDownload
+        $instalados[$id].TimeLastFullCheck = $lastFullCheck
+        if ($detalhes.ContainsKey($id)) {
+            $instalados[$id].LatestTimeUpdated = [long]$detalhes[$id].LatestTimeUpdated
+            $instalados[$id].LatestManifest = [string]$detalhes[$id].LatestManifest
         }
     }
     return $instalados
 }
 
 function Formatar-Epoch($ts) {
-    return ([datetime]'1970-01-01Z').AddSeconds([double]$ts).ToLocalTime().ToString('dd/MM/yyyy HH:mm')
+    return (New-Object DateTime 1970, 1, 1, 0, 0, 0, ([DateTimeKind]::Utc)).AddSeconds([double]$ts).ToLocalTime().ToString('dd/MM/yyyy HH:mm')
 }
 
 function Checar-AtualizacoesWorkshop($pastaTmlAlvo, $listaModsAtivos) {
@@ -213,10 +254,20 @@ function Checar-AtualizacoesWorkshop($pastaTmlAlvo, $listaModsAtivos) {
         $local = [long]$localInfo.TimeUpdated
         $localManifest = [string]$localInfo.Manifest
         $conferidos += $titulo
-        $estaDesatualizado = if ($localManifest -and $remotoManifest) {
-            ($localManifest -ne $remotoManifest) -and ($local -lt $remoto)
+        $latestLocalTs = [long]$localInfo.LatestTimeUpdated
+        $latestLocalManifest = [string]$localInfo.LatestManifest
+        $lastFullCheck = [long]$localInfo.TimeLastFullCheck
+        $steamNeedsUpdate = ($localInfo.NeedsUpdate -eq '1') -or ($localInfo.NeedsDownload -eq '1')
+        $steamDizDesatualizado = ($latestLocalManifest -and $localManifest -and ($latestLocalManifest -ne $localManifest)) -or ($latestLocalTs -gt $local)
+        $steamConfirmouAtualizado = (-not $steamNeedsUpdate) -and (-not $steamDizDesatualizado) -and ($lastFullCheck -ge $remoto) -and $latestLocalManifest -and ($latestLocalManifest -eq $localManifest)
+        if ($steamDizDesatualizado) {
+            $estaDesatualizado = $true
+        } elseif ($steamConfirmouAtualizado) {
+            $estaDesatualizado = $false
+        } elseif ($localManifest -and $remotoManifest) {
+            $estaDesatualizado = ($localManifest -ne $remotoManifest) -and ($local -lt $remoto)
         } else {
-            ($local -lt $remoto)
+            $estaDesatualizado = ($local -lt $remoto)
         }
         if ($estaDesatualizado) {
             $desatualizados += ("  - {0} (instalado: {1} | Oficina: {2})" -f $titulo, (Formatar-Epoch $local), (Formatar-Epoch $remoto))

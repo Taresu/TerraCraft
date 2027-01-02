@@ -195,13 +195,16 @@ try {
     $acfManifest = @"
 "AppWorkshop"
 {
+	"NeedsUpdate"		"0"
+	"NeedsDownload"		"0"
+	"TimeLastFullCheck"		"2999999999"
 	"WorkshopItemsInstalled"
 	{
 		"3856027527"
 		{
-			"size"		"6623756"
-			"timeupdated"		"1798835653"
-			"manifest"		"1510502102651837620"
+			"size"		"4445136"
+			"timeupdated"		"1798820340"
+			"manifest"		"1026509344991006696"
 		}
 		"3021379176"
 		{
@@ -210,12 +213,47 @@ try {
 			"manifest"		"5346868694095760981"
 		}
 	}
+	"WorkshopItemDetails"
+	{
+		"3856027527"
+		{
+			"manifest"		"1026509344991006696"
+			"timeupdated"		"1798820340"
+			"latest_timeupdated"		"1798820340"
+			"latest_manifest"		"1026509344991006696"
+		}
+		"3021379176"
+		{
+			"manifest"		"5346868694095760981"
+			"timeupdated"		"1764533141"
+			"latest_timeupdated"		"1764533141"
+			"latest_manifest"		"5346868694095760981"
+		}
+	}
 }
 "@
     [IO.File]::WriteAllText($AcfPath, $acfManifest, $Utf8NoBom)
     $r7 = Invoke-PsScript $PsExe $ClienteCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemChecarMods', '-SemIniciarJogo', '-Direto') $null
     Assert-Equal $r7.Code 0 "Teste 7 falhou. Saída:`n$($r7.Output)"
     Assert-True ($r7.Output -match '\[OK\] Mods instalados: 3D Terraria, Steam Achievement Fix') "Teste 7 falhou ao ler ACF com manifest. Saída:`n$($r7.Output)"
+
+    # Extrai Ler-WorkshopInstalados e Formatar-Epoch via AST para validar campos e fuso UTC
+    $astTokens = $null; $astErrors = $null
+    $ast = [System.Management.Automation.Language.Parser]::ParseFile($ScriptCliente, [ref]$astTokens, [ref]$astErrors)
+    $fnLer = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Ler-WorkshopInstalados' }, $true)
+    $fnFmt = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Formatar-Epoch' }, $true)
+    Assert-True ($null -ne $fnLer -and $null -ne $fnFmt) 'Funções Ler-WorkshopInstalados/Formatar-Epoch não encontradas'
+    . ([scriptblock]::Create($fnLer.Extent.Text))
+    . ([scriptblock]::Create($fnFmt.Extent.Text))
+    $parsedAcf = Ler-WorkshopInstalados $AcfPath
+    Assert-Equal $parsedAcf['3856027527'].NeedsUpdate '0' 'NeedsUpdate deveria ser 0'
+    Assert-Equal $parsedAcf['3856027527'].NeedsDownload '0' 'NeedsDownload deveria ser 0'
+    Assert-Equal $parsedAcf['3856027527'].TimeLastFullCheck ([long]2999999999) 'TimeLastFullCheck incorreto'
+    Assert-Equal $parsedAcf['3856027527'].LatestManifest '1026509344991006696' 'LatestManifest incorreto'
+    Assert-Equal $parsedAcf['3856027527'].LatestTimeUpdated ([long]1798820340) 'LatestTimeUpdated incorreto'
+    $utcExpected = (New-Object DateTime 1970, 1, 1, 0, 0, 0, ([DateTimeKind]::Utc)).AddSeconds(1798820340).ToLocalTime().ToString('dd/MM/yyyy HH:mm')
+    Assert-Equal (Formatar-Epoch 1798820340) $utcExpected 'Formatar-Epoch não deveria deslocar fuso em +1h'
+
     $Passados++
     Write-Host '  [OK] Teste 7' -ForegroundColor Green
 
