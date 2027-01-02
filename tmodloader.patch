@@ -1,4 +1,4 @@
-From 8375a40f966b6df64939f45f6bac003294a93f83 Mon Sep 17 00:00:00 2001
+From 6394802932a605a9e531889318939091392c5d13 Mon Sep 17 00:00:00 2001
 From: Taresu <83923976+Taresu@users.noreply.github.com>
 Date: Fri, 1 Jan 2027 18:48:31 -0300
 Subject: [PATCH] feat: trophies, panel and Platinum for Terraria played
@@ -15,24 +15,24 @@ Co-authored-by: Antigravity <antigravity@google.com>
  PRIVACY.md                            |   7 +-
  README.md                             |  11 ++
  pyproject.toml                        |   1 +
- src/guide2achieve/app/main.py         |  27 ++++-
- src/guide2achieve/app/panel_data.py   |  61 +++++++++-
+ src/guide2achieve/app/main.py         |  34 ++++--
+ src/guide2achieve/app/panel_data.py   |  67 ++++++++++-
  src/guide2achieve/core/guides.py      |   3 +
- src/guide2achieve/core/tmodloader.py  | 138 +++++++++++++++++++++++
+ src/guide2achieve/core/tmodloader.py  | 143 ++++++++++++++++++++++++
  src/guide2achieve/services/icons.py   |   2 +
  src/guide2achieve/services/rarity.py  |   2 +
  src/guide2achieve/steam/tmodloader.py | 140 +++++++++++++++++++++++
  src/guide2achieve/ui/watcher.py       |  28 +++++
- tests/app/test_panel_data.py          |  50 ++++++++-
+ tests/app/test_panel_data.py          |  87 ++++++++++++++-
  tests/core/test_guides.py             |   5 +
- tests/core/test_tmodloader.py         | 110 ++++++++++++++++++
+ tests/core/test_tmodloader.py         | 126 +++++++++++++++++++++
  tests/helpers.py                      |  32 ++++++
  tests/services/test_icons.py          |   6 +
  tests/services/test_rarity.py         |  11 ++
  tests/steam/test_tmodloader_file.py   |  59 ++++++++++
  tests/ui/test_watcher.py              |  19 ++++
  uv.lock                               | 155 ++++++++++++++++++++++++++
- 21 files changed, 852 insertions(+), 16 deletions(-)
+ 21 files changed, 922 insertions(+), 17 deletions(-)
  create mode 100644 src/guide2achieve/core/tmodloader.py
  create mode 100644 src/guide2achieve/steam/tmodloader.py
  create mode 100644 tests/core/test_tmodloader.py
@@ -88,7 +88,7 @@ index 5e69388..208190b 100644
  Também é possível fechar o aplicativo e remover somente as pastas `Guide2Achieve` de configuração e cache mostradas na tabela acima; isso redefine as configurações. Não apague a pasta da Steam. Backups e dados de terceiros não são apagados por essas ações.
  
 diff --git a/README.md b/README.md
-index db8560a..d7cd787 100644
+index db8560a..3eb91b3 100644
 --- a/README.md
 +++ b/README.md
 @@ -126,6 +126,8 @@ Finished a game before you had the app? Its Platinum shows once, about 30 second
@@ -108,7 +108,7 @@ index db8560a..d7cd787 100644
 +
 +- Shows Terraria's own achievements. Those added by mods (`ModName/…`) aren't shown.
 +- The Platinum counts the achievements your tModLoader has: it follows an older Terraria, with fewer of them than Steam lists.
-+- tModLoader doesn't save when an achievement was unlocked, so only those unlocked while Guide2Achieve was running have a date.
++- tModLoader doesn't save when an achievement was unlocked, so dates are recorded while Guide2Achieve is running, or filled from Terraria on Steam when the achievement is unlocked in both (for example through Steam Achievement Fix).
 +- It isn't in the Trophy Room, which shows what Steam counts. A mod that copies the achievements to Terraria on Steam, such as Steam Achievement Fix, makes them appear there as Terraria's; Guide2Achieve doesn't show those trophies a second time in the same session.
 +- Saves moved with `-tmlsavedirectory` or `savehere.txt` aren't found.
 +- Steam must have Terraria's achievement list on this computer (`UserGameStatsSchema_105600.bin`).
@@ -129,7 +129,7 @@ index 272991a..cc8e3e5 100644
      "PySide6>=6.8",
      "vdf>=3.4",
 diff --git a/src/guide2achieve/app/main.py b/src/guide2achieve/app/main.py
-index 909ee5b..e7be790 100644
+index 909ee5b..d6e1940 100644
 --- a/src/guide2achieve/app/main.py
 +++ b/src/guide2achieve/app/main.py
 @@ -16,9 +16,10 @@ from guide2achieve.app.instance import acquire_single_instance
@@ -148,7 +148,7 @@ index 909ee5b..e7be790 100644
  from guide2achieve.steam.paths import find_steam_root, game_name, stats_dir
  from guide2achieve.steam.playtime import game_sessions, playtime_minutes
  from guide2achieve.steam.running import running_games
-+from guide2achieve.steam.tmodloader import TMODLOADER, achievement_files
++from guide2achieve.steam.tmodloader import TERRARIA, TMODLOADER, achievement_files
  from guide2achieve.ui.combo_dialog import ComboDialog
  from guide2achieve.ui.game_pause import GamePauser
  from guide2achieve.ui.gamepad import GamepadWatcher
@@ -206,7 +206,7 @@ index 909ee5b..e7be790 100644
      def load_game(appid: int, is_running: bool):
 +        if appid == TMODLOADER:
 +            return load_tml_panel_data(root, sdir, tml_files, tml_times, is_running, rarity, lang,
-+                                       progress_map=progress_map, manual=manual)
++                                       progress_map=progress_map, manual=manual, account_id=user.account_id)
          return load_panel_data(root, sdir, user.account_id, appid, is_running, rarity, lang,
                                 progress_map=progress_map, manual=manual)
  
@@ -219,16 +219,23 @@ index 909ee5b..e7be790 100644
          return picked[0] if picked is not None else None
  
      def replay(game) -> None:
-@@ -211,6 +225,7 @@ def main() -> int:
+@@ -210,7 +224,13 @@ def main() -> int:
+     queue.opened.connect(panel_ctl.open_achievement)
      gamepad.combo_pressed.connect(lambda: panel_ctl.toggle(skip_pause=combo_pauses_game(settings.pad_combo),
                                                              recent=True))
-     watcher.stats_changed.connect(panel_ctl.stats_changed)
+-    watcher.stats_changed.connect(panel_ctl.stats_changed)
++    def on_steam_stats_changed(appid: int) -> None:
++        panel_ctl.stats_changed(appid)
++        if appid == TERRARIA:
++            panel_ctl.stats_changed(TMODLOADER)
++
++    watcher.stats_changed.connect(on_steam_stats_changed)
 +    tml_watcher.stats_changed.connect(panel_ctl.stats_changed)
  
      hotkey = GlobalHotkey(settings.panel_hotkey)
      hotkey.pressed.connect(panel_ctl.key_pressed)
 diff --git a/src/guide2achieve/app/panel_data.py b/src/guide2achieve/app/panel_data.py
-index c7bf534..5f6776e 100644
+index c7bf534..cac83b2 100644
 --- a/src/guide2achieve/app/panel_data.py
 +++ b/src/guide2achieve/app/panel_data.py
 @@ -7,10 +7,14 @@ from pathlib import Path
@@ -289,7 +296,7 @@ index c7bf534..5f6776e 100644
      return (best[0], False) if best else None
  
  
-@@ -57,12 +78,40 @@ def load_panel_data(root: Path, sdir: Path, account_id: int, appid: int, is_runn
+@@ -57,12 +78,46 @@ def load_panel_data(root: Path, sdir: Path, account_id: int, appid: int, is_runn
          stats_ok = True
      except UserStatsError:
          unlocks, values, stats_ok = {}, {}, False
@@ -299,7 +306,7 @@ index c7bf534..5f6776e 100644
 +
 +def load_tml_panel_data(root: Path, sdir: Path, files: list[Path], times: UnlockTimes, is_running: bool, rarity,
 +                        lang: str, progress_map: dict[int, dict[str, MapEntry]] | None = None,
-+                        manual: ManualProgress | None = None) -> PanelData:
++                        manual: ManualProgress | None = None, account_id: int | None = None) -> PanelData:
 +    """tModLoader: Terraria's achievements, as Steam describes them, with the state tModLoader keeps."""
 +    schema = schema_path(sdir, TERRARIA)
 +    defs = load_schema(schema, TERRARIA)
@@ -312,7 +319,13 @@ index c7bf534..5f6776e 100644
 +            stats_ok = False
 +        else:
 +            defs = available_defs(defs, saved)
-+            unlocks = tml_unlocks(defs, saved, times)
++            steam_unlocks: Unlocks = {}
++            if account_id is not None:
++                try:
++                    steam_unlocks = load_unlocks(userstats_path(sdir, account_id, TERRARIA))
++                except UserStatsError:
++                    steam_unlocks = {}
++            unlocks = tml_unlocks(defs, saved, times, steam_unlocks)
 +            values = stat_values(load_stat_defs(schema, TERRARIA), saved)
 +    return _build(root, schema, TMODLOADER, TERRARIA, is_running, defs, unlocks, values, stats_ok, rarity, lang,
 +                  progress_map, manual)
@@ -355,10 +368,10 @@ index a2cbeb2..3619602 100644
                    f"https://steamcommunity.com/app/{appid}/guides/?searchText={quote_plus(achievement)}&browsefilter=trend"),
 diff --git a/src/guide2achieve/core/tmodloader.py b/src/guide2achieve/core/tmodloader.py
 new file mode 100644
-index 0000000..b2cea8b
+index 0000000..52004c6
 --- /dev/null
 +++ b/src/guide2achieve/core/tmodloader.py
-@@ -0,0 +1,138 @@
+@@ -0,0 +1,143 @@
 +"""Finds the achievements unlocked in tModLoader and emits the same events as Steam's detector."""
 +
 +from __future__ import annotations
@@ -406,9 +419,14 @@ index 0000000..b2cea8b
 +            pass  # only the dates are lost on the next start
 +
 +
-+def tml_unlocks(defs: list[AchievementDef], saved: dict[str, TmlAchievement], times: UnlockTimes) -> Unlocks:
-+    return {(d.stat_id, d.bit): times.get(d.api_name) for d in defs
-+            if d.api_name in saved and saved[d.api_name].completed}
++def tml_unlocks(defs: list[AchievementDef], saved: dict[str, TmlAchievement], times: UnlockTimes,
++                steam_unlocks: Unlocks | None = None) -> Unlocks:
++    steam = steam_unlocks or {}
++    return {
++        (d.stat_id, d.bit): times.get(d.api_name) or steam.get((d.stat_id, d.bit), 0)
++        for d in defs
++        if d.api_name in saved and saved[d.api_name].completed
++    }
 +
 +
 +class TmlDiffer:
@@ -727,7 +745,7 @@ index b798be0..8d336e8 100644
 +        if changed:
 +            self.stats_changed.emit(TMODLOADER)
 diff --git a/tests/app/test_panel_data.py b/tests/app/test_panel_data.py
-index 0766bf2..cae1914 100644
+index 0766bf2..0f386fa 100644
 --- a/tests/app/test_panel_data.py
 +++ b/tests/app/test_panel_data.py
 @@ -1,4 +1,7 @@
@@ -739,7 +757,7 @@ index 0766bf2..cae1914 100644
  from guide2achieve.core.tiers import Tier
  
  
-@@ -100,3 +103,48 @@ def test_rows_carry_unknown_progress(tmp_path, make_schema, make_userstats):
+@@ -100,3 +103,85 @@ def test_rows_carry_unknown_progress(tmp_path, make_schema, make_userstats):
      by = {r.api_name: r for r in data.rows}
      assert by["COINS"].progress.source == "unknown" and by["COINS"].progress.target == 1_000_000
      assert by["ROOM"].progress is None
@@ -788,6 +806,43 @@ index 0766bf2..cae1914 100644
 +    assert (data.rows[1].progress.current, data.rows[1].progress.target) == (1234, 10000)
 +    tml.write_bytes(b"half")
 +    assert not load().stats_ok
++
++
++def test_tmodloader_panel_uses_steam_unlock_date_only_when_unlocked_in_both(tmp_path, make_schema, make_userstats):
++    from tests.helpers import write_tml
++
++    _terraria(make_schema)
++    times = UnlockTimes()
++    times.add(["TIMBER"], 7)
++
++    class Rarity:
++        def percentages(self, appid):
++            return {}
++
++    tml = write_tml(tmp_path / "achievements.dat", {
++        "TIMBER": {"C": {"Completed": True}},
++        "NEWER": {"C": {"Completed": True}},
++        "BULLDOZER": {"Pick": {"Value": 10, "Completed": False}},
++    })
++    load = lambda: load_tml_panel_data(tmp_path, tmp_path, [tml], times, True, Rarity(), "english", account_id=5)  # noqa: E731
++
++    # Missing Steam userstats file does not break panel loading
++    data = load()
++    assert data.stats_ok
++    assert [(r.api_name, r.unlocked_at) for r in data.rows] == [("TIMBER", 7), ("NEWER", 0), ("BULLDOZER", None)]
++
++    # Corrupt Steam userstats file does not break panel loading
++    stats_file = tmp_path / "UserGameStats_5_105600.bin"
++    stats_file.write_bytes(b"corrupt")
++    assert load().stats_ok
++
++    # Valid Steam userstats: keep local date for TIMBER, borrow Steam date for NEWER, keep BULLDOZER locked
++    make_userstats(5, 105600, {
++        1: {"data": 0b111, "times": {0: 500, 1: 888, 2: 999}},
++    })
++    data = load()
++    assert data.stats_ok
++    assert [(r.api_name, r.unlocked_at) for r in data.rows] == [("TIMBER", 7), ("NEWER", 888), ("BULLDOZER", None)]
 diff --git a/tests/core/test_guides.py b/tests/core/test_guides.py
 index 18109fd..7d84aa1 100644
 --- a/tests/core/test_guides.py
@@ -803,13 +858,13 @@ index 18109fd..7d84aa1 100644
 +    assert "/app/105600/guides/" in steam and "Terraria+Timber" in yt
 diff --git a/tests/core/test_tmodloader.py b/tests/core/test_tmodloader.py
 new file mode 100644
-index 0000000..5c1e423
+index 0000000..f03abc0
 --- /dev/null
 +++ b/tests/core/test_tmodloader.py
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,126 @@
 +from guide2achieve.core.detector import PlatinumEvent, UnlockEvent
-+from guide2achieve.core.tmodloader import RepeatFilter, TmlDiffer, UnlockTimes
-+from guide2achieve.steam.tmodloader import TERRARIA, TMODLOADER
++from guide2achieve.core.tmodloader import RepeatFilter, TmlDiffer, UnlockTimes, tml_unlocks
++from guide2achieve.steam.tmodloader import TERRARIA, TMODLOADER, TmlAchievement
 +from tests.helpers import d, write_tml
 +
 +DEFS = [d("A", 0, "Ay"), d("B", 1, "Bee"), d("NEWER", 2, "Not in tModLoader")]
@@ -917,6 +972,22 @@ index 0000000..5c1e423
 +    (tmp_path / "t.json").write_text('{"A": "x", "B": 3}')
 +    times = UnlockTimes(tmp_path / "t.json")
 +    assert (times.get("A"), times.get("B")) == (0, 3)
++
++
++def test_tml_unlocks_falls_back_to_steam_timestamp():
++    times = UnlockTimes()
++    times.add(["A"], 123)
++    saved = {
++        "A": TmlAchievement(1, 1, None),  # local + Steam -> keep local timestamp
++        "B": TmlAchievement(1, 1, None),  # only Steam timestamp -> borrow Steam timestamp
++        "NEWER": TmlAchievement(0, 1, None),  # unlocked on Steam only -> stay locked
++    }
++    steam = {(DEFS[0].stat_id, DEFS[0].bit): 999, (DEFS[1].stat_id, DEFS[1].bit): 456,
++             (DEFS[2].stat_id, DEFS[2].bit): 789}
++    assert tml_unlocks(DEFS, saved, times, steam) == {
++        (DEFS[0].stat_id, DEFS[0].bit): 123,
++        (DEFS[1].stat_id, DEFS[1].bit): 456,
++    }
 diff --git a/tests/helpers.py b/tests/helpers.py
 index 5582a2c..bd901d4 100644
 --- a/tests/helpers.py
@@ -1281,5 +1352,5 @@ index 51250bc..d54b3c7 100644
  name = "pygments"
  version = "2.21.0"
 -- 
-2.43.0
+2.56.0.windows.1
 
