@@ -4,7 +4,9 @@
 
 # Xablaria - Xablau Experience
 
-**Terraria in 3D with your friends.** Everything to play and host **3D Terraria (`TerraVoxel`)** on Windows, with automatic **tModLoader** achievement tracking via [Guide2Achieve](https://github.com/Taresu/Guide2Achieve) and a local live **Server Dashboard**.
+**Terraria in 3D with your friends.** 0% strategy, 100% chaos!
+
+Everything to play and host **3D Terraria (`TerraVoxel`)** on Windows, with automatic **tModLoader** achievement tracking via [Guide2Achieve](https://github.com/Taresu/Guide2Achieve) and a local live **Server Dashboard**.
 
 > **Formerly TerraCraft.** The new name comes from *xablau*, what our group of friends shouts when everything goes wrong and everyone laughs. The repository and site addresses still use the old name, and so do the worlds and backups you already have: nothing of yours is renamed.
 
