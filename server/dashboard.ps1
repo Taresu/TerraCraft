@@ -41,13 +41,14 @@ function Test-DashboardToken([string]$Expected, [string]$Actual) {
 
 function Get-LogLevel([string]$Line) {
     if (-not $Line) { return 'info' }
+    # Chat first: a player could otherwise fake joins, errors, or the ready state by typing them.
+    if ($Line -match '^<.+?>\s') { return 'chat' }
     if ($Line -match '(?i)\b(error|exception|fatal|crash|failed)\b') { return 'error' }
     if ($Line -match '(?i)\b(warn|warning|aviso)\b') { return 'warn' }
     if ($Line -match '(has joined|entrou)\.$') { return 'join' }
     if ($Line -match '(has left|saiu)\.$') { return 'leave' }
     if ($Line -match 'Server started|Servidor inicializado\.?') { return 'ready' }
     if ($Line -match '^\[(Conquista|Achievement)\]') { return 'achievement' }
-    if ($Line -match '^<[^>]+>\s') { return 'chat' }
     return 'info'
 }
 
@@ -101,7 +102,9 @@ function Add-DashboardLog($State, [string]$Line, [string]$ForcedLevel = '') {
         if ($level -eq 'error') {
             $State.errorCount = [int]$State.errorCount + 1
         }
-        if ($clean -match 'Server started|Servidor inicializado\.?') {
+        if ($level -eq 'chat') {
+            # Player text never changes the server state or the player list.
+        } elseif ($clean -match 'Server started|Servidor inicializado\.?') {
             $State.state = 'online'
         } elseif ($clean -match '^(.+?)\s+(has joined|entrou)\.$') {
             $player = $Matches[1].Trim()
@@ -183,8 +186,9 @@ function Start-DashboardServer($State, [int]$Port) {
         function Get-Backups($BackupsDir, $WorldName) {
             $items = @()
             if ($BackupsDir -and (Test-Path -LiteralPath $BackupsDir)) {
-                $filter = if ($WorldName) { "$WorldName-*.zip" } else { '*.zip' }
-                $files = @(Get-ChildItem -LiteralPath $BackupsDir -Filter $filter -ErrorAction SilentlyContinue |
+                $pattern = if ($WorldName) { '^' + [regex]::Escape($WorldName) + '-\d{8}-\d{6}\.zip$' } else { '\.zip$' }
+                $files = @(Get-ChildItem -LiteralPath $BackupsDir -Filter '*.zip' -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Name -match $pattern } |
                     Sort-Object LastWriteTime -Descending | Select-Object -First 20)
                 foreach ($f in $files) {
                     $items += @{
@@ -337,7 +341,7 @@ function Start-DashboardServer($State, [int]$Port) {
                         $act = if ($body -and $body.action) { ([string]$body.action).Trim().ToLowerInvariant() } else { '' }
                         if ($act -eq 'backup') {
                             $State.actionQueue.Enqueue('backup')
-                            Append-Log $State '[Dashboard] Requested world backup.' 'ready'
+                            Append-Log $State '[Painel] Backup do mundo solicitado.' 'ready'
                             Send-Json $resp 200 @{ ok = $true; action = 'backup' }
                             continue
                         }

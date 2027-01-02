@@ -92,14 +92,25 @@ function Obter-IpConvite {
     try {
         $ips = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Stop |
             Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' })
-        $tailscale = $ips | Where-Object { $_.IPAddress -like '100.*' } | Select-Object -First 1
+        # Tailscale usa 100.64.0.0/10 (100.64.x.x a 100.127.x.x).
+        $tailscale = $ips | Where-Object { $_.IPAddress -match '^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.' } | Select-Object -First 1
         if ($tailscale) { return $tailscale.IPAddress }
+        # Prefere a placa que tem rota para a internet (evita Hyper-V, WSL e VirtualBox).
+        $rotas = @(Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object RouteMetric)
+        foreach ($rota in $rotas) {
+            $comRota = $ips | Where-Object { $_.InterfaceIndex -eq $rota.InterfaceIndex } | Select-Object -First 1
+            if ($comRota) { return $comRota.IPAddress }
+        }
         $lan = $ips | Select-Object -First 1
         if ($lan) { return $lan.IPAddress }
     } catch {
         # Ignora se Get-NetIPAddress não estiver disponível.
     }
     return '<seu-ip>'
+}
+
+function Eh-IpPrivado($ip) {
+    return ([string]$ip -match '^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)')
 }
 
 function Eh-Mundo3D($pasta, $item) {
@@ -109,11 +120,45 @@ function Eh-Mundo3D($pasta, $item) {
 function Invoke-WorldBackup($pastaMundosAlvo, $nomeMundo, $pastaBackups, $manterCopias) {
     New-Item -ItemType Directory -Force -Path $pastaBackups | Out-Null
     $itens = @(Get-ChildItem -LiteralPath $pastaMundosAlvo | Where-Object { $_.Name -in "$nomeMundo.wld", "$nomeMundo.twld", "$nomeMundo.terravoxel" } | ForEach-Object { $_.FullName })
-    $destino = Join-Path $pastaBackups ("$nomeMundo-{0:yyyyMMdd-HHmmss}.zip" -f (Get-Date))
+    # Compress-Archive não aceita arquivos de 2 GB ou mais.
+    $grande = Get-ChildItem -LiteralPath $itens -Recurse -File | Where-Object { $_.Length -ge 2GB } | Select-Object -First 1
+    if ($grande) { throw "O arquivo $($grande.Name) passa de 2 GB e não cabe no backup automático. Copie a pasta Worlds manualmente." }
+    $destino = Join-Path $pastaBackups ("{0}-{1:yyyyMMdd-HHmmss}.zip" -f $nomeMundo, (Get-Date))
     Compress-Archive -LiteralPath $itens -DestinationPath $destino -CompressionLevel Fastest
-    Get-ChildItem -LiteralPath $pastaBackups -Filter *.zip | Where-Object { $_.Name.StartsWith("$nomeMundo-") } |
+    # Exige a data logo após o nome: o mundo "Terra" não pode apagar backups de "Terra-Amigos" (nem o contrário).
+    $padrao = '^' + [regex]::Escape($nomeMundo) + '-\d{8}-\d{6}\.zip$'
+    Get-ChildItem -LiteralPath $pastaBackups -Filter *.zip | Where-Object { $_.Name -match $padrao } |
         Sort-Object Name -Descending | Select-Object -Skip $manterCopias | Remove-Item
     return $destino
+}
+
+function Obter-AssinaturaMundo($pastaMundosAlvo, $nomeMundo) {
+    # Muda sempre que algum arquivo do mundo é criado, regravado ou apagado.
+    $total = [long]0; $quantidade = 0; $maisNovo = [long]0
+    $itens = @(Get-ChildItem -LiteralPath $pastaMundosAlvo -ErrorAction SilentlyContinue | Where-Object { $_.Name -in "$nomeMundo.wld", "$nomeMundo.twld", "$nomeMundo.terravoxel" })
+    foreach ($item in $itens) {
+        $arquivos = if ($item.PSIsContainer) { @(Get-ChildItem -LiteralPath $item.FullName -Recurse -File -ErrorAction SilentlyContinue) } else { @($item) }
+        foreach ($arq in $arquivos) {
+            $quantidade++
+            $total += [long]$arq.Length
+            if ($arq.LastWriteTimeUtc.Ticks -gt $maisNovo) { $maisNovo = $arq.LastWriteTimeUtc.Ticks }
+        }
+    }
+    return "$quantidade|$total|$maisNovo"
+}
+
+function Testar-MundoSalvo($pendente, $assinatura, $agora) {
+    # Pronto quando o mundo mudou depois do comando save e ficou 3 s sem mudar.
+    # Sem nenhuma mudança, espera 15 s (mundo já salvo). Limite total: 120 s.
+    if ($assinatura -ne $pendente.Ultima) {
+        $pendente.Ultima = $assinatura
+        $pendente.UltimaMudanca = $agora
+        $pendente.Mudou = $true
+    }
+    $espera = ($agora - $pendente.Inicio).TotalSeconds
+    if ($espera -ge 120) { return $true }
+    $parado = ($agora - $pendente.UltimaMudanca).TotalSeconds
+    return (($pendente.Mudou -and $parado -ge 3) -or ((-not $pendente.Mudou) -and $espera -ge 15))
 }
 
 function Ler-WorkshopInstalados($caminhoAcf) {
@@ -558,7 +603,11 @@ $cfg['password'] = $senha
 # Backup rápido do mundo (Fastest acelera bastante com a pasta .terravoxel)
 $backups = Join-Path $PSScriptRoot 'backups'
 if (-not $SemBackup) {
-    $destino = Invoke-WorldBackup $pastaMundos $nome $backups $Manter
+    try {
+        $destino = Invoke-WorldBackup $pastaMundos $nome $backups $Manter
+    } catch {
+        Parar "Não foi possível fazer o backup: $($_.Exception.Message)`nPara ligar mesmo assim, sem backup, use: start-server.bat -SemBackup"
+    }
     Write-Host "`nBackup criado: $destino" -ForegroundColor Gray
 }
 
@@ -583,6 +632,9 @@ if ($modoEscolhido -eq 'steam') {
     $opcoes = @('-nosteam')
     $ipConvite = Obter-IpConvite
     $convite = "$nome (3D Terraria) ON! IP: $ipConvite | Porta: $porta | Senha: $senha"
+    if (Eh-IpPrivado $ipConvite) {
+        Write-Warning "O IP $ipConvite só funciona para quem está na mesma rede. Para amigos de fora, use o modo Steam, o Tailscale ou o seu IP público com a porta aberta no roteador."
+    }
     Write-Warning "Modo IP expõe a porta TCP $porta. Compartilhe o IP apenas com amigos de confiança (ou prefira o modo Steam / Tailscale)."
 }
 
@@ -594,11 +646,11 @@ try {
     # Sem clipboard disponível no ambiente.
 }
 
-Write-Host 'Para desligar salvando o mundo, digite: exit (ou aperte Ctrl+C)' -ForegroundColor Yellow
 $iniciar = if ($env:OS -eq 'Windows_NT') { 'start-tModLoaderServer.bat' } else { 'start-tModLoaderServer.sh' }
 $dashScript = Join-Path $PSScriptRoot 'dashboard.ps1'
 
 if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
+    Write-Host 'Para desligar salvando o mundo, digite: exit (sem o painel, Ctrl+C e o X podem fechar sem salvar)' -ForegroundColor Yellow
     Push-Location -LiteralPath $PastaTml
     try {
         & (Join-Path $PastaTml $iniciar) @opcoes -config serverconfig-3d.txt
@@ -606,6 +658,7 @@ if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
         Pop-Location
     }
 } else {
+    Write-Host 'Para desligar salvando o mundo, digite: exit (ou aperte Ctrl+C)' -ForegroundColor Yellow
     . $dashScript
     if ($env:OS -eq 'Windows_NT' -and -not ('TerraCraftCloseGuard' -as [type])) {
         try {
@@ -698,6 +751,19 @@ public static class TerraCraftCloseGuard
         }
     }
 
+    function Fazer-BackupPainel($handle) {
+        try {
+            $bkpZip = Invoke-WorldBackup $pastaMundos $nome $backups $Manter
+            $msgBkp = "[Painel] Backup criado: $(Split-Path -Leaf $bkpZip)"
+            Write-Host $msgBkp -ForegroundColor Green
+            Add-DashboardLog $handle.State $msgBkp 'ready'
+        } catch {
+            $msgErr = "[Painel] Backup falhou: $($_.Exception.Message)"
+            Write-Host $msgErr -ForegroundColor Red
+            Add-DashboardLog $handle.State $msgErr 'error'
+        }
+    }
+
     $logsDir = Join-Path $PSScriptRoot 'logs'
     New-Item -ItemType Directory -Force -Path $logsDir | Out-Null
     $logPath = Join-Path $logsDir ("server-{0:yyyyMMdd-HHmmss}.log" -f (Get-Date))
@@ -714,7 +780,7 @@ public static class TerraCraftCloseGuard
         try {
             $dashHandle = Start-DashboardServer $dashState $dashPort
             Write-Host ("Dashboard local: {0}" -f $dashHandle.Url) -ForegroundColor Cyan
-            Add-DashboardLog $dashState "Dashboard started on http://127.0.0.1:$dashPort/" 'ready'
+            Add-DashboardLog $dashState "Painel iniciado em http://127.0.0.1:$dashPort/" 'ready'
         } catch {
             Write-Warning ("Não foi possível iniciar o dashboard local: {0}" -f $_.Exception.Message)
             $dashHandle = $null
@@ -742,7 +808,7 @@ public static class TerraCraftCloseGuard
     $proc = New-Object Diagnostics.Process
     $proc.StartInfo = $psi
     $consoleBuf = ''
-    $pendingBackupAt = $null
+    $pendingBackup = $null
     $serverExitCode = 0
     $dashReadyShown = $false
     $stoppingSent = $false
@@ -772,7 +838,7 @@ public static class TerraCraftCloseGuard
                     Write-Host $line
                     if ($dashHandle) {
                         Add-DashboardLog $dashHandle.State $line
-                        if (-not $dashReadyShown -and $line -match 'Server started|Servidor inicializado\.?') {
+                        if (-not $dashReadyShown -and (Get-LogLevel $line) -eq 'ready') {
                             $dashReadyShown = $true
                             Write-Host ''
                             Write-Host 'Dashboard local pronto (Ctrl+clique para abrir):' -ForegroundColor Green
@@ -815,24 +881,29 @@ public static class TerraCraftCloseGuard
                 while ($dashHandle.State.actionQueue.Count -gt 0) {
                     $act = [string]$dashHandle.State.actionQueue.Dequeue()
                     if ($act -eq 'backup') {
-                        Send-ServerStdin $proc 'save'
-                        $pendingBackupAt = (Get-Date).AddSeconds(2)
+                        if (-not $pendingBackup) {
+                            $agora = Get-Date
+                            $pendingBackup = @{
+                                Inicio        = $agora
+                                Ultima        = (Obter-AssinaturaMundo $pastaMundos $nome)
+                                UltimaMudanca = $agora
+                                Mudou         = $false
+                                Proxima       = $agora.AddSeconds(1)
+                            }
+                            Send-ServerStdin $proc 'save'
+                        }
                     }
                     $didWork = $true
                 }
 
-                if ($pendingBackupAt -and (Get-Date) -ge $pendingBackupAt) {
-                    $pendingBackupAt = $null
-                    try {
-                        $bkpZip = Invoke-WorldBackup $pastaMundos $nome $backups $Manter
-                        $msgBkp = "[Dashboard] Backup created: $(Split-Path -Leaf $bkpZip)"
-                        Write-Host $msgBkp -ForegroundColor Green
-                        Add-DashboardLog $dashHandle.State $msgBkp 'ready'
-                    } catch {
-                        $msgErr = "[Dashboard] Backup failed: $($_.Exception.Message)"
-                        Write-Host $msgErr -ForegroundColor Red
-                        Add-DashboardLog $dashHandle.State $msgErr 'error'
-                    }
+                $mundoPronto = $false
+                if ($pendingBackup -and (Get-Date) -ge $pendingBackup.Proxima) {
+                    $mundoPronto = Testar-MundoSalvo $pendingBackup (Obter-AssinaturaMundo $pastaMundos $nome) (Get-Date)
+                    $pendingBackup.Proxima = (Get-Date).AddSeconds(1)
+                }
+                if ($mundoPronto) {
+                    $pendingBackup = $null
+                    Fazer-BackupPainel $dashHandle
                     $didWork = $true
                 }
             }
@@ -924,6 +995,11 @@ public static class TerraCraftCloseGuard
             } catch {}
         }
         try { $serverExitCode = $proc.ExitCode } catch {}
+        # Servidor desligado com um backup pedido: o mundo já foi salvo, então conclui agora.
+        if ($pendingBackup -and $dashHandle) {
+            $pendingBackup = $null
+            Fazer-BackupPainel $dashHandle
+        }
     } finally {
         if ($env:OS -eq 'Windows_NT' -and ('TerraCraftCloseGuard' -as [type])) {
             [TerraCraftCloseGuard]::Disarm()
@@ -933,7 +1009,7 @@ public static class TerraCraftCloseGuard
         }
         if ($dashHandle) {
             $dashHandle.State.state = 'stopped'
-            Add-DashboardLog $dashHandle.State '[Dashboard] Server process exited.' 'warn'
+            Add-DashboardLog $dashHandle.State '[Painel] O servidor foi encerrado.' 'warn'
         }
         try {
             if ($proc -and -not $proc.HasExited) {
