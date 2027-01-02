@@ -1,6 +1,12 @@
 name: Sync Guide2Achieve
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - tmodloader.patch
+      - servidor-terraria-3d/**
+      - assets/terracraft-logo.png
   schedule:
     - cron: '0 */6 * * *'
   workflow_dispatch:
@@ -37,6 +43,7 @@ jobs:
           persist-credentials: false
       - id: info
         env:
+          EVENT_NAME: ${{ github.event_name }}
           FORCE_SYNC: ${{ github.event.inputs.force || 'false' }}
         run: |
           upstream_sha="$(git ls-remote https://github.com/Taresu/Guide2Achieve.git refs/heads/main | awk '{print $1}')"
@@ -54,7 +61,7 @@ jobs:
             changed="true"
           fi
           should_sync="false"
-          if [[ "$changed" == "true" || "$FORCE_SYNC" == "true" ]]; then
+          if [[ "$changed" == "true" || "$FORCE_SYNC" == "true" || "$EVENT_NAME" == "push" ]]; then
             should_sync="true"
           fi
           echo "upstream_sha=$upstream_sha" >> "$GITHUB_OUTPUT"
@@ -161,7 +168,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     permissions:
-      contents: read
+      contents: write
       id-token: write
       attestations: write
     env:
@@ -221,6 +228,29 @@ jobs:
             if (Test-Path $errorLog) { Get-Content $errorLog }
             throw "Portable smoke test failed: $($process.ExitCode)"
           }
+      - name: Create portable Client and Server zips
+        shell: pwsh
+        run: |
+          $stageClient = 'stage-client'
+          $stageServer = 'stage-server'
+          if (Test-Path -LiteralPath $stageClient) { Remove-Item -LiteralPath $stageClient -Recurse -Force }
+          if (Test-Path -LiteralPath $stageServer) { Remove-Item -LiteralPath $stageServer -Recurse -Force }
+
+          # Client package: Guide2Achieve portable + offline PT-BR friend guide + logo
+          New-Item -ItemType Directory -Force -Path "$stageClient/Guide2Achieve", "$stageClient/guia", "$stageClient/assets" | Out-Null
+          Copy-Item -Path '_upstream_g2a/dist/Guide2Achieve/*' -Destination "$stageClient/Guide2Achieve/" -Recurse -Force
+          Copy-Item -Path 'servidor-terraria-3d/COMO-ENTRAR.html', 'servidor-terraria-3d/COMO-ENTRAR.md' -Destination "$stageClient/guia/" -Force
+          Copy-Item -Path 'assets/terracraft-logo.png' -Destination "$stageClient/assets/" -Force
+          Compress-Archive -Path "$stageClient/*" -DestinationPath 'TerraCraft-Client-Windows.zip' -Force
+
+          # Server package: tracked launcher/config/guides only (no backups or local secrets) + logo
+          New-Item -ItemType Directory -Force -Path "$stageServer/servidor-terraria-3d", "$stageServer/assets" | Out-Null
+          $serverFiles = @('iniciar-3d.bat', 'servidor3d.ps1', 'configuracao.txt', 'LEIA-ME.txt', 'COMO-ENTRAR.md', 'COMO-ENTRAR.html')
+          foreach ($f in $serverFiles) {
+            Copy-Item -LiteralPath "servidor-terraria-3d/$f" -Destination "$stageServer/servidor-terraria-3d/" -Force
+          }
+          Copy-Item -Path 'assets/terracraft-logo.png' -Destination "$stageServer/assets/" -Force
+          Compress-Archive -Path "$stageServer/*" -DestinationPath 'TerraCraft-Server-Windows.zip' -Force
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         id: upload-portable
         with:
@@ -232,8 +262,47 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: _upstream_g2a/dist/Guide2Achieve/Guide2Achieve.exe
-      - name: Attest the portable zip
+      - name: Attest the Client zip
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
-          subject-name: Guide2Achieve-tModLoader-Windows-portable.zip
-          subject-digest: sha256:${{ steps.upload-portable.outputs.artifact-digest }}
+          subject-path: TerraCraft-Client-Windows.zip
+      - name: Attest the Server zip
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: TerraCraft-Server-Windows.zip
+      - name: Publish portable Windows release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $versionLine = Get-Content -LiteralPath '_upstream_g2a/pyproject.toml' -Encoding UTF8 |
+            Where-Object { $_ -match '^version\s*=\s*"([^"]+)"' } | Select-Object -First 1
+          if (-not ($versionLine -match '^version\s*=\s*"([^"]+)"')) {
+            throw 'Could not determine version from pyproject.toml.'
+          }
+          $version = $Matches[1]
+          if ($version -notmatch '^[0-9A-Za-z._-]+$') {
+            throw "Unexpected version format in pyproject.toml: $version"
+          }
+          $shortSha = $env:UPSTREAM_SHA.Substring(0, 7)
+          $tag = 'terracraft-latest'
+          $clientZip = 'TerraCraft-Client-Windows.zip'
+          $serverZip = 'TerraCraft-Server-Windows.zip'
+          $title = "TerraCraft (Guide2Achieve v$version / $shortSha)"
+          $notes = @"
+          Two ready-to-use Windows packages synced with Guide2Achieve v$version (``$shortSha``) + ``tmodloader.patch``:
+
+          - **Joining a server (Client):** download ``TerraCraft-Client-Windows.zip`` — extract it and run ``Guide2Achieve/Guide2Achieve.exe`` before playing. Includes the offline PT-BR guide at ``guia/COMO-ENTRAR.html``.
+          - **Hosting a server (Host):** download ``TerraCraft-Server-Windows.zip`` — extract it and run ``servidor-terraria-3d/iniciar-3d.bat``. (Also grab the Client ZIP if you want Guide2Achieve on the same PC.)
+          "@
+
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $clientZip $serverZip --clobber --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) { throw 'Failed to upload release zips.' }
+            gh release edit $tag --title $title --notes $notes --latest --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) { throw 'Failed to update release metadata.' }
+          } else {
+            gh release create $tag $clientZip $serverZip --title $title --notes $notes --latest --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) { throw 'Failed to create TerraCraft release.' }
+          }

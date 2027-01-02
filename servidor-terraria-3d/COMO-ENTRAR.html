@@ -204,10 +204,17 @@
           </div>
         </li>
         <li>
-          <em>(Opcional)</em> Se o host avisar que ativou conquistas na Steam, inscreva-se também no <strong>Steam Achievement Fix</strong> (comando atual no chat: <code>/saf push</code>):
+          <strong>Steam Achievement Fix</strong> (para enviar conquistas do tModLoader para a Steam e para a Sala de Troféus — se estiver ativo no servidor, todos precisam ativar; comando atual no chat: <code>/saf push</code>, além de sincronizar ao fechar o jogo):
           <div class="actions">
             <a class="btn btn-steam" href="steam://url/CommunityFilePage/3021379176">Abrir na Steam</a>
             <a class="btn btn-web" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176" target="_blank" rel="noopener noreferrer">Abrir no navegador</a>
+          </div>
+        </li>
+        <li>
+          <strong>Guide2Achieve</strong> (troféus, painel in-game e Platina no 3D Terraria — download direto, sem login no GitHub): o pacote <strong>Cliente</strong> inclui <code>Guide2Achieve/Guide2Achieve.exe</code> e este guia offline em <code>guia/COMO-ENTRAR.html</code>. Extraia o <code>.zip</code> e abra o <code>Guide2Achieve.exe</code> antes de jogar. Ele acompanha o 3D Terraria separadamente (progresso "do zero") e preenche a data real da Steam quando a conquista também estiver liberada lá, sem repetir o pop-up.
+          <div class="actions">
+            <a class="btn btn-steam" href="https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip" target="_blank" rel="noopener noreferrer">Baixar Cliente (.zip)</a>
+            <a class="btn btn-web" href="https://github.com/Taresu/TerraCraft/releases/tag/terracraft-latest" target="_blank" rel="noopener noreferrer">Página da Release</a>
           </div>
         </li>
       </ol>
@@ -220,7 +227,7 @@
       <h2>2. Como entrar</h2>
       <ul>
         <li>
-          <strong>Pela Steam (recomendado):</strong> abra a lista de amigos, clique com o botão direito no nome do host → <strong>Entrar no jogo</strong> (ou no tModLoader em <strong>Multiplayer → Join via Steam</strong>) e digite a senha enviada.
+          <strong>Pela Steam (recomendado, sem senha):</strong> abra a lista de amigos, clique com o botão direito no nome do host → <strong>Entrar no jogo</strong> (ou no tModLoader em <strong>Multiplayer → Join via Steam</strong>).
         </li>
         <li>
           <strong>Por IP (só se o host mandar IP/porta):</strong> abra o tModLoader → <strong>Multiplayer → Join via IP</strong> → informe o IP, a porta e a senha.
@@ -229,7 +236,28 @@
     </section>
 
     <section>
-      <h2>3. Se der erro de versão do mod</h2>
+      <h2>3. Primeira vez no 3D (controles e multiplayer)</h2>
+      <ul>
+        <li>
+          <strong>Configurar as teclas 3D (só uma vez):</strong> ao entrar pela primeira vez, <strong>Free Cursor</strong> (cursor livre), <strong>Crouch</strong> (agachar), <strong>Third Person Camera</strong> (câmera em 3ª pessoa) e <strong>3D Settings</strong> (configurações 3D) vêm sem tecla definida. Abra <strong>Settings → Controls</strong> e clique em <strong>Default</strong> (ou escolha as teclas que preferir).
+        </li>
+        <li>
+          <strong>Compartilhado (sincronizado pelo servidor):</strong> terreno, blocos/objetos colocados, portas, fios colocados, posição dos jogadores, criaturas/inimigos (movimento, golpes, dano, mortes e projéteis), drops no chão (um drop no mundo — quem pegar primeiro leva), baús (um jogador por vez), NPCs da vila, progresso dos Eventos Lunares e <strong>Magic Storage</strong>.
+        </li>
+        <li>
+          <strong>Experimental:</strong> invocações (<em>summons</em>) compartilhadas e invasões.
+        </li>
+        <li>
+          <strong>Apenas local (não sincroniza entre jogadores):</strong> simulação de líquidos (água/lava), sinais de fio (circuitos/armadilhas) e máquinas de outros mods.
+        </li>
+      </ul>
+      <div class="note">
+        Se alguma das 4 teclas acima ainda não estiver configurada, o <code>iniciar-3d.bat</code> avisa automaticamente ao ligar o servidor.
+      </div>
+    </section>
+
+    <section>
+      <h2>4. Se der erro de versão do mod</h2>
       <ol>
         <li>Feche o tModLoader.</li>
         <li>

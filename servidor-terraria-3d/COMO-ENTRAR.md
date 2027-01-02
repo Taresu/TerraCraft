@@ -16,9 +16,13 @@ Guia rápido para amigos (somente PC / Steam — celular e consoles não entram;
 2. Inscreva-se no mod **3D Terraria**:
    - Web: https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527
    - Steam nativo (`Win + R`): `steam://url/CommunityFilePage/3856027527`
-3. *(Opcional)* Se o host avisar que ativou conquistas na Steam, inscreva-se também no **Steam Achievement Fix** (comando atual: `/saf push`):
+3. **Steam Achievement Fix** (para enviar suas conquistas do tModLoader para a Steam e para a Sala de Troféus — se o servidor estiver com ele ativo, todos precisam ativar; comando atual no chat: `/saf push`, além de sincronizar ao fechar o jogo):
    - Web: https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176
    - Steam nativo (`Win + R`): `steam://url/CommunityFilePage/3021379176`
+4. **Guide2Achieve** (troféus, painel in-game e Platina no 3D Terraria — download direto, sem precisar de conta no GitHub):
+   - Baixar pacote **Cliente** (`.zip`): https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip
+   - Página da Release (Cliente e Servidor): https://github.com/Taresu/TerraCraft/releases/tag/terracraft-latest
+   - Inclui o `Guide2Achieve/Guide2Achieve.exe` e este guia offline em `guia/COMO-ENTRAR.html`. Extraia o `.zip` e abra `Guide2Achieve/Guide2Achieve.exe` antes de jogar. Ele acompanha o 3D Terraria separadamente (progresso "do zero") e, assim que uma conquista também for liberada na Steam, passa a mostrar a data real da Steam sem repetir o pop-up.
 
 > Ao entrar no servidor pela Steam, o tModLoader sincroniza os mods ativados automaticamente.
 
@@ -26,8 +30,16 @@ Guia rápido para amigos (somente PC / Steam — celular e consoles não entram;
 
 **Não precisa de Hamachi, Tailscale, VPN nem configurar roteador** — basta estar na lista de amigos do host na Steam.
 
-- **Pela Steam (mais fácil):** abra a lista de amigos, clique com o botão direito no nome do host → **Entrar no jogo** (ou no tModLoader em **Multiplayer** → **Join via Steam**) e digite a senha enviada.
+- **Pela Steam (mais fácil, sem senha):** abra a lista de amigos, clique com o botão direito no nome do host → **Entrar no jogo** (ou no tModLoader em **Multiplayer** → **Join via Steam**).
 - **Por IP (só se o host mandar IP/porta):** abra o tModLoader → **Multiplayer** → **Join via IP** → informe o IP, a porta e a senha.
+
+## Primeira vez no 3D (controles e multiplayer)
+
+- **Configurar as teclas 3D (só uma vez):** ao entrar pela primeira vez, **Free Cursor** (cursor livre), **Crouch** (agachar), **Third Person Camera** (câmera em 3ª pessoa) e **3D Settings** (configurações 3D) vêm sem tecla definida. Abra **Settings → Controls** e clique em **Default** (ou escolha as teclas que preferir).
+- **O que sincroniza no multiplayer 3D:**
+  - **Compartilhado (sincronizado pelo servidor):** terreno, blocos/objetos colocados, portas, fios colocados, posição dos jogadores, criaturas/inimigos (movimento, golpes, dano, mortes e projéteis), drops no chão (um drop no mundo — quem pegar primeiro leva), baús (um jogador por vez), NPCs da vila, progresso dos Eventos Lunares e **Magic Storage**.
+  - **Experimental:** invocações (*summons*) compartilhadas e invasões.
+  - **Apenas local (não sincroniza entre jogadores):** simulação de líquidos (água/lava), sinais de fio (circuitos/armadilhas) e máquinas de outros mods.
 
 ## Se der erro de versão do mod
 

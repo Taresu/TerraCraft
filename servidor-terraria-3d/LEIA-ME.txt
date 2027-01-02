@@ -24,18 +24,19 @@ LIGAR (1 ENTER)
    - Modo IP: ativa UPnP automaticamente (mesma rede, Tailscale ou porta TCP 7777).
    - O padrão usa npcstream=0 (mais suave para inimigos/chefes com poucos amigos);
      se a internet for limitada, defina npcstream=30 ou 60 em configuracao.local.txt.
-   - Ao ligar, ele verifica mods ativos, atualizações na Oficina Steam (3D
-     Terraria e, se instalado/ativo, Steam Achievement Fix), porta TCP em uso
-     e Steam aberta (no modo Steam). Use -SemChecarMods para pular a checagem.
-   - O convite pronto (com senha) é copiado para a área de transferência (Ctrl+V).
+   - Ao ligar, ele verifica mods ativos, controles 3D ainda sem tecla definida
+     (input profiles.json), atualizações na Oficina Steam (3D Terraria e, se
+     instalado/ativo, Steam Achievement Fix), porta TCP em uso e Steam aberta
+     (no modo Steam). Use -SemChecarMods para pular a checagem da Oficina.
+   - O convite pronto (sem senha no modo Steam; com senha no modo IP) é copiado para a área de transferência (Ctrl+V).
 2. Para desligar salvando o mundo, digite: exit. Fechar no X pode perder progresso.
 
 CONFIGURAÇÃO E GIT
 - configuracao.txt: ajustes padrão versionados no Git (não altere a senha ali).
 - configuracao.local.txt: opcional, só para ajustes locais deste PC (ignorado
   pelo Git). Coloque apenas as linhas chave=valor que quiser sobrescrever.
-- senha.txt: senha gerada automaticamente na primeira vez (ignorada pelo Git).
-  Para trocar a senha, apague senha.txt ou defina password= em configuracao.local.txt.
+- senha.txt: senha gerada automaticamente apenas no modo IP (ignorada pelo Git).
+  No modo Steam não há senha por padrão; para trocar (ou ativar na Steam), apague senha.txt ou defina password= em configuracao.local.txt.
 - preferencias.json: guarda o último mundo e modo escolhidos (ignorado pelo Git).
 
 ENTRAR
@@ -54,6 +55,17 @@ Para pular o backup numa execução, rode: iniciar-3d.bat -SemBackup
 
 LIMITES
 - O multiplayer do 3D Terraria é experimental, segundo o autor.
+- Controles 3D (primeira vez): Free Cursor, Crouch, Third Person Camera e
+  3D Settings começam sem tecla definida. No tModLoader, abra
+  Settings > Controls e clique em Default (ou defina manualmente).
+- Sincronização no multiplayer 3D:
+  * Compartilhado: terreno, blocos/objetos colocados, portas, fios colocados,
+    posição dos jogadores, criaturas (movimento, golpes, dano, mortes e
+    projéteis), drops (um no mundo; quem pegar primeiro leva), baús (um jogador
+    por vez), NPCs da vila, Eventos Lunares e Magic Storage.
+  * Experimental: invocações (summons) compartilhadas e invasões.
+  * Apenas local (não sincroniza): simulação de líquidos (água/lava), sinais
+    de fio (circuitos/armadilhas) e máquinas de outros mods.
 - O autor recomenda jogar o 3D Terraria isolado (standalone), listando
   compatibilidade oficial apenas com: Magic Storage, Quality of Terraria,
   Pixelated Backgrounds, Munchies Consumables Checklist, Begone, Evil! e
@@ -65,12 +77,21 @@ LIMITES
 CONQUISTAS (GUIDE2ACHIEVE / STEAM ACHIEVEMENT FIX)
 - Guide2Achieve (com tmodloader.patch): lê direto o achievements.dat do
   tModLoader e mostra troféus/painel/Platina sem precisar do Steam Achievement
-  Fix. Limites: ~115 conquistas na Platina (contra 137 na Steam), fora da Sala
-  de Troféus, sem conquistas de mods e só com data se o app estiver aberto.
-- Steam Achievement Fix (opcional): https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176
-  Serve apenas para tentar enviar conquistas à Steam ao fechar o jogo (comando
-  atual no chat: /saf push). Há relatos mistos de funcionamento. Como é um mod
-  dos dois lados, todos os jogadores devem ativá-lo também.
+  Fix. Trata o tModLoader separadamente (progresso "do zero" no 3D) e preenche
+  a data real da Steam automaticamente quando a conquista também está liberada
+  lá. Limites: ~115 conquistas na Platina (contra 137 na Steam), fora da Sala
+  de Troféus e sem conquistas de mods.
+  Download direto — Cliente (Guide2Achieve + guia offline, sem login no GitHub):
+  https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip
+  Download direto — Servidor (este launcher):
+  https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Server-Windows.zip
+  Página da Release:
+  https://github.com/Taresu/TerraCraft/releases/tag/terracraft-latest
+- Steam Achievement Fix: https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176
+  Sincroniza conquistas do tModLoader com o Terraria na Steam (comando atual
+  no chat: /saf push, e ao fechar o jogo), fazendo-as aparecer na Steam e na
+  Sala de Troféus. Há relatos mistos de funcionamento. Como é um mod dos dois
+  lados, todos os jogadores devem ativá-lo também se estiver ativo no servidor.
 
 FONTES
 - Mod: https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527
