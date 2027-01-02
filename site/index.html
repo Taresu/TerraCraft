@@ -85,10 +85,29 @@
     ]
   }
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
   <style>
+    @font-face {
+      font-family: "JetBrains Mono";
+      src: url("assets/fonts/jetbrains-mono.woff2") format("woff2");
+      font-weight: 400 600;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Plus Jakarta Sans";
+      src: url("assets/fonts/plus-jakarta-sans.woff2") format("woff2");
+      font-weight: 400 700;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Space Grotesk";
+      src: url("assets/fonts/space-grotesk.woff2") format("woff2");
+      font-weight: 600 700;
+      font-display: swap;
+    }
+
     :root {
       --cavern: #101b15;
       --canopy: #16261d;
@@ -654,7 +673,7 @@
           Pacote pronto para PC / Steam com tModLoader, checagem automática de mods e troféus ao vivo no Guide2Achieve. Sem Hamachi, sem VPN e sem senha no modo Steam.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip">Baixar Pacote Cliente (.zip)</a>
+          <a class="btn btn-primary" href="https://github.com/Taresu/TerraCraft/releases/latest/download/TerraCraft-Client-Windows.zip">Baixar Pacote Cliente (.zip)</a>
           <a class="btn btn-ghost" href="https://github.com/Taresu/TerraCraft" target="_blank" rel="noopener noreferrer">Ver no GitHub</a>
         </div>
         <p class="hero-note">Somente PC (Windows / Steam). Celular e consoles não entram (no Switch, a alternativa é jogar via Moonlight).</p>
@@ -786,7 +805,7 @@
             <p>Baixe <code>TerraCraft-Server-Windows.zip</code>, extraia e execute <code>server/start-server.bat</code>. Ele faz backup automático com a pasta <code>.terravoxel</code>, checa atualizações na Oficina Steam e mostra na janela o link do painel local, com log ao vivo em <code>127.0.0.1</code>. Para desligar salvando o mundo, clique em <strong>Parar e salvar</strong> ou digite <code>exit</code>.</p>
           </div>
           <div class="manual-actions">
-            <a class="btn btn-primary" href="https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Server-Windows.zip">Baixar Pacote Servidor (.zip)</a>
+            <a class="btn btn-primary" href="https://github.com/Taresu/TerraCraft/releases/latest/download/TerraCraft-Server-Windows.zip">Baixar Pacote Servidor (.zip)</a>
             <a class="btn btn-ghost" href="https://github.com/Taresu/TerraCraft/blob/main/docs/hosting.md" target="_blank" rel="noopener noreferrer">Guia do host</a>
           </div>
         </div>
