@@ -1,3 +1,5 @@
 Broadcasts unlocked Terraria achievements to multiplayer chat in real time, localized per player.
 
+When Steam Achievement Fix (FixedAchievements) is enabled, it also automatically runs /saf push silently after entering a world or unlocking an achievement.
+
 No world generation, rendering, or gameplay hooks are touched, keeping it lightweight and safe alongside 3D Terraria (TerraVoxel).

@@ -174,7 +174,7 @@ function Checar-AtualizacoesWorkshop($pastaTmlAlvo, $listaModsAtivos) {
 
     $instalados = Ler-WorkshopInstalados $caminhoAcf
     $idsChecar = @('3856027527') # 3D Terraria
-    if (($listaModsAtivos -contains 'SteamAchievementFix') -or $instalados.ContainsKey('3021379176')) {
+    if (($listaModsAtivos -contains 'FixedAchievements') -or ($listaModsAtivos -contains 'SteamAchievementFix') -or $instalados.ContainsKey('3021379176')) {
         $idsChecar += '3021379176' # Steam Achievement Fix
     }
 
@@ -367,8 +367,8 @@ if ($modsAtivos -notcontains 'TerraVoxel') {
 } else {
     Checar-Controles3D $PastaSaves
 }
-if ($modsAtivos -contains 'SteamAchievementFix') {
-    Write-Host 'Steam Achievement Fix detectado: todos os jogadores também devem ativá-lo.' -ForegroundColor Gray
+if (($modsAtivos -contains 'FixedAchievements') -or ($modsAtivos -contains 'SteamAchievementFix')) {
+    Write-Host 'Steam Achievement Fix (FixedAchievements) detectado: todos os jogadores também devem ativá-lo.' -ForegroundColor Gray
 }
 if (-not $SemChecarMods) {
     Checar-AtualizacoesWorkshop $PastaTml $modsAtivos
