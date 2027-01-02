@@ -4,19 +4,21 @@ Shared instructions for AI coding agents (Antigravity, Codex, Claude Code) worki
 
 ## Language convention
 
-- Repository-level documentation (`README.md`, `AGENTS.md`), workflow text, code comments in new shared tooling, and commit messages are written in **English**.
+- Repository-level documentation (`README.md`, `docs/*.md`, `AGENTS.md`), workflow text, code comments in new shared tooling, and commit messages are written in **English**.
 - Friend-facing guides (`servidor-terraria-3d/COMO-ENTRAR.md` and `servidor-terraria-3d/COMO-ENTRAR.html`) and player-facing server defaults/prompts in `servidor-terraria-3d/` stay in **Portuguese (Brazil)** (`language=pt-BR`, `motd=Bem-vindos ao TerraCraft!`).
 
 ## Repository structure
 
+- `cliente-terraria-3d/` — guided Windows client launcher (`Jogar-TerraCraft.bat`, `cliente3d.ps1`) that checks tModLoader, required Workshop mods (`3856027527` and `3021379176`), `Guide2Achieve.exe`, and 3D controls before launching the game.
 - `servidor-terraria-3d/` — Windows dedicated server launcher and configuration (`iniciar-3d.bat`, `servidor3d.ps1`, `configuracao.txt`, `LEIA-ME.txt`, `COMO-ENTRAR.md`, `COMO-ENTRAR.html`).
+- `docs/` — modular English documentation (`joining.md`, `hosting.md`, `3d-and-achievements.md`, `maintainers.md`).
 - `tmodloader.patch` — patch implementing tModLoader achievement tracking on top of `Guide2Achieve`.
 - `.guide2achieve-base` — full commit SHA of `Taresu/Guide2Achieve` `main` currently synced with `tmodloader.patch`.
 - `atualizar-guide2achieve.sh` and `atualizar-guide2achieve.ps1` — clone (first run) and update the gitignored local `Guide2Achieve/` checkout from `Taresu/Guide2Achieve` `main`.
 - `scripts/check_workshop_updates.py` and `.3d-terraria-state.json` — Steam Workshop update & changelog checker for `3856027527` and `3021379176`.
 - `.github/workflows/watch-3d-terraria.yml` — checks Workshop updates 3×/day (`0 */8 * * *`), updates `.3d-terraria-state.json`, and opens a GitHub Issue with release notes + host checklist + PT-BR friend notice.
-- `.github/workflows/sync-guide2achieve.yml` — automatic upstream sync (every 6h, `workflow_dispatch`, `repository_dispatch`, and pushes to `tmodloader.patch`, `servidor-terraria-3d/**`, or `assets/terracraft-logo.png`), Linux + Windows tests, portable Windows builds, and public rolling GitHub Release (`terracraft-latest`) publishing both `TerraCraft-Client-Windows.zip` and `TerraCraft-Server-Windows.zip`.
-- `.github/workflows/test-servidor.yml` and `tests/test-servidor3d.ps1` — automated launcher test suite on Windows PowerShell 5.1, PowerShell 7+, and Linux checks.
+- `.github/workflows/sync-guide2achieve.yml` — automatic upstream sync (every 6h, `workflow_dispatch`, `repository_dispatch`, and pushes to `tmodloader.patch`, `cliente-terraria-3d/**`, `servidor-terraria-3d/**`, or `assets/terracraft-logo.png`), Linux + Windows tests, portable Windows builds, and public rolling GitHub Release (`terracraft-latest`) publishing both `TerraCraft-Client-Windows.zip` and `TerraCraft-Server-Windows.zip`.
+- `.github/workflows/test-servidor.yml`, `tests/test-servidor3d.ps1`, and `tests/test-cliente3d.ps1` — automated launcher test suites on Windows PowerShell 5.1, PowerShell 7+, and Linux checks.
 - `assets/terracraft-logo.png` — project logo used in `README.md`, `COMO-ENTRAR.md`, and `COMO-ENTRAR.html`.
 - `AGENTS.md` and `CLAUDE.md` — shared agent instructions (`CLAUDE.md` imports `@AGENTS.md`).
 
@@ -58,8 +60,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-servidor3d.ps1 # 
 
 ## Windows script rules (PowerShell 5.1+)
 
-- Keep `servidor-terraria-3d/servidor3d.ps1`, `atualizar-guide2achieve.ps1`, and `tests/test-servidor3d.ps1` compatible with **Windows PowerShell 5.1** and **PowerShell 7+**: do not use PS7-only operators (`??`, `?:`, `&&`, `||`).
-- Preserve UTF-8 handling and keep `chcp 65001 >nul` in `iniciar-3d.bat`.
+- Keep `cliente-terraria-3d/cliente3d.ps1`, `servidor-terraria-3d/servidor3d.ps1`, `atualizar-guide2achieve.ps1`, `tests/test-cliente3d.ps1`, and `tests/test-servidor3d.ps1` compatible with **Windows PowerShell 5.1** and **PowerShell 7+**: do not use PS7-only operators (`??`, `?:`, `&&`, `||`).
+- Preserve UTF-8 handling and keep `chcp 65001 >nul` in `iniciar-3d.bat` and `Jogar-TerraCraft.bat`.
 
 ## Guide2Achieve synchronization rules
 

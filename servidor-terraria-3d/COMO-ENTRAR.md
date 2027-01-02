@@ -19,10 +19,11 @@ Guia rápido para amigos (somente PC / Steam — celular e consoles não entram;
 3. **Steam Achievement Fix** (para enviar suas conquistas do tModLoader para a Steam e para a Sala de Troféus — se o servidor estiver com ele ativo, todos precisam ativar; comando atual no chat: `/saf push`, além de sincronizar ao fechar o jogo):
    - Web: https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176
    - Steam nativo (`Win + R`): `steam://url/CommunityFilePage/3021379176`
-4. **Guide2Achieve** (troféus, painel in-game e Platina no 3D Terraria — download direto, sem precisar de conta no GitHub):
+4. **Guide2Achieve e iniciador guiado** (troféus, painel in-game e Platina no 3D Terraria — download direto, sem precisar de conta no GitHub):
    - Baixar pacote **Cliente** (`.zip`): https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip
    - Página da Release (Cliente e Servidor): https://github.com/Taresu/TerraCraft/releases/tag/terracraft-latest
-   - Inclui o `Guide2Achieve/Guide2Achieve.exe` e este guia offline em `guia/COMO-ENTRAR.html`. Extraia o `.zip` e abra `Guide2Achieve/Guide2Achieve.exe` antes de jogar. Ele acompanha o 3D Terraria separadamente (progresso "do zero") e, assim que uma conquista também for liberada na Steam, passa a mostrar a data real da Steam sem repetir o pop-up.
+   - Extraia o `.zip` inteiro e abra **`Jogar-TerraCraft.bat`**! Ele verifica automaticamente se a **Steam**, o **tModLoader**, o **3D Terraria**, o **Steam Achievement Fix** e os **controles 3D** estão instalados/configurados, abre o **`Guide2Achieve.exe`** e inicia o jogo. *(Se o Windows mostrar o aviso azul do SmartScreen na 1ª vez, clique em **Mais informações → Executar assim mesmo**.)*
+   - O `Guide2Achieve` acompanha o 3D Terraria separadamente (progresso "do zero") e, assim que uma conquista também for liberada na Steam, passa a mostrar a data real da Steam sem repetir o pop-up. Este guia offline também vai junto em `guia/COMO-ENTRAR.html`.
 
 > Ao entrar no servidor pela Steam, o tModLoader sincroniza os mods ativados automaticamente.
 

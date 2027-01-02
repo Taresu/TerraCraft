@@ -1,0 +1,53 @@
+# Maintainers Guide (Repository, Automation & Security)
+
+## Repository structure
+
+- `cliente-terraria-3d/` — guided Windows client launcher (`Jogar-TerraCraft.bat`, `cliente3d.ps1`).
+- `servidor-terraria-3d/` — Windows dedicated server launcher, defaults, and PT-BR guides (`iniciar-3d.bat`, `servidor3d.ps1`, `configuracao.txt`, `LEIA-ME.txt`, `COMO-ENTRAR.md`, `COMO-ENTRAR.html`).
+- `docs/` — modular English documentation (`joining.md`, `hosting.md`, `3d-and-achievements.md`, `maintainers.md`).
+- `tmodloader.patch` & `.guide2achieve-base` — patch and synced `Taresu/Guide2Achieve` `main` commit SHA.
+- `atualizar-guide2achieve.ps1` / `atualizar-guide2achieve.sh` — clone (first run) and rebase the local gitignored `Guide2Achieve/` checkout onto upstream `main`.
+- `tests/test-servidor3d.ps1` & `tests/test-cliente3d.ps1` — launcher test suites (Windows PowerShell 5.1 & PowerShell 7+).
+- `scripts/check_workshop_updates.py` & `.3d-terraria-state.json` — stdlib-only Steam Workshop update and changelog checker for `3856027527` and `3021379176`.
+- `assets/terracraft-logo.png` — logo embedded in `README.md`, `COMO-ENTRAR.md`, and `COMO-ENTRAR.html`.
+
+## Keeping Guide2Achieve synced locally
+
+`Guide2Achieve/` is gitignored and managed as its own clone of `https://github.com/Taresu/Guide2Achieve.git` with a local `tmodloader` branch:
+
+- **Windows (PowerShell):**
+  ```powershell
+  .\atualizar-guide2achieve.ps1
+  ```
+- **Linux:**
+  ```bash
+  ./atualizar-guide2achieve.sh
+  ```
+
+On first run, the script clones `main`, creates branch `tmodloader`, and applies `tmodloader.patch` with 3-way merge (`git am -3`). On subsequent runs, it fetches `origin/main` + tags, rebases `tmodloader`, checks `uv.lock`, runs tests, and regenerates `tmodloader.patch` and `.guide2achieve-base`.
+
+> **OneDrive tip on Windows:** if `uv sync` fails with a hardlink error (`os error 396`), run with `$env:UV_LINK_MODE = 'copy'`.
+
+## GitHub Actions workflows
+
+- [`.github/workflows/sync-guide2achieve.yml`](../.github/workflows/sync-guide2achieve.yml) — runs every 6h, on manual dispatch, and on pushes to `tmodloader.patch`, `cliente-terraria-3d/**`, `servidor-terraria-3d/**`, or `assets/terracraft-logo.png`. Reapplies `tmodloader.patch` against upstream `main`, runs Linux (`xvfb`) + Windows offscreen tests, builds and attests both **`TerraCraft-Client-Windows.zip`** and **`TerraCraft-Server-Windows.zip`**, uploads the 30-day Actions artifact, and publishes both ZIPs to the rolling [`terracraft-latest`](https://github.com/Taresu/TerraCraft/releases/tag/terracraft-latest) Release. Opens a GitHub Issue on merge conflict or test failure.
+- [`.github/workflows/watch-3d-terraria.yml`](../.github/workflows/watch-3d-terraria.yml) — checks Steam Workshop updates 3×/day (`0 */8 * * *`), updates `.3d-terraria-state.json`, and opens a GitHub Issue with sanitized release notes, host checklist, and a PT-BR notice for friends.
+- [`.github/workflows/test-servidor.yml`](../.github/workflows/test-servidor.yml) — runs `tests/test-servidor3d.ps1` and `tests/test-cliente3d.ps1` on Windows PowerShell 5.1 and PowerShell 7+, plus Linux checks for Bash syntax, watcher unit tests, workflow YAML, 40-char SHA pinning, and empty `password=`.
+
+## Local verification before committing
+
+- **PowerShell launchers:**
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-servidor3d.ps1
+  powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-cliente3d.ps1
+  ```
+- **Bash:** `bash -n atualizar-guide2achieve.sh`
+- **Python watcher:** `python3 -m py_compile scripts/check_workshop_updates.py` and `python3 -m unittest discover -s tests -v`
+- **Guide2Achieve tests (Windows):** `$env:QT_QPA_PLATFORM = 'offscreen'; uv --directory Guide2Achieve run --locked pytest`
+
+## Security
+
+- **Server protections:** Steam mode defaults to `-lobby friends` (or `-Lobby private` for invite-only), passwordless with automatic `upnp=0`; IP mode enforces a locally generated **10-character CSPRNG password** (`senha.txt`) and `upnp=1`; `secure=1` (warns if disabled); port range validation (`1..65535`); newline stripping to prevent `serverconfig-3d.txt` directive injection.
+- **No secrets in Git:** `password=` emptiness in `servidor-terraria-3d/configuracao.txt` is enforced in CI; `senha.txt`, `configuracao.local.txt`, `preferencias.json`, `serverconfig-3d.txt`, and `backups/` are gitignored.
+- **Supply-chain integrity:** every GitHub Action in `.github/workflows/*.yml` is pinned to a 40-char commit SHA (enforced in CI), workflows use least-privilege per-job permissions and `persist-credentials: false` on read-only jobs, `uv` and `pyinstaller` are version-pinned with `--locked` installs, and Release ZIPs carry build provenance attestations (`gh attestation verify`).
+- **Prompt-injection & external-data boundaries:** `scripts/check_workshop_updates.py` allows only `https://` requests/redirects to `api.steampowered.com` and `steamcommunity.com`, caps response size, uses only locally allowlisted mod titles, strips ANSI/bidi/control sequences and neutralizes Markdown code-fence breakouts, and wraps Workshop changelog notes in explicit untrusted-data markers inside Issues.

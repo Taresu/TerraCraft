@@ -81,12 +81,14 @@ CONQUISTAS (GUIDE2ACHIEVE / STEAM ACHIEVEMENT FIX)
   a data real da Steam automaticamente quando a conquista também está liberada
   lá. Limites: ~115 conquistas na Platina (contra 137 na Steam), fora da Sala
   de Troféus e sem conquistas de mods.
-  Download direto — Cliente (Guide2Achieve + guia offline, sem login no GitHub):
+  Download direto — Cliente (Jogar-TerraCraft.bat + Guide2Achieve + guia offline):
   https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip
   Download direto — Servidor (este launcher):
   https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Server-Windows.zip
   Página da Release:
   https://github.com/Taresu/TerraCraft/releases/tag/terracraft-latest
+  * Dica: o Jogar-TerraCraft.bat no pacote Cliente checa tModLoader, os dois
+    mods obrigatórios e os controles 3D, e já abre o Guide2Achieve + jogo.
 - Steam Achievement Fix: https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176
   Sincroniza conquistas do tModLoader com o Terraria na Steam (comando atual
   no chat: /saf push, e ao fechar o jogo), fazendo-as aparecer na Steam e na

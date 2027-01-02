@@ -1,0 +1,53 @@
+# 3D Terraria & Achievements Reference
+
+## 3D Terraria (`TerraVoxel`, Workshop ID `3856027527`)
+
+- **Multiplayer status:** marked *experimental* by the author.
+- **Recommended mod setup:** *standalone* mode. Officially supported utility mods are:
+  - **Magic Storage**
+  - **Quality of Terraria**
+  - **Pixelated Backgrounds**
+  - **Munchies Consumables Checklist**
+  - **Begone, Evil!**
+  - **Friendly NPCs Don't Die**
+- **Platforms:** PC only (mobile and consoles cannot join; on Switch, the workaround is streaming via Moonlight).
+- **Updates:** everyone in multiplayer must run the **exact same version**. Always review the [3D Terraria Steam Workshop changelog](https://steamcommunity.com/sharedfiles/filedetails/changelog/3856027527) before updating (check server/client compatibility, multiplayer fixes, new host Gameplay settings, and achievement coverage).
+
+### First-time 3D controls
+
+When entering a 3D world for the first time, these four actions have no key bound yet:
+
+- **Free Cursor**
+- **Crouch**
+- **Third Person Camera**
+- **3D Settings**
+
+Go to **Settings → Controls** and click **Default** (or bind them manually). Both `Jogar-TerraCraft.bat` and `iniciar-3d.bat` automatically read `input profiles.json` and warn about whichever of those four controls are still unbound.
+
+### Multiplayer sync behavior
+
+- **Shared (server-synced):** terrain, placed blocks/objects, doors, placed wires, player positions, creatures (movement, hits, damage, deaths, projectiles), item drops (one drop in the world — first player to reach it gets it), chests (one player at a time, as in vanilla Terraria), town NPCs, Lunar event progress, and **Magic Storage**.
+- **Experimental:** shared summons and invasions.
+- **Local-only (not synced across players):** liquid simulation (water/lava), wire signals (circuits/traps), and other mods' machines.
+
+---
+
+## Guide2Achieve + tModLoader (`tmodloader.patch`)
+
+TerraCraft maintains a patch on top of [Taresu/Guide2Achieve](https://github.com/Taresu/Guide2Achieve) `main` that reads tModLoader's own `achievements.dat` (AES-CBC encrypted BSON) directly — showing trophies, the in-game panel, and Platinum **without requiring Steam Achievement Fix**.
+
+- **Separate progress + Steam timestamp fallback:** tModLoader stays a separate game ("from scratch" 3D progress). Whenever an achievement is unlocked in **both** tModLoader and vanilla Terraria on Steam (e.g., via Steam Achievement Fix), Guide2Achieve automatically borrows the real Steam unlock date from `UserGameStats_<account_id>_105600.bin` when no local timestamp was recorded — without showing duplicate pop-ups in the same session.
+- **How friends get it:** download [**`TerraCraft-Client-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip) (no GitHub login needed) and run `Jogar-TerraCraft.bat`, which launches `Guide2Achieve/Guide2Achieve.exe` automatically.
+- **Known limitations:**
+  - Platinum counts **~115 tModLoader achievements** (vs. 137 on Steam).
+  - tModLoader itself stays outside the Trophy Room (the Trophy Room tracks Steam games only).
+  - Mod-added achievements (`ModName/...`) are ignored.
+  - Real-world gameplay verification on Windows with 3D Terraria is still pending.
+
+---
+
+## Steam Achievement Fix (Workshop ID `3021379176`)
+
+- **Purpose:** attempts to copy tModLoader achievements to vanilla Terraria on Steam when the game closes (current chat command: `/saf push`, not `/pushallachievements`), making them appear on Steam and in Guide2Achieve's Trophy Room.
+- **Requirement:** because it is a mod on both sides, **everyone** connecting must have it enabled whenever the server enables it.
+- **Reliability:** community reports are mixed; Guide2Achieve still displays live tModLoader trophies even without it.
