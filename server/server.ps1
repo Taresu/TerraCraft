@@ -145,8 +145,15 @@ function Ler-WorkshopInstalados($caminhoAcf) {
         }
         if ($profundidade -eq 1 -and $t -match '^"(\d+)"$') {
             $idAtual = $Matches[1]
-        } elseif ($profundidade -eq 2 -and $idAtual -and $t -match '^"timeupdated"\s+"(\d+)"$') {
-            $instalados[$idAtual] = [long]$Matches[1]
+            if (-not $instalados.ContainsKey($idAtual)) {
+                $instalados[$idAtual] = @{ TimeUpdated = [long]0; Manifest = '' }
+            }
+        } elseif ($profundidade -eq 2 -and $idAtual) {
+            if ($t -match '^"timeupdated"\s+"(\d+)"$') {
+                $instalados[$idAtual].TimeUpdated = [long]$Matches[1]
+            } elseif ($t -match '^"manifest"\s+"(\d+)"$') {
+                $instalados[$idAtual].Manifest = $Matches[1]
+            }
         }
     }
     return $instalados
@@ -200,9 +207,17 @@ function Checar-AtualizacoesWorkshop($pastaTmlAlvo, $listaModsAtivos) {
         if (-not $instalados.ContainsKey($id) -or -not $nomesConhecidos.ContainsKey($id)) { continue }
         $titulo = $nomesConhecidos[$id]
         $remoto = [long]$item.time_updated
-        $local = [long]$instalados[$id]
+        $remotoManifest = if ($item.hcontent_file) { [string]$item.hcontent_file } else { '' }
+        $localInfo = $instalados[$id]
+        $local = [long]$localInfo.TimeUpdated
+        $localManifest = [string]$localInfo.Manifest
         $conferidos += $titulo
-        if ($local -lt $remoto) {
+        $estaDesatualizado = if ($localManifest -and $remotoManifest) {
+            ($localManifest -ne $remotoManifest) -and ($local -lt $remoto)
+        } else {
+            ($local -lt $remoto)
+        }
+        if ($estaDesatualizado) {
             $desatualizados += ("  - {0} (instalado: {1} | Oficina: {2})" -f $titulo, (Formatar-Epoch $local), (Formatar-Epoch $remoto))
             if ($id -eq '3856027527') {
                 $desatualizados += '    Changelog: https://steamcommunity.com/sharedfiles/filedetails/changelog/3856027527'
@@ -215,6 +230,7 @@ function Checar-AtualizacoesWorkshop($pastaTmlAlvo, $listaModsAtivos) {
         foreach ($linhaAviso in $desatualizados) {
             Write-Host $linhaAviso -ForegroundColor Yellow
         }
+        Write-Host '  Dica: se não aparecer nada em Downloads da Steam, feche o tModLoader/servidor (ou reinicie a Steam) para forçar a checagem da Oficina.' -ForegroundColor Gray
         $escolha = Read-Host 'a = abrir Downloads da Steam e sair | s = iniciar mesmo assim | n = sair'
         $escolha = if ($escolha) { $escolha.Trim().ToLowerInvariant() } else { 'n' }
         if ($escolha -eq 'a') {

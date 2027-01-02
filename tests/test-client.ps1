@@ -146,6 +146,8 @@ try {
 
     $r4b = Invoke-PsScript $PsExe $ClienteCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemChecarMods', '-SemIniciarJogo') 'p'
     Assert-Equal $r4b.Code 0 "Teste 4b deveria permitir continuar com 'p'. Saída:`n$($r4b.Output)"
+    $r4c = Invoke-PsScript $PsExe $ClienteCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemChecarMods', '-SemIniciarJogo') 's'
+    Assert-Equal $r4c.Code 0 "Teste 4c deveria permitir continuar com 's'. Saída:`n$($r4c.Output)"
     [IO.File]::WriteAllText($G2aExe, 'stub-exe', $Utf8NoBom)
     $Passados++
     Write-Host '  [OK] Teste 4' -ForegroundColor Green
@@ -188,7 +190,36 @@ try {
     $Passados++
     Write-Host '  [OK] Teste 6' -ForegroundColor Green
 
-    Write-Host "`nResultado: $Passados/6 testes passaram!" -ForegroundColor Green
+    # ---- Teste 7: ACF com manifest + parsing de timeupdated ----
+    Write-Host 'Teste 7: ACF com manifest e timeupdated...' -ForegroundColor Cyan
+    $acfManifest = @"
+"AppWorkshop"
+{
+	"WorkshopItemsInstalled"
+	{
+		"3856027527"
+		{
+			"size"		"6623756"
+			"timeupdated"		"1798835653"
+			"manifest"		"1510502102651837620"
+		}
+		"3021379176"
+		{
+			"size"		"72235"
+			"timeupdated"		"1764533141"
+			"manifest"		"5346868694095760981"
+		}
+	}
+}
+"@
+    [IO.File]::WriteAllText($AcfPath, $acfManifest, $Utf8NoBom)
+    $r7 = Invoke-PsScript $PsExe $ClienteCopy @('-PastaTml', $TmlDir, '-PastaSaves', $SavesDir, '-SemChecarMods', '-SemIniciarJogo', '-Direto') $null
+    Assert-Equal $r7.Code 0 "Teste 7 falhou. Saída:`n$($r7.Output)"
+    Assert-True ($r7.Output -match '\[OK\] Mods instalados: 3D Terraria, Steam Achievement Fix') "Teste 7 falhou ao ler ACF com manifest. Saída:`n$($r7.Output)"
+    $Passados++
+    Write-Host '  [OK] Teste 7' -ForegroundColor Green
+
+    Write-Host "`nResultado: $Passados/7 testes passaram!" -ForegroundColor Green
 } finally {
     if (Test-Path -LiteralPath $TempRoot) {
         Remove-Item -LiteralPath $TempRoot -Recurse -Force -ErrorAction SilentlyContinue

@@ -18,6 +18,7 @@ $UrlTmlWeb = 'https://store.steampowered.com/app/1281930/tModLoader/'
 $UriTmlSteam = 'steam://store/1281930'
 $UriJogarTml = 'steam://rungameid/1281930'
 $UrlRelease = 'https://github.com/Taresu/TerraCraft/releases/tag/terracraft-latest'
+$UrlClientZip = 'https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip'
 
 $ModsObrigatorios = @(
     @{ Id = '3856027527'; Nome = '3D Terraria'; Url = 'https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527' },
@@ -57,6 +58,22 @@ function Achar-Tml {
     return $null
 }
 
+function Testar-TmlClienteAberto {
+    if ($env:OS -ne 'Windows_NT') { return $false }
+    try {
+        $procs = @(Get-CimInstance Win32_Process -Filter "Name = 'dotnet.exe'" -ErrorAction Stop)
+        foreach ($proc in $procs) {
+            $cmdLine = [string]$proc.CommandLine
+            if ($cmdLine -like '*tModLoader.dll*' -and $cmdLine -notlike '*-server*') {
+                return $true
+            }
+        }
+    } catch {
+        # Sem acesso a Get-CimInstance: ignora silenciosamente.
+    }
+    return $false
+}
+
 function Ler-WorkshopInstalados($caminhoAcf) {
     $instalados = @{}
     if (-not (Test-Path -LiteralPath $caminhoAcf)) { return $instalados }
@@ -87,8 +104,15 @@ function Ler-WorkshopInstalados($caminhoAcf) {
         }
         if ($profundidade -eq 1 -and $t -match '^"(\d+)"$') {
             $idAtual = $Matches[1]
-        } elseif ($profundidade -eq 2 -and $idAtual -and $t -match '^"timeupdated"\s+"(\d+)"$') {
-            $instalados[$idAtual] = [long]$Matches[1]
+            if (-not $instalados.ContainsKey($idAtual)) {
+                $instalados[$idAtual] = @{ TimeUpdated = [long]0; Manifest = '' }
+            }
+        } elseif ($profundidade -eq 2 -and $idAtual) {
+            if ($t -match '^"timeupdated"\s+"(\d+)"$') {
+                $instalados[$idAtual].TimeUpdated = [long]$Matches[1]
+            } elseif ($t -match '^"manifest"\s+"(\d+)"$') {
+                $instalados[$idAtual].Manifest = $Matches[1]
+            }
         }
     }
     return $instalados
@@ -160,6 +184,32 @@ function Obter-CaminhoAcf($pastaTmlAlvo) {
     $pastaSteamapps = Split-Path -Parent $pastaCommon
     if (-not $pastaSteamapps) { return $null }
     return (Join-Path $pastaSteamapps 'workshop\appworkshop_1281930.acf')
+}
+
+function Instalar-Guide2Achieve($pastaDestino, $urlZip) {
+    $tmpZip = Join-Path ([IO.Path]::GetTempPath()) ("terracraft-g2a-" + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.zip')
+    $tmpDir = Join-Path ([IO.Path]::GetTempPath()) ("terracraft-g2a-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        Write-Host 'Baixando Guide2Achieve da Release oficial (pode levar alguns segundos)...' -ForegroundColor Cyan
+        Invoke-WebRequest -Uri $urlZip -OutFile $tmpZip -UseBasicParsing -TimeoutSec 120 -ErrorAction Stop
+        Write-Host 'Extraindo Guide2Achieve...' -ForegroundColor Cyan
+        Expand-Archive -LiteralPath $tmpZip -DestinationPath $tmpDir -Force -ErrorAction Stop
+        $origem = Join-Path $tmpDir 'Guide2Achieve'
+        if (-not (Test-Path -LiteralPath (Join-Path $origem 'Guide2Achieve.exe'))) {
+            Write-Warning 'O pacote baixado não contém Guide2Achieve\Guide2Achieve.exe.'
+            return $false
+        }
+        New-Item -ItemType Directory -Force -Path $pastaDestino | Out-Null
+        Copy-Item -Path (Join-Path $origem '*') -Destination $pastaDestino -Recurse -Force -ErrorAction Stop
+        return (Test-Path -LiteralPath (Join-Path $pastaDestino 'Guide2Achieve.exe'))
+    } catch {
+        Write-Warning ("Falha ao baixar/instalar Guide2Achieve: {0}" -f $_.Exception.Message)
+        return $false
+    } finally {
+        if (Test-Path -LiteralPath $tmpZip) { Remove-Item -LiteralPath $tmpZip -Force -ErrorAction SilentlyContinue }
+        if (Test-Path -LiteralPath $tmpDir) { Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue }
+    }
 }
 
 Write-Host '=== TerraCraft (Terraria 3D) — Check-up do Cliente ===' -ForegroundColor Cyan
@@ -240,13 +290,13 @@ while ($true) {
     }
     if ($Direto) { exit 1 }
 
-    $respMod = Read-Host 'a = abrir mod(s) na Steam | r = verificar novamente | p = pular mesmo assim | n = sair [Enter = r]'
+    $respMod = Read-Host 'a = abrir mod(s) na Steam | r = verificar novamente | p/s = pular mesmo assim | n = sair [Enter = r]'
     $cmdMod = if ($respMod) { $respMod.Trim().ToLowerInvariant() } else { 'r' }
     if ($cmdMod -eq 'a') {
         foreach ($m in $faltandoMods) {
             Abrir-Uri ("steam://url/CommunityFilePage/{0}" -f $m.Id)
         }
-    } elseif ($cmdMod -eq 'p') {
+    } elseif ($cmdMod -in @('p', 's')) {
         Write-Warning 'Pulando verificação de mods faltantes (você poderá ter problemas ou conquistas desativadas ao entrar).'
         $pularMods = $true
         break
@@ -288,9 +338,17 @@ if (-not $pularMods) {
                 $modInfo = $ModsObrigatorios | Where-Object { $_.Id -eq $id } | Select-Object -First 1
                 if (-not $modInfo -or -not $instalados.ContainsKey($id)) { continue }
                 $remoto = [long]$item.time_updated
-                $local = [long]$instalados[$id]
+                $remotoManifest = if ($item.hcontent_file) { [string]$item.hcontent_file } else { '' }
+                $localInfo = $instalados[$id]
+                $local = [long]$localInfo.TimeUpdated
+                $localManifest = [string]$localInfo.Manifest
                 $conferidos += $modInfo.Nome
-                if ($local -lt $remoto) {
+                $estaDesatualizado = if ($localManifest -and $remotoManifest) {
+                    ($localManifest -ne $remotoManifest) -and ($local -lt $remoto)
+                } else {
+                    ($local -lt $remoto)
+                }
+                if ($estaDesatualizado) {
                     $desatualizados += ("  - {0} (instalado: {1} | Oficina: {2})" -f $modInfo.Nome, (Formatar-Epoch $local), (Formatar-Epoch $remoto))
                     if ($id -eq '3856027527') {
                         $desatualizados += '    Changelog: https://steamcommunity.com/sharedfiles/filedetails/changelog/3856027527'
@@ -309,13 +367,18 @@ if (-not $pularMods) {
             foreach ($linhaAviso in $desatualizados) {
                 Write-Host $linhaAviso -ForegroundColor Yellow
             }
+            if ((-not $SemIniciarJogo) -and (Testar-TmlClienteAberto)) {
+                Write-Host '  Feche o tModLoader antes para a Steam conseguir baixar a atualização.' -ForegroundColor Yellow
+            }
+            Write-Host '  Dica: se não aparecer nada em Downloads da Steam, feche o tModLoader/servidor (ou reinicie a Steam) para forçar a checagem da Oficina.' -ForegroundColor Gray
             if ($Direto) { exit 1 }
 
-            $respUpd = Read-Host 'a = abrir Downloads da Steam | r = verificar novamente | p = iniciar mesmo assim | n = sair [Enter = r]'
+            $respUpd = Read-Host 'a = abrir Downloads da Steam | r = verificar novamente | p/s = iniciar mesmo assim | n = sair [Enter = r]'
             $cmdUpd = if ($respUpd) { $respUpd.Trim().ToLowerInvariant() } else { 'r' }
             if ($cmdUpd -eq 'a') {
                 Abrir-Uri 'steam://open/downloads'
-            } elseif ($cmdUpd -eq 'p') {
+            } elseif ($cmdUpd -in @('p', 's')) {
+                Write-Host 'Continuando sem atualizar agora...' -ForegroundColor Gray
                 break
             } elseif ($cmdUpd -eq 'n') {
                 exit 1
@@ -330,22 +393,39 @@ if (-not $pularMods) {
 if (-not $SemGuide2Achieve) {
     $dirG2a = if ($PastaGuide2Achieve) { $PastaGuide2Achieve } else { Join-Path $PSScriptRoot 'Guide2Achieve' }
     $exeG2a = Join-Path $dirG2a 'Guide2Achieve.exe'
+    $pularG2a = $false
 
-    if (-not (Test-Path -LiteralPath $exeG2a)) {
+    while (-not (Test-Path -LiteralPath $exeG2a)) {
         Write-Host '[FALTANDO] Guide2Achieve.exe não encontrado.' -ForegroundColor Red
         Write-Host '  Extraia o pacote completo TerraCraft-Client-Windows.zip (com a pasta Guide2Achieve).' -ForegroundColor Yellow
         Write-Host ("  Download: {0}" -f $UrlRelease) -ForegroundColor Yellow
         if ($Direto) { exit 1 }
 
-        $respG2a = Read-Host 'a = abrir página de download | p = continuar sem Guide2Achieve | n = sair [Enter = n]'
-        $cmdG2a = if ($respG2a) { $respG2a.Trim().ToLowerInvariant() } else { 'n' }
-        if ($cmdG2a -eq 'a') {
+        $respG2a = Read-Host 'b = baixar e instalar Guide2Achieve agora | a = abrir no navegador | p/s = continuar sem | n = sair [Enter = b]'
+        $cmdG2a = if ($respG2a) { $respG2a.Trim().ToLowerInvariant() } else { 'b' }
+        if ($cmdG2a -eq 'b') {
+            if ($SemIniciarJogo) {
+                Write-Warning 'Modo de teste (-SemIniciarJogo): download automático pulado.'
+                $pularG2a = $true
+                break
+            }
+            if (Instalar-Guide2Achieve $dirG2a $UrlClientZip) {
+                Write-Host '[OK] Guide2Achieve instalado com sucesso!' -ForegroundColor Green
+                break
+            }
+        } elseif ($cmdG2a -eq 'a') {
             Abrir-Uri $UrlRelease
             exit 1
+        } elseif ($cmdG2a -in @('p', 's')) {
+            Write-Warning 'Continuando sem Guide2Achieve (troféus e painel in-game ficarão desativados).'
+            $pularG2a = $true
+            break
+        } elseif ($cmdG2a -eq 'n') {
+            exit 1
         }
-        if ($cmdG2a -ne 'p') { exit 1 }
-        Write-Warning 'Continuando sem Guide2Achieve (troféus e painel in-game ficarão desativados).'
-    } else {
+    }
+
+    if ((-not $pularG2a) -and (Test-Path -LiteralPath $exeG2a)) {
         if ($SemIniciarJogo) {
             Write-Host ("[OK] Guide2Achieve pronto: {0}" -f $exeG2a) -ForegroundColor Green
         } elseif (Get-Process -Name 'Guide2Achieve' -ErrorAction SilentlyContinue) {
@@ -374,8 +454,19 @@ if ($faltandoControles.Count -eq 0) {
 }
 
 # 6. Iniciar tModLoader
-Write-Host "`n[TUDO PRONTO!] Iniciando tModLoader pela Steam..." -ForegroundColor Green
-Write-Host 'Para entrar: lista de amigos da Steam > clique direito no host > Entrar no jogo (sem senha).' -ForegroundColor Cyan
-if (-not $SemIniciarJogo) {
-    Abrir-Uri $UriJogarTml
+if ((-not $SemIniciarJogo) -and (Testar-TmlClienteAberto)) {
+    Write-Host "`n[OK] tModLoader já está aberto (não é preciso abrir de novo)." -ForegroundColor Green
+    Write-Host 'Para entrar: lista de amigos da Steam > clique direito no host > Entrar no jogo (sem senha).' -ForegroundColor Cyan
+    if (-not $Direto) {
+        [void](Read-Host 'Pressione Enter para fechar esta janela')
+    }
+} else {
+    Write-Host "`n[TUDO PRONTO!] Iniciando tModLoader pela Steam..." -ForegroundColor Green
+    Write-Host 'Para entrar: lista de amigos da Steam > clique direito no host > Entrar no jogo (sem senha).' -ForegroundColor Cyan
+    if (-not $SemIniciarJogo) {
+        Abrir-Uri $UriJogarTml
+        if (-not $Direto) {
+            Start-Sleep -Seconds 3
+        }
+    }
 }

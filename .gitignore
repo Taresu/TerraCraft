@@ -1,6 +1,9 @@
 # Guide2Achieve is managed as its own clone via update-guide2achieve.{sh,ps1}
 Guide2Achieve/
 
+# Local client portable app
+client/Guide2Achieve/
+
 # Local server state, logs, backups, and secrets
 server/backups/
 server/logs/
