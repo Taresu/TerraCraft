@@ -6,12 +6,12 @@
 - `server/` — Windows dedicated server launcher, local dashboard (`dashboard.ps1`, `dashboard.html`), defaults (`config.txt`), and PT-BR guides (`README.txt`, `JOIN-GUIDE-PTBR.md`, `JOIN-GUIDE-PTBR.html`).
 - `mods/XablariaAnnouncer/` — lightweight tModLoader 1.4.4 mod that broadcasts unlocked Terraria achievements to multiplayer chat (localized per player) and highlights them in the local dashboard.
 - `site/` — PT-BR friend landing page (`index.html`, `CNAME`) deployed to `https://terracraft.thales-salata.dev/` via GitHub Pages.
-- `docs/` — modular English documentation (`joining.md`, `hosting.md`, `3d-and-achievements.md`, `maintainers.md`).
+- `docs/` — modular English documentation (`joining.md`, `hosting.md`, `3d-and-achievements.md`, `maintainers.md`, `brand.md`).
 - `tmodloader.patch` & `.guide2achieve-base` — patch and synced `Taresu/Guide2Achieve` `main` commit SHA.
 - `update-guide2achieve.ps1` / `update-guide2achieve.sh` — clone (first run) and rebase the local gitignored `Guide2Achieve/` checkout onto upstream `main`.
 - `tests/test-server.ps1` & `tests/test-client.ps1` — launcher and dashboard test suites (Windows PowerShell 5.1 & PowerShell 7+).
 - `scripts/check_workshop_updates.py` & `.3d-terraria-state.json` — stdlib-only Steam Workshop update and changelog checker for `3856027527` and `3021379176`.
-- `assets/xablaria-logo.png` — logo embedded in `README.md`, `JOIN-GUIDE-PTBR.md`, and `JOIN-GUIDE-PTBR.html`. `assets/xablaria-icon.png` is the icon in the dashboard. To change the art, replace both, plus `site/assets/xablaria-logo.webp` (768×768), `site/assets/og-xablaria.jpg` (1280×640), `site/favicon.ico`, `site/favicon.png`, `site/apple-touch-icon.png`, and `mods/XablariaAnnouncer/icon.png` (80×80, as tModLoader asks).
+- `assets/xablaria-logo.png` — logo embedded in `README.md`, `JOIN-GUIDE-PTBR.md`, and `JOIN-GUIDE-PTBR.html`. `assets/xablaria-icon.png` is the icon in the dashboard. [brand.md](brand.md#artwork) lists every copy to replace when the art changes.
 
 ## Keeping Guide2Achieve synced locally
 
@@ -54,7 +54,25 @@ The project was called TerraCraft until January 2027. These places keep the old 
 
 - **`terracraft-latest` release:** `scripts/publish_release.sh` uploads copies of the two ZIPs there as `TerraCraft-Client-Windows.zip` and `TerraCraft-Server-Windows.zip`, because packages from before the rename download from that link. Remove the copies only when nobody uses an old package.
 - **Repository links (`Taresu/TerraCraft`):** GitHub [redirects them](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository) after a rename, as long as nobody creates a new repository with the old name. `client.ps1` accepts downloads from both names.
-- **Site address (`terracraft.thales-salata.dev`):** change it only when the new subdomain works. It appears in `site/CNAME`, `site/index.html`, `site/robots.txt`, `site/sitemap.xml`, `mods/XablariaAnnouncer/build.txt`, `README.md`, `AGENTS.md`, and this file.
+- **Site address (`terracraft.thales-salata.dev`):** it changes with the steps below.
+
+### Moving the site to xablaria.thales-salata.dev
+
+Do this after the rename is merged, in this order. The site may be offline between steps 2 and 4, so pick a time with no game planned.
+
+1. **Verify the domain (recommended):** GitHub advises [verifying a domain](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/about-custom-domains-and-github-pages) before adding it, so nobody else can use it on GitHub Pages.
+2. **GitHub first:** in **Settings → Pages → Custom domain**, enter `xablaria.thales-salata.dev` and save. Setting up DNS before this step could let someone else host a site on the subdomain.
+3. **DNS:** create a `CNAME` record named `xablaria` that points to `taresu.github.io`, without the repository name. It can take up to 24 hours to spread.
+4. **HTTPS:** when the site opens, turn on **Enforce HTTPS**. GitHub says it can take up to an hour to become available.
+5. **Addresses in this repository:** replace `terracraft.thales-salata.dev` in `site/index.html`, `site/robots.txt`, `site/sitemap.xml`, `site/CNAME`, `mods/XablariaAnnouncer/build.txt`, `README.md`, `AGENTS.md`, and this file. Update the website and description in the repository's **About** box too.
+6. **Old address:** redirect `terracraft.thales-salata.dev` to the new one at the DNS provider, if it offers redirects. Otherwise delete the `terracraft` record. Do not leave it pointing to GitHub, because an unused record could be taken over.
+
+What to expect:
+
+- **`site/CNAME` does not change the domain.** This repository publishes with a custom GitHub Actions workflow, and GitHub ignores the file in that case. The Pages setting decides. Keep the file in step only as a record.
+- **Expect the old address to stop opening the site** after step 2. GitHub's documentation does not say how a replaced address behaves. It only says that [pointing several domains to a site](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/troubleshooting-custom-domains-and-github-pages) takes a redirect at the DNS provider, which is step 6.
+
+Steps checked against GitHub's guide to [managing a custom domain](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
 
 ## Local verification before committing
 

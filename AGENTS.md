@@ -7,13 +7,17 @@ Shared instructions for AI coding agents (Antigravity, Codex, Claude Code) worki
 - Repository-level documentation (`README.md`, `docs/*.md`, `AGENTS.md`), **all filenames**, workflow text, code comments in new shared tooling, and commit messages are written in **English**.
 - Friend-facing guides (`server/JOIN-GUIDE-PTBR.md` and `server/JOIN-GUIDE-PTBR.html`) and player-facing server defaults/prompts in `server/` and `client/` stay in **Portuguese (Brazil)** (`language=pt-BR`, `motd=Bem-vindos ao Xablaria!`).
 
+## Name, text, and artwork
+
+Follow [docs/brand.md](docs/brand.md) before you write user-facing text or change a name, logo, or image. In short: the name is **Xablaria**, "Terraria" stays less prominent and out of the mod's name, the unofficial fan project notice stays, and no artwork copies Minecraft or Terraria.
+
 ## Repository structure
 
 - `client/` — guided Windows client launcher (`play-xablaria.bat`, `client.ps1`) that checks tModLoader, the required Workshop mod (`3856027527`), the optional one (`3021379176`), `Guide2Achieve.exe`, and 3D controls before launching the game.
 - `server/` — Windows dedicated server launcher, local dashboard (`dashboard.ps1`, `dashboard.html`), and configuration (`start-server.bat`, `server.ps1`, `config.txt`, `README.txt`, `JOIN-GUIDE-PTBR.md`, `JOIN-GUIDE-PTBR.html`).
 - `mods/XablariaAnnouncer/` — lightweight tModLoader 1.4.4 mod broadcasting unlocked Terraria achievements to multiplayer chat (localized per player) and the local dashboard.
 - `site/` — PT-BR friend landing page (`index.html`, `CNAME`) deployed to `terracraft.thales-salata.dev` via GitHub Pages.
-- `docs/` — modular English documentation (`joining.md`, `hosting.md`, `3d-and-achievements.md`, `maintainers.md`).
+- `docs/` — modular English documentation (`joining.md`, `hosting.md`, `3d-and-achievements.md`, `maintainers.md`, `brand.md`).
 - `tmodloader.patch` — patch implementing tModLoader achievement tracking on top of `Guide2Achieve`.
 - `.guide2achieve-base` — full commit SHA of `Taresu/Guide2Achieve` `main` currently synced with `tmodloader.patch`.
 - `update-guide2achieve.sh` and `update-guide2achieve.ps1` — clone (first run) and update the gitignored local `Guide2Achieve/` checkout from `Taresu/Guide2Achieve` `main`.
@@ -24,7 +28,7 @@ Shared instructions for AI coding agents (Antigravity, Codex, Claude Code) worki
 - `.github/workflows/deploy-pages.yml` — deploys `site/` + `assets/xablaria-logo.png` to GitHub Pages (`terracraft.thales-salata.dev`).
 - `scripts/publish_release.sh` and `scripts/collect_third_party_notices.py` — release publishing and the third-party notices of the Client ZIP.
 - `LICENSE` (`GPL-3.0-only`), `licenses/`, and `SECURITY.md` — project license, LGPL texts for bundled libraries, and how to report a vulnerability.
-- `assets/xablaria-logo.png` — project logo used in `README.md`, `JOIN-GUIDE-PTBR.md`, and `JOIN-GUIDE-PTBR.html`; `assets/xablaria-icon.png` — icon used by `dashboard.html`. All copies are listed in `docs/maintainers.md`.
+- `assets/xablaria-logo.png` — project logo used in `README.md`, `JOIN-GUIDE-PTBR.md`, and `JOIN-GUIDE-PTBR.html`; `assets/xablaria-icon.png` — icon used by `dashboard.html`. All copies are listed in `docs/brand.md`.
 - `AGENTS.md` and `CLAUDE.md` — shared agent instructions (`CLAUDE.md` imports `@AGENTS.md`).
 
 ## Getting started on Windows

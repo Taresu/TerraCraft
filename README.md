@@ -34,6 +34,7 @@ Every build is a [numbered release](https://github.com/Taresu/TerraCraft/release
 | Hosting, dashboard, backups & tuning | [docs/hosting.md](docs/hosting.md) |
 | 3D Terraria sync, controls & achievements | [docs/3d-and-achievements.md](docs/3d-and-achievements.md) |
 | Repository, CI/CD & security | [docs/maintainers.md](docs/maintainers.md) |
+| Name, text & artwork rules | [docs/brand.md](docs/brand.md) |
 
 ## License
 
