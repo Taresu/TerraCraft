@@ -6,24 +6,24 @@
 
 Guia rápido para amigos (somente PC / Steam — celular e consoles não entram; no Switch, a alternativa é jogar via Moonlight).
 
-> **Dica:** o GitHub bloqueia links `steam://` em arquivos `.md`. Para ter botões **Abrir na Steam** com 1 clique, abra `servidor-terraria-3d/COMO-ENTRAR.html` no seu navegador no Windows — ou copie os comandos `steam://` abaixo em `Win + R`.
+> **Dica:** o GitHub bloqueia links `steam://` em arquivos `.md`. Para ter botões **Abrir na Steam** com 1 clique, abra `server/JOIN-GUIDE-PTBR.html` (ou `guide/JOIN-GUIDE-PTBR.html` no pacote Cliente) no seu navegador no Windows — ou copie os comandos `steam://` abaixo em `Win + R`.
 
 ## Preparo (só uma vez)
 
 1. Na Steam, instale o **tModLoader** (é gratuito para quem tem o Terraria):
    - Web: https://store.steampowered.com/app/1281930/tModLoader/
    - Steam nativo (`Win + R`): `steam://store/1281930`
-2. Inscreva-se no mod **3D Terraria**:
+2. Inscreva-se no mod **3D Terraria** (por [Jacob1Jacob2](https://steamcommunity.com/profiles/76561198047493431)):
    - Web: https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527
    - Steam nativo (`Win + R`): `steam://url/CommunityFilePage/3856027527`
-3. **Steam Achievement Fix** (para enviar suas conquistas do tModLoader para a Steam e para a Sala de Troféus — se o servidor estiver com ele ativo, todos precisam ativar; comando atual no chat: `/saf push`, além de sincronizar ao fechar o jogo):
+3. **Steam Achievement Fix** (por [K0bus](https://steamcommunity.com/id/ik0bus) e [creosote bush](https://steamcommunity.com/id/oli_h) — para enviar suas conquistas do tModLoader para a Steam e para a Sala de Troféus; se o servidor estiver com ele ativo, todos precisam ativar; comando atual no chat: `/saf push`, além de sincronizar ao fechar o jogo):
    - Web: https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176
    - Steam nativo (`Win + R`): `steam://url/CommunityFilePage/3021379176`
-4. **Guide2Achieve e iniciador guiado** (troféus, painel in-game e Platina no 3D Terraria — download direto, sem precisar de conta no GitHub):
+4. **Guide2Achieve** (por [Taresu](https://github.com/Taresu)) e iniciador guiado (troféus, painel in-game e Platina no 3D Terraria — download direto, sem precisar de conta no GitHub):
    - Baixar pacote **Cliente** (`.zip`): https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip
    - Página da Release (Cliente e Servidor): https://github.com/Taresu/TerraCraft/releases/tag/terracraft-latest
-   - Extraia o `.zip` inteiro e abra **`Jogar-TerraCraft.bat`**! Ele verifica automaticamente se a **Steam**, o **tModLoader**, o **3D Terraria**, o **Steam Achievement Fix** e os **controles 3D** estão instalados/configurados, abre o **`Guide2Achieve.exe`** e inicia o jogo. *(Se o Windows mostrar o aviso azul do SmartScreen na 1ª vez, clique em **Mais informações → Executar assim mesmo**.)*
-   - O `Guide2Achieve` acompanha o 3D Terraria separadamente (progresso "do zero") e, assim que uma conquista também for liberada na Steam, passa a mostrar a data real da Steam sem repetir o pop-up. Este guia offline também vai junto em `guia/COMO-ENTRAR.html`.
+   - Extraia o `.zip` inteiro e abra **`play-terracraft.bat`**! Ele verifica automaticamente se a **Steam**, o **tModLoader**, o **3D Terraria**, o **Steam Achievement Fix** e os **controles 3D** estão instalados/configurados, abre o **`Guide2Achieve.exe`** e inicia o jogo. *(Se o Windows mostrar o aviso azul do SmartScreen na 1ª vez, clique em **Mais informações → Executar assim mesmo**.)*
+   - O `Guide2Achieve` acompanha o 3D Terraria separadamente (progresso "do zero") e, assim que uma conquista também for liberada na Steam, passa a mostrar a data real da Steam sem repetir o pop-up. Este guia offline também vai junto em `guide/JOIN-GUIDE-PTBR.html`.
 
 > Ao entrar no servidor pela Steam, o tModLoader sincroniza os mods ativados automaticamente.
 
@@ -49,3 +49,10 @@ O 3D Terraria recebe atualizações com frequência. Se aparecer erro de versão
 1. Feche o tModLoader.
 2. Deixe a Steam atualizar o mod pela Oficina (`Win + R`: `steam://open/downloads`).
 3. Abra o jogo e entre novamente (o host também precisa religar o servidor se atualizou do lado dele).
+
+## Créditos
+
+- **3D Terraria (`TerraVoxel`):** [Jacob1Jacob2](https://steamcommunity.com/profiles/76561198047493431) ([Oficina Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527))
+- **Steam Achievement Fix:** [K0bus](https://steamcommunity.com/id/ik0bus) e [creosote bush](https://steamcommunity.com/id/oli_h) ([Oficina Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176))
+- **Guide2Achieve:** [Taresu](https://github.com/Taresu) ([GitHub](https://github.com/Taresu/Guide2Achieve))
+- **tModLoader** (tModLoader Team) e **Terraria** (Re-Logic)

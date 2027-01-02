@@ -2,6 +2,8 @@
 
 ## 3D Terraria (`TerraVoxel`, Workshop ID `3856027527`)
 
+Created by [**Jacob1Jacob2**](https://steamcommunity.com/profiles/76561198047493431) ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527) · [changelog](https://steamcommunity.com/sharedfiles/filedetails/changelog/3856027527)).
+
 - **Multiplayer status:** marked *experimental* by the author.
 - **Recommended mod setup:** *standalone* mode. Officially supported utility mods are:
   - **Magic Storage**
@@ -22,7 +24,7 @@ When entering a 3D world for the first time, these four actions have no key boun
 - **Third Person Camera**
 - **3D Settings**
 
-Go to **Settings → Controls** and click **Default** (or bind them manually). Both `Jogar-TerraCraft.bat` and `iniciar-3d.bat` automatically read `input profiles.json` and warn about whichever of those four controls are still unbound.
+Go to **Settings → Controls** and click **Default** (or bind them manually). Both `play-terracraft.bat` and `start-server.bat` automatically read `input profiles.json` and warn about whichever of those four controls are still unbound.
 
 ### Multiplayer sync behavior
 
@@ -34,10 +36,10 @@ Go to **Settings → Controls** and click **Default** (or bind them manually). B
 
 ## Guide2Achieve + tModLoader (`tmodloader.patch`)
 
-TerraCraft maintains a patch on top of [Taresu/Guide2Achieve](https://github.com/Taresu/Guide2Achieve) `main` that reads tModLoader's own `achievements.dat` (AES-CBC encrypted BSON) directly — showing trophies, the in-game panel, and Platinum **without requiring Steam Achievement Fix**.
+TerraCraft maintains a patch on top of [Taresu/Guide2Achieve](https://github.com/Taresu/Guide2Achieve) by [**Taresu**](https://github.com/Taresu) (`main` branch) that reads tModLoader's own `achievements.dat` (AES-CBC encrypted BSON) directly — showing trophies, the in-game panel, and Platinum **without requiring Steam Achievement Fix**.
 
 - **Separate progress + Steam timestamp fallback:** tModLoader stays a separate game ("from scratch" 3D progress). Whenever an achievement is unlocked in **both** tModLoader and vanilla Terraria on Steam (e.g., via Steam Achievement Fix), Guide2Achieve automatically borrows the real Steam unlock date from `UserGameStats_<account_id>_105600.bin` when no local timestamp was recorded — without showing duplicate pop-ups in the same session.
-- **How friends get it:** download [**`TerraCraft-Client-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip) (no GitHub login needed) and run `Jogar-TerraCraft.bat`, which launches `Guide2Achieve/Guide2Achieve.exe` automatically.
+- **How friends get it:** download [**`TerraCraft-Client-Windows.zip`**](https://github.com/Taresu/TerraCraft/releases/download/terracraft-latest/TerraCraft-Client-Windows.zip) (no GitHub login needed) and run `play-terracraft.bat`, which launches `Guide2Achieve/Guide2Achieve.exe` automatically.
 - **Known limitations:**
   - Platinum counts **~115 tModLoader achievements** (vs. 137 on Steam).
   - tModLoader itself stays outside the Trophy Room (the Trophy Room tracks Steam games only).
@@ -48,6 +50,12 @@ TerraCraft maintains a patch on top of [Taresu/Guide2Achieve](https://github.com
 
 ## Steam Achievement Fix (Workshop ID `3021379176`)
 
+Created by [**K0bus**](https://steamcommunity.com/id/ik0bus) and [**creosote bush**](https://steamcommunity.com/id/oli_h) ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176)).
+
 - **Purpose:** attempts to copy tModLoader achievements to vanilla Terraria on Steam when the game closes (current chat command: `/saf push`, not `/pushallachievements`), making them appear on Steam and in Guide2Achieve's Trophy Room.
 - **Requirement:** because it is a mod on both sides, **everyone** connecting must have it enabled whenever the server enables it.
 - **Reliability:** community reports are mixed; Guide2Achieve still displays live tModLoader trophies even without it.
+
+---
+
+**See also:** [Joining a server (players)](joining.md) · [Hosting guide (Windows)](hosting.md) · [Maintainers guide](maintainers.md)
