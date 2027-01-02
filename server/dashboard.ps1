@@ -46,6 +46,7 @@ function Get-LogLevel([string]$Line) {
     if ($Line -match 'has joined\.$') { return 'join' }
     if ($Line -match 'has left\.$') { return 'leave' }
     if ($Line -match 'Server started') { return 'ready' }
+    if ($Line -match '^\[(Conquista|Achievement)\]') { return 'achievement' }
     if ($Line -match '^<[^>]+>\s') { return 'chat' }
     return 'info'
 }

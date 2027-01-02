@@ -1,0 +1,3 @@
+Broadcasts unlocked Terraria achievements to multiplayer chat in real time, localized per player.
+
+No world generation, rendering, or gameplay hooks are touched, keeping it lightweight and safe alongside 3D Terraria (TerraVoxel).

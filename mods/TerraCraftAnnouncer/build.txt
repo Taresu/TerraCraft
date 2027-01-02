@@ -1,0 +1,5 @@
+displayName = TerraCraft Achievement Announcer
+author = Taresu
+version = 0.1.0
+side = Both
+homepage = https://terracraft.thales-salata.dev/

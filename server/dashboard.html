@@ -256,6 +256,7 @@
     .log-line.warn { color: var(--warn); background: rgba(251, 191, 36, 0.06); }
     .log-line.error { color: var(--err); background: rgba(248, 113, 113, 0.08); }
     .log-line.cmd { color: var(--cmd); }
+    .log-line.achievement { color: #f2c14e; background: rgba(242, 193, 78, 0.09); font-weight: 600; }
     .log-line.chat { color: #ffffff; }
 
     .cmd-bar {
@@ -506,7 +507,7 @@
       function matchesFilter(entry) {
         const lvl = filterLevel.value;
         if (lvl === 'warnerr' && entry.level !== 'warn' && entry.level !== 'error') return false;
-        if (lvl === 'chat' && entry.level !== 'chat' && entry.level !== 'join' && entry.level !== 'leave') return false;
+        if (lvl === 'chat' && entry.level !== 'chat' && entry.level !== 'achievement' && entry.level !== 'join' && entry.level !== 'leave') return false;
         const q = filterText.value.trim().toLowerCase();
         if (q && entry.text.toLowerCase().indexOf(q) === -1) return false;
         return true;

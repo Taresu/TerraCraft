@@ -9,6 +9,11 @@ server/config.local.txt
 server/preferences.json
 server/serverconfig-3d.txt
 
+# Mod build artifacts
+mods/*/bin/
+mods/*/obj/
+*.tmod
+
 # OS / editor
 __pycache__/
 *.py[cod]

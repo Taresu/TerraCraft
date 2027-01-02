@@ -413,13 +413,16 @@ exit /b 0
         Add-DashboardLog $dashState 'Bob has joined.'
         Add-DashboardLog $dashState 'Alice has left.'
         Add-DashboardLog $dashState 'Error: sample failure'
+        Add-DashboardLog $dashState '[Conquista] Bob desbloqueou: Madeira!!'
 
         $headers = @{ 'X-TerraCraft-Token' = $dashToken }
         $st = Invoke-RestMethod -Uri "$baseUrl/api/status?since=0" -Headers $headers -TimeoutSec 5
         Assert-Equal $st.state 'online' 'Estado deveria mudar para online após Server started'
         Assert-Equal (@($st.players) -join ',') 'Bob' 'Jogadores online deveria conter apenas Bob'
         Assert-Equal ([int]$st.errorCount) 1 'errorCount deveria ser 1'
-        Assert-True ($st.logs.Count -ge 5) 'Deveria retornar ao menos 5 linhas de log'
+        Assert-True ($st.logs.Count -ge 6) 'Deveria retornar ao menos 6 linhas de log'
+        $achLog = $st.logs | Where-Object { $_.text -match '^\[Conquista\]' } | Select-Object -First 1
+        Assert-True ($null -ne $achLog -and $achLog.level -eq 'achievement') 'Linha [Conquista] deveria ter level=achievement'
         Assert-True ($st.backups.Count -ge 1) 'Deveria listar backups existentes'
 
         # POST /api/command enqueues sanitized command
