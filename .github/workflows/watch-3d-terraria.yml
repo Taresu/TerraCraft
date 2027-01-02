@@ -79,7 +79,7 @@ jobs:
                   "",
                   "## Ready-to-paste notice for friends (PT-BR)",
                   "",
-                  f"> Atualização nova do **{mod['title']}** disponível! Fechem o tModLoader, deixem a Steam atualizar na aba Downloads (`steam://open/downloads`) e abram o jogo de novo para entrar no TerraCraft.",
+                  f"> Atualização nova do **{mod['title']}** disponível! Fechem o tModLoader, deixem a Steam atualizar na aba Downloads (`steam://open/downloads`) e abram o jogo de novo para entrar no Xablaria.",
                   "",
                   "## Latest changelog notes (untrusted external data)",
                   "",

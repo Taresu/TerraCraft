@@ -34,7 +34,7 @@ $errors = $null
 Assert-Equal $errors.Count 0 "Erros de sintaxe em $ScriptCliente`: $($errors | Out-String)"
 Write-Host '  [OK] Parser limpo para client.ps1' -ForegroundColor Green
 
-$TempRoot = Join-Path ([IO.Path]::GetTempPath()) ("TerraCraft Cliente Test " + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$TempRoot = Join-Path ([IO.Path]::GetTempPath()) ("Xablaria Cliente Test " + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $Passados = 0
 
 try {
@@ -183,13 +183,13 @@ try {
     $Passados++
     Write-Host '  [OK] Teste 5' -ForegroundColor Green
 
-    # ---- Teste 6: execução real via play-terracraft.bat ----
-    Write-Host 'Teste 6: execução real via play-terracraft.bat...' -ForegroundColor Cyan
-    $batCmd = "play-terracraft.bat -PastaTml `"$TmlDir`" -PastaSaves `"$SavesDir`" -SemChecarMods -SemIniciarJogo -Direto"
+    # ---- Teste 6: execução real via play-xablaria.bat ----
+    Write-Host 'Teste 6: execução real via play-xablaria.bat...' -ForegroundColor Cyan
+    $batCmd = "play-xablaria.bat -PastaTml `"$TmlDir`" -PastaSaves `"$SavesDir`" -SemChecarMods -SemIniciarJogo -Direto"
     Push-Location -LiteralPath $PkgDir
     try {
         & cmd.exe /c $batCmd | Out-Null
-        Assert-Equal $LASTEXITCODE 0 'play-terracraft.bat retornou código diferente de 0'
+        Assert-Equal $LASTEXITCODE 0 'play-xablaria.bat retornou código diferente de 0'
     } finally {
         Pop-Location
     }
@@ -260,6 +260,10 @@ try {
     $pacoteOk = Obter-PacoteRelease $relExemplo 'c.zip'
     Assert-Equal $pacoteOk.Hash $hashExemplo.ToLowerInvariant() 'Hash da Release incorreto'
     Assert-Equal $pacoteOk.Url ($baseExemplo + 'c.zip') 'Link da Release incorreto'
+    $relRenomeado = ($relExemplo | ConvertTo-Json -Depth 5).Replace('/Taresu/TerraCraft/', '/Taresu/Xablaria/') | ConvertFrom-Json
+    Assert-Equal (Obter-PacoteRelease $relRenomeado 'c.zip').Url ($baseExemplo.Replace('/TerraCraft/', '/Xablaria/') + 'c.zip') 'Link da Release com o repositório renomeado deveria valer'
+    $relOutroDono = ($relExemplo | ConvertTo-Json -Depth 5).Replace('/Taresu/TerraCraft/', '/Taresu-x/Xablaria/') | ConvertFrom-Json
+    Assert-True ($null -eq (Obter-PacoteRelease $relOutroDono 'c.zip')) 'Obter-PacoteRelease deveria recusar outro dono'
     foreach ($ruim in @('sem.zip', 'fora.zip', 'nao-existe.zip')) {
         Assert-True ($null -eq (Obter-PacoteRelease $relExemplo $ruim)) "Obter-PacoteRelease deveria recusar $ruim"
     }

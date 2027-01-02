@@ -171,7 +171,7 @@ def collect(dist_dir, work_dir, texts_dir, gpl_text, python_text=None):
     lines = [
         "THIRD-PARTY NOTICES",
         "",
-        "This package contains Guide2Achieve (GPL-3.0-only, see LICENSE), modified by TerraCraft to read",
+        "This package contains Guide2Achieve (GPL-3.0-only, see LICENSE), modified by Xablaria to read",
         "tModLoader achievements, together with the third-party software below. The list is generated at",
         "build time from the files that were bundled. License texts are in the licenses folder.",
         "",

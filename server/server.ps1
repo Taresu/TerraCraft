@@ -660,7 +660,7 @@ if ($NoDashboard -or -not (Test-Path -LiteralPath $dashScript)) {
 } else {
     Write-Host 'Para desligar salvando o mundo, digite: exit (ou aperte Ctrl+C)' -ForegroundColor Yellow
     . $dashScript
-    if ($env:OS -eq 'Windows_NT' -and -not ('TerraCraftCloseGuard' -as [type])) {
+    if ($env:OS -eq 'Windows_NT' -and -not ('XablariaCloseGuard' -as [type])) {
         try {
             Add-Type -TypeDefinition @'
 using System;
@@ -669,7 +669,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
-public static class TerraCraftCloseGuard
+public static class XablariaCloseGuard
 {
     private delegate bool HandlerRoutine(uint ctrlType);
 
@@ -819,8 +819,8 @@ public static class TerraCraftCloseGuard
     Push-Location -LiteralPath $PastaTml
     try {
         [void]$proc.Start()
-        if ($env:OS -eq 'Windows_NT' -and ('TerraCraftCloseGuard' -as [type])) {
-            [TerraCraftCloseGuard]::Arm($proc)
+        if ($env:OS -eq 'Windows_NT' -and ('XablariaCloseGuard' -as [type])) {
+            [XablariaCloseGuard]::Arm($proc)
         }
         try {
             $prevTreatCtrlC = [Console]::TreatControlCAsInput
@@ -915,7 +915,7 @@ public static class TerraCraftCloseGuard
                         if (-not $stoppingSent) {
                             $stoppingSent = $true
                             $consoleBuf = ''
-                            Write-Host "`n[TerraCraft] Ctrl+C detectado: salvando o mundo e desligando com segurança (aguarde)..." -ForegroundColor Yellow
+                            Write-Host "`n[Xablaria] Ctrl+C detectado: salvando o mundo e desligando com segurança (aguarde)..." -ForegroundColor Yellow
                             Send-ServerStdin $proc 'exit'
                             if ($dashHandle) {
                                 $dashHandle.State.state = 'stopping'
@@ -1001,8 +1001,8 @@ public static class TerraCraftCloseGuard
             Fazer-BackupPainel $dashHandle
         }
     } finally {
-        if ($env:OS -eq 'Windows_NT' -and ('TerraCraftCloseGuard' -as [type])) {
-            [TerraCraftCloseGuard]::Disarm()
+        if ($env:OS -eq 'Windows_NT' -and ('XablariaCloseGuard' -as [type])) {
+            [XablariaCloseGuard]::Disarm()
         }
         if ($null -ne $prevTreatCtrlC) {
             try { [Console]::TreatControlCAsInput = $prevTreatCtrlC } catch {}

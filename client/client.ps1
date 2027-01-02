@@ -1,4 +1,4 @@
-﻿# Iniciador guiado do cliente TerraCraft (Terraria 3D) no Windows.
+﻿# Iniciador guiado do cliente Xablaria (Terraria 3D) no Windows.
 # Verifica Steam, tModLoader, mods obrigatórios, Guide2Achieve e controles 3D antes de abrir o jogo.
 # Compativel com Windows PowerShell 5.1+ e PowerShell 7+.
 param(
@@ -233,17 +233,18 @@ function Obter-PacoteRelease($infoRelease, $nomeArquivo) {
     # Link e hash vêm da mesma resposta: uma release nova no meio do download não mistura versões.
     if (-not $ativo -or [string]$ativo.digest -notmatch '^sha256:([0-9a-fA-F]{64})$') { return $null }
     $hash = $Matches[1].ToLowerInvariant()
-    if (-not ([string]$ativo.browser_download_url).StartsWith('https://github.com/Taresu/TerraCraft/releases/download/')) { return $null }
+    # A API responde com o nome atual do repositório: os dois valem, para o download continuar funcionando se ele for renomeado.
+    if ([string]$ativo.browser_download_url -cnotmatch '^https://github\.com/Taresu/(TerraCraft|Xablaria)/releases/download/') { return $null }
     return @{ Url = [string]$ativo.browser_download_url; Hash = $hash }
 }
 
 function Instalar-Guide2Achieve($pastaDestino) {
-    $tmpZip = Join-Path ([IO.Path]::GetTempPath()) ("terracraft-g2a-" + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.zip')
-    $tmpDir = Join-Path ([IO.Path]::GetTempPath()) ("terracraft-g2a-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    $tmpZip = Join-Path ([IO.Path]::GetTempPath()) ("xablaria-g2a-" + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.zip')
+    $tmpDir = Join-Path ([IO.Path]::GetTempPath()) ("xablaria-g2a-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         Write-Host 'Baixando Guide2Achieve da Release oficial (pode levar alguns segundos)...' -ForegroundColor Cyan
-        $pacote = Obter-PacoteRelease (Invoke-RestMethod -Uri $UrlReleaseApi -TimeoutSec 15 -ErrorAction Stop) 'TerraCraft-Client-Windows.zip'
+        $pacote = Obter-PacoteRelease (Invoke-RestMethod -Uri $UrlReleaseApi -TimeoutSec 15 -ErrorAction Stop) 'Xablaria-Client-Windows.zip'
         if (-not $pacote) {
             Write-Warning 'A Release não informou o link e o SHA-256 do pacote, então nada foi instalado. Baixe pelo navegador.'
             return $false
@@ -273,7 +274,7 @@ function Instalar-Guide2Achieve($pastaDestino) {
     }
 }
 
-Write-Host '=== TerraCraft (Terraria 3D) — Check-up do Cliente ===' -ForegroundColor Cyan
+Write-Host '=== Xablaria (Terraria 3D) — Check-up do Cliente ===' -ForegroundColor Cyan
 
 # 1. Steam aberta
 if ((-not $Direto) -and (-not $SemIniciarJogo) -and $env:OS -eq 'Windows_NT') {
@@ -472,7 +473,7 @@ if (-not $SemGuide2Achieve) {
 
     while (-not (Test-Path -LiteralPath $exeG2a)) {
         Write-Host '[FALTANDO] Guide2Achieve.exe não encontrado.' -ForegroundColor Red
-        Write-Host '  Extraia o pacote completo TerraCraft-Client-Windows.zip (com a pasta Guide2Achieve).' -ForegroundColor Yellow
+        Write-Host '  Extraia o pacote completo Xablaria-Client-Windows.zip (com a pasta Guide2Achieve).' -ForegroundColor Yellow
         Write-Host ("  Download: {0}" -f $UrlRelease) -ForegroundColor Yellow
         if ($Direto) { exit 1 }
 

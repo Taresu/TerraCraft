@@ -61,7 +61,7 @@ foreach ($scriptPath in @($ScriptLauncher, $ScriptDashboard, $ScriptSync)) {
 }
 Write-Host '  [OK] Parser limpo para server.ps1, dashboard.ps1 e update-guide2achieve.ps1' -ForegroundColor Green
 
-$TempRoot = Join-Path ([IO.Path]::GetTempPath()) ("TerraCraft Test " + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$TempRoot = Join-Path ([IO.Path]::GetTempPath()) ("Xablaria Test " + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $Passados = 0
 
 try {
@@ -97,7 +97,8 @@ exit /b 0
     # Mods ativos: TerraVoxel
     [IO.File]::WriteAllText((Join-Path $ModsDir 'enabled.json'), '["TerraVoxel"]', $Utf8NoBom)
 
-    # Mundos: Mundo2D mais recente e TerraCraft (3D) mais antigo
+    # Mundos: Mundo2D mais recente e TerraCraft (3D) mais antigo. O mundo mantém o nome antigo do projeto de propósito:
+    # quem já joga tem mundos e backups com esse nome, e eles precisam continuar sendo encontrados.
     $w3d = Join-Path $WorldsDir 'TerraCraft.wld'
     $tw3d = Join-Path $WorldsDir 'TerraCraft.twld'
     $voxelDir = Join-Path $WorldsDir 'TerraCraft.terravoxel'
@@ -151,7 +152,7 @@ exit /b 0
     Assert-Equal $gen['maxplayers'] '8' 'maxplayers padrão'
     Assert-Equal $gen['port'] '7777' 'port padrão'
     Assert-Equal $gen['password'] '' 'password deve ser vazia no modo Steam'
-    Assert-Equal $gen['motd'] 'Bem-vindos ao TerraCraft!' 'motd padrão'
+    Assert-Equal $gen['motd'] 'Bem-vindos ao Xablaria!' 'motd padrão'
     Assert-Equal $gen['secure'] '1' 'secure padrão'
     Assert-Equal $gen['language'] 'pt-BR' 'language padrão'
     Assert-Equal $gen['priority'] '2' 'priority padrão'
@@ -411,7 +412,7 @@ exit /b 0
         # GET / returns dashboard HTML
         $htmlResp = Invoke-WebRequest -Uri "$baseUrl/" -UseBasicParsing -TimeoutSec 5
         Assert-Equal ([int]$htmlResp.StatusCode) 200 'GET / deveria retornar 200'
-        Assert-True ($htmlResp.Content -match 'Painel do servidor TerraCraft') 'HTML do dashboard incorreto'
+        Assert-True ($htmlResp.Content -match 'Painel do servidor Xablaria') 'HTML do dashboard incorreto'
 
         # GET /api/status without token returns 403
         $got403 = $false
@@ -441,7 +442,7 @@ exit /b 0
         Add-DashboardLog $dashState '<Bob> Ana entrou.'
         Add-DashboardLog $dashState '<Bob> fatal error'
 
-        $headers = @{ 'X-TerraCraft-Token' = $dashToken }
+        $headers = @{ 'X-Xablaria-Token' = $dashToken }
         $st = Invoke-RestMethod -Uri "$baseUrl/api/status?since=0" -Headers $headers -TimeoutSec 5
         Assert-Equal $st.state 'online' 'Estado deveria mudar para online após Server started'
         $readyLog = $st.logs | Where-Object { $_.level -eq 'ready' } | Select-Object -First 1
@@ -566,7 +567,7 @@ while (`$true) {
         $uriObj = [Uri]$liveDashUrl
         $liveBase = "http://127.0.0.1:$($uriObj.Port)"
         $liveToken = $uriObj.Query.TrimStart('?').Replace('token=', '')
-        $liveHeaders = @{ 'X-TerraCraft-Token' = $liveToken }
+        $liveHeaders = @{ 'X-Xablaria-Token' = $liveToken }
 
         $online = $false
         $pollEnd = (Get-Date).AddSeconds(10)

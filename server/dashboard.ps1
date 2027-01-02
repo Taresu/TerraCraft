@@ -1,4 +1,4 @@
-# Local HTTP control dashboard for TerraCraft dedicated server (loopback 127.0.0.1 only).
+# Local HTTP control dashboard for Xablaria dedicated server (loopback 127.0.0.1 only).
 # Compatible with Windows PowerShell 5.1+ and PowerShell 7+.
 
 function New-DashboardToken {
@@ -267,7 +267,7 @@ function Start-DashboardServer($State, [int]$Port) {
                 }
 
                 if ($path -like '/api/*') {
-                    $hdrToken = $req.Headers['X-TerraCraft-Token']
+                    $hdrToken = $req.Headers['X-Xablaria-Token']
                     $qryToken = $req.QueryString['token']
                     $givenToken = if ($hdrToken) { $hdrToken } else { $qryToken }
                     if (-not (Check-Token $State.token $givenToken)) {
