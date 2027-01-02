@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../assets/xablaria-logo.png" alt="Xablaria" width="360">
+  <img src="../assets/xablaria-logo.png" alt="Xablaria: cinco amigos comemoram numa ilha flutuante de blocos, com fogueiras e floresta à noite" width="360">
 </p>
 
 # Como entrar no Xablaria

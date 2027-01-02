@@ -774,7 +774,7 @@ public static class XablariaCloseGuard
     $dashHandle = $null
     if ($dashPort -gt 0) {
         $dashToken = New-DashboardToken
-        $logoPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'assets\xablaria-logo.png'
+        $logoPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'assets\xablaria-icon.png'
         $htmlPath = Join-Path $PSScriptRoot 'dashboard.html'
         $dashState = New-DashboardState $nome $modoEscolhido $porta $maxPlayers $backups $logPath $dashToken $logoPath $htmlPath
         try {

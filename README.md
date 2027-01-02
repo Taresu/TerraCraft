@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/xablaria-logo.png" alt="Xablaria" width="380">
+  <img src="assets/xablaria-logo.png" alt="Xablaria logo: five friends cheering on a floating island of blocks, with fires and a forest at night" width="380">
 </p>
 
 # Xablaria - Xablau Experience
@@ -43,6 +43,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Credits
 
+- **Logo artwork:** made with Google Gemini for this project
 - **[3D Terraria (`TerraVoxel`)](https://steamcommunity.com/sharedfiles/filedetails/?id=3856027527)** by [Jacob1Jacob2](https://steamcommunity.com/profiles/76561198047493431) ([changelog](https://steamcommunity.com/sharedfiles/filedetails/changelog/3856027527))
 - **[Steam Achievement Fix](https://steamcommunity.com/sharedfiles/filedetails/?id=3021379176)** by [K0bus](https://steamcommunity.com/id/ik0bus) and [creosote bush](https://steamcommunity.com/id/oli_h)
 - **[Guide2Achieve](https://github.com/Taresu/Guide2Achieve)** by [Taresu](https://github.com/Taresu)
